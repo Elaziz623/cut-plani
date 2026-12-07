@@ -242,6 +242,13 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 .drow{display:grid;grid-template-columns:44px minmax(0,1.3fr) minmax(0,1fr);gap:8px;align-items:center;margin-bottom:8px}
 .mrow{border-top:1px solid var(--line);padding-top:10px;margin-top:10px;display:grid;gap:6px}
 .mrow .r2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;gap:6px}
+.wk{border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px;display:grid;gap:6px}
+.wk .wh{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+.erow{display:grid;grid-template-columns:minmax(0,1fr) 56px 84px 44px;gap:6px;align-items:center}
+.ehead{display:grid;grid-template-columns:minmax(0,1fr) 56px 84px 44px;gap:6px;font-size:12px;color:var(--mute)}
+@media(max-width:480px){.erow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;padding-bottom:6px;border-bottom:1px dashed var(--line)}.erow input[data-ef="0"]{grid-column:1/-1}.ehead{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}.ehead span:first-child{display:none}.erow input[data-ef="1"]::placeholder{color:var(--mute)}}
+.wk .acts{display:flex;gap:8px;flex-wrap:wrap}
+.wk .acts button{min-height:40px}
 .sbar{position:sticky;bottom:72px;display:flex;gap:8px;padding:10px 0;background:var(--bg)}
 </style>
 <section id="ayarlar" class="view set" aria-label="Plan ayarları">
@@ -254,6 +261,11 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
     <div class="pair"><span>Kalori (kcal/gün)</span><input id="cKLo" type="number" inputmode="numeric" step="50"><input id="cKHi" type="number" inputmode="numeric" step="50"></div>
     <div class="pair"><span>Protein (g/gün)</span><input id="cPLo" type="number" inputmode="numeric" step="5"><input id="cPHi" type="number" inputmode="numeric" step="5"></div>
     <div class="pair"><span>Haftalık kayıp (kg)</span><input id="cLLo" type="number" inputmode="decimal" step="0.1"><input id="cLHi" type="number" inputmode="decimal" step="0.1"></div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h3>Antrenmanlar</h3>
+    <div id="cWk"></div>
+    <button class="ghost" type="button" id="cAddWk" style="margin-top:10px">+ Antrenman ekle</button>
   </div>
   <div class="card" style="margin-top:14px">
     <h3>Haftalık program</h3>
@@ -426,7 +438,9 @@ const DEF={goalLo:72,goalHi:74,kcalLo:2200,kcalHi:2400,protLo:150,protHi:170,los
  days:{0:'',1:'',2:'UA',3:'LA',4:'',5:'UB',6:'LB'},times:{2:'16:00–17:15',3:'11:00–12:15',5:'11:00–12:15',6:''},
  meals:[['Kahvaltı','3 yumurta, 2 dilim ekmek, 30 g peynir, domates-salatalık',460,31],['Öğle','Izgara tavuk (~150 g), salata, küçük porsiyon pilav',650,50],['Ara öğün','250 g süzme yoğurt, 1 muz',250,26],['Akşam','Izgara köfte, bol salata, yarım ekmek',650,32],['Gece','1 kutu ton balığı (suda), 1 dilim ekmek',250,27]]};
 const C=()=>{const c=S.cfg||{};return Object.assign({},DEF,c,{days:Object.assign({},DEF.days,c.days||{}),times:Object.assign({},c.days?{}:DEF.times,c.times||{}),meals:Array.isArray(c.meals)?c.meals:DEF.meals})};
-const PLAN_OF=d=>C().days[d]||null;
+const WK=()=>(S.cfg&&S.cfg.workouts&&Object.keys(S.cfg.workouts).length)?S.cfg.workouts:W;
+const PLAN_OF=d=>{const id=C().days[d];return id&&WK()[id]?id:null};
+const shortN=n=>{n=String(n).replace(/\s+/g,'');return n.length>8?n.slice(0,7)+'…':n};
 const nk=n=>Number(n).toLocaleString('tr-TR');
 let S=blank(),sel=new Date().getDay(),ref=null,unsub=null;
 const st=t=>{$('saveSt').textContent=t};
@@ -455,7 +469,7 @@ function listen(uid){
 
 function renderDays(){
   const order=[1,2,3,4,5,6,0];
-  $('days').innerHTML=order.map(d=>`<button data-d="${d}" class="${d===sel?'sel':''} ${PLAN_OF(d)?'tr':''}" aria-pressed="${d===sel}">${SHORT[d]}<small>${PLAN_OF(d)?W[PLAN_OF(d)].n.replace(' ',''):'Dinlen'}</small></button>`).join('');
+  $('days').innerHTML=order.map(d=>`<button data-d="${d}" class="${d===sel?'sel':''} ${PLAN_OF(d)?'tr':''}" aria-pressed="${d===sel}">${SHORT[d]}<small>${PLAN_OF(d)?esc(shortN(WK()[PLAN_OF(d)].n)):'Dinlen'}</small></button>`).join('');
 }
 function renderWorkout(){
   renderDays();
@@ -466,7 +480,7 @@ function renderWorkout(){
     $('exList').innerHTML=`<div class="card rest"><h2>Bugün dinlen</h2><p class="mute" style="margin:0">Dinlenme günü. 8–10 bin adım at.</p></div>`;
     return;
   }
-  const w=W[k];const done=(S.sets[date]||{});
+  const w=WK()[k];const done=(S.sets[date]||{});
   $('wName').textContent=w.n;$('wTime').innerHTML=esc(w.s)+'<br><span class="num">'+esc(C().times[sel]||'Saat ayarlanmadı')+'</span>';
   let tot=0,ok=0;
   $('exList').innerHTML=w.x.map(([n,s,r],i)=>{
@@ -481,13 +495,13 @@ function renderWorkout(){
 $('days').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sel=+b.dataset.d;renderWorkout()});
 $('exList').addEventListener('click',e=>{
   const b=e.target.closest('button[data-ex]');if(!b)return;
-  const w=W[PLAN_OF(sel)],date=dateFor(sel),n=w.x[+b.dataset.ex][0],j=+b.dataset.s;
+  const w=WK()[PLAN_OF(sel)],date=dateFor(sel),n=w.x[+b.dataset.ex][0],j=+b.dataset.s;
   S.sets[date]=S.sets[date]||{};const a=S.sets[date][n]=S.sets[date][n]||[];a[j]=!a[j];
   save();
 });
 $('exList').addEventListener('change',e=>{
   const i=e.target.dataset.kg;if(i==null)return;
-  const n=W[PLAN_OF(sel)].x[+i][0];const v=parseFloat(e.target.value);
+  const n=WK()[PLAN_OF(sel)].x[+i][0];const v=parseFloat(e.target.value);
   if(isNaN(v))delete S.kg[n];else S.kg[n]=v;save();
 });
 
@@ -548,7 +562,34 @@ function renderLabels(){
 function renderAll(){renderLabels();renderWorkout();renderWeight();renderMeals()}
 
 /* ---------- Plan ayarları ---------- */
-const OPTS=[['','Dinlenme'],['UA','Upper A'],['LA','Lower A'],['UB','Upper B'],['LB','Lower B']];
+let draftW={};
+const wkOpts=()=>[['','Dinlenme']].concat(Object.keys(draftW).map(id=>[id,draftW[id].n||'Adsız antrenman']));
+function wkRows(){
+  $('cWk').innerHTML=Object.keys(draftW).map(id=>{const w=draftW[id];return `<div class="wk" data-w="${esc(id)}">
+   <div class="wh"><input data-wf="n" value="${esc(w.n)}" placeholder="Antrenman adı" aria-label="Antrenman adı"><input data-wf="s" value="${esc(w.s||'')}" placeholder="Odak (örn. Güç)" aria-label="Odak"></div>
+   <div class="ehead"><span>Hareket</span><span>Set</span><span>Tekrar</span><span></span></div>
+   ${w.x.map((e,i)=>`<div class="erow" data-e="${i}"><input data-ef="0" value="${esc(e[0])}" placeholder="Hareket adı" aria-label="Hareket adı"><input data-ef="1" type="number" inputmode="numeric" min="1" max="10" value="${esc(e[1])}" placeholder="Set" aria-label="Set sayısı"><input data-ef="2" value="${esc(e[2])}" placeholder="Tekrar (8–10)" aria-label="Tekrar"><button class="x" type="button" data-erm="${i}" aria-label="Hareketi sil">×</button></div>`).join('')}
+   <div class="acts"><button class="ghost" type="button" data-eadd>+ Hareket ekle</button><button class="ghost" type="button" data-wrm style="color:var(--bad)">Antrenmanı sil</button></div>
+  </div>`}).join('')||'<p class="mute" style="margin:0">Henüz antrenman yok.</p>';
+}
+function dayRows(c){
+  const cur={};for(const el of $('cDays').querySelectorAll('select'))cur[el.dataset.day]=el.value;
+  const tim={};for(const el of $('cDays').querySelectorAll('input'))tim[el.dataset.time]=el.value;
+  $('cDays').innerHTML=[1,2,3,4,5,6,0].map(d=>{const v=d in cur?cur[d]:(c.days[d]||''),t=d in tim?tim[d]:(c.times[d]||'');return `<div class="drow"><b>${SHORT[d]}</b><select data-day="${d}" aria-label="${FULL[d]} antrenmanı">${wkOpts().map(([id,l])=>`<option value="${esc(id)}"${(draftW[v]||!v?v:'')===id?' selected':''}>${esc(l)}</option>`).join('')}</select><input data-time="${d}" value="${esc(t)}" placeholder="Saat" aria-label="${FULL[d]} saati"></div>`}).join('');
+}
+$('cWk').addEventListener('input',e=>{
+  const card=e.target.closest('.wk');if(!card)return;const w=draftW[card.dataset.w];
+  if(e.target.dataset.wf){w[e.target.dataset.wf]=e.target.value;return}
+  const r=e.target.closest('.erow');if(r)w.x[+r.dataset.e][+e.target.dataset.ef]=e.target.value;
+});
+$('cWk').addEventListener('change',e=>{if(e.target.dataset.wf==='n')dayRows(C())});
+$('cWk').addEventListener('click',e=>{
+  const card=e.target.closest('.wk');if(!card)return;const id=card.dataset.w,w=draftW[id];
+  if(e.target.closest('[data-erm]')){w.x.splice(+e.target.closest('[data-erm]').dataset.erm,1);wkRows()}
+  else if(e.target.closest('[data-eadd]')){w.x.push(['',3,'8–12']);wkRows();const rs=$('cWk').querySelectorAll(`.wk[data-w="${CSS.escape(id)}"] .erow input[data-ef="0"]`);if(rs.length)rs[rs.length-1].focus()}
+  else if(e.target.closest('[data-wrm]')){delete draftW[id];wkRows();dayRows(C())}
+});
+$('cAddWk').addEventListener('click',()=>{const id='W'+Date.now().toString(36);draftW[id]={n:'',s:'',x:[['',3,'8–12']]};wkRows();dayRows(C());const ins=$('cWk').querySelectorAll('.wk input[data-wf="n"]');if(ins.length)ins[ins.length-1].focus()});
 let draftMeals=[];
 function mealRows(){
   $('cMeals').innerHTML=draftMeals.map((m,i)=>`<div class="mrow" data-i="${i}"><input data-f="0" value="${esc(m[0])}" placeholder="Öğün adı" aria-label="Öğün adı"><input data-f="1" value="${esc(m[1])}" placeholder="Ne yenir" aria-label="Ne yenir"><div class="r2"><input data-f="2" type="number" inputmode="numeric" value="${esc(m[2])}" placeholder="kcal" aria-label="Kalori"><input data-f="3" type="number" inputmode="numeric" value="${esc(m[3])}" placeholder="Protein g" aria-label="Protein"><button class="x" type="button" data-rm="${i}" aria-label="Öğünü sil">×</button></div></div>`).join('')||'<p class="mute" style="margin:0">Henüz öğün yok.</p>';
@@ -557,7 +598,8 @@ function fillCfg(){
   const c=C();
   const set=(id,v)=>{$(id).value=v};
   set('cGLo',c.goalLo);set('cGHi',c.goalHi);set('cKLo',c.kcalLo);set('cKHi',c.kcalHi);set('cPLo',c.protLo);set('cPHi',c.protHi);set('cLLo',c.lossLo);set('cLHi',c.lossHi);
-  $('cDays').innerHTML=[1,2,3,4,5,6,0].map(d=>`<div class="drow"><b>${SHORT[d]}</b><select data-day="${d}" aria-label="${FULL[d]} antrenmanı">${OPTS.map(([v,l])=>`<option value="${v}"${(c.days[d]||'')===v?' selected':''}>${l}</option>`).join('')}</select><input data-time="${d}" value="${esc(c.times[d]||'')}" placeholder="Saat" aria-label="${FULL[d]} saati"></div>`).join('');
+  draftW=JSON.parse(JSON.stringify(WK()));wkRows();
+  $('cDays').innerHTML='';dayRows(c);
   draftMeals=c.meals.map(m=>m.slice());mealRows();$('cErr').textContent='';
 }
 $('cMeals').addEventListener('input',e=>{const r=e.target.closest('.mrow');if(!r)return;const f=+e.target.dataset.f;draftMeals[+r.dataset.i][f]=f>=2?e.target.value:e.target.value});
@@ -572,11 +614,19 @@ $('cfgForm').addEventListener('submit',e=>{
     if(v[a]>v[b]){$('cErr').textContent=l+': "en az", "en çok"tan büyük olamaz.';return}
   }
   if(v.goalLo<30||v.goalHi>250){$('cErr').textContent='Hedef kilo 30–250 kg arasında olmalı.';return}
+  const workouts={};
+  for(const [id,w] of Object.entries(draftW)){
+    const n=String(w.n||'').trim().slice(0,30);
+    const x=w.x.filter(e=>String(e[0]).trim()).map(e=>[String(e[0]).trim().slice(0,40),Math.min(10,Math.max(1,Math.round(+e[1]||1))),String(e[2]||'').trim().slice(0,20)]);
+    if(!n){$('cErr').textContent='Her antrenmana bir ad ver.';return}
+    if(!x.length){$('cErr').textContent=n+' antrenmanına en az bir hareket ekle.';return}
+    workouts[id]={n,s:String(w.s||'').trim().slice(0,30),x};
+  }
   const days={},times={};
-  for(const el of $('cDays').querySelectorAll('select'))days[el.dataset.day]=el.value;
+  for(const el of $('cDays').querySelectorAll('select'))days[el.dataset.day]=workouts[el.value]?el.value:'';
   for(const el of $('cDays').querySelectorAll('input'))times[el.dataset.time]=el.value.trim().slice(0,30);
   const meals=draftMeals.filter(m=>String(m[0]).trim()).map(m=>[String(m[0]).trim().slice(0,40),String(m[1]).trim().slice(0,120),Math.max(0,Math.round(+m[2]||0)),Math.max(0,Math.round(+m[3]||0))]);
-  S.cfg=Object.assign(v,{days,times,meals,saved:true});
+  S.cfg=Object.assign(v,{days,times,meals,workouts,saved:true});
   save();location.hash='bugun';
 });
 $('todayLbl').textContent=new Date().toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long'});
