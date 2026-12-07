@@ -187,11 +187,12 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 </style>
 <div id="cut" class="screen">
 <header class="wrap">
- <div class="top"><a class="round" href="#ana" aria-label="Ana menü"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a><h1>Cut Planı</h1></div>
+ <div class="top"><a class="round" href="#ana" aria-label="Ana menü"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a><h1>Cut Planı</h1><a class="round" href="#ayarlar" aria-label="Plan ayarları"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></a></div>
  <div class="sub mute"><span id="todayLbl"></span><span id="saveSt">Yükleniyor…</span></div>
 </header>
 <main class="wrap">
 <section id="bugun" class="view" aria-label="Antrenman">
+  <a id="sample" class="card" href="#ayarlar" style="display:none;text-decoration:none;color:inherit;background:var(--soft);border-color:var(--acc);margin-bottom:12px"><b>Bu örnek bir plan.</b> <span class="mute">Hedeflerini, antrenman günlerini ve menünü kendine göre ayarlamak için dokun.</span></a>
   <div class="days" id="days"></div>
   <div class="hero"><div><div class="mute" id="dayName"></div><h2 id="wName"></h2></div><div class="time mute" id="wTime"></div></div>
   <div id="prog" class="num mute" style="font-size:14px"></div>
@@ -202,48 +203,71 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 <section id="kilo" class="view" aria-label="Kilo takibi">
   <h2 style="font-size:36px;margin:4px 0 10px">Kilo takibi</h2>
   <form class="wform" id="wForm"><input id="wIn" type="number" inputmode="decimal" step="0.1" min="40" max="200" placeholder="Bugünkü kilon (kg)" aria-label="Kilo"><button class="btn" type="submit">Kaydet</button></form>
-  <div class="stats"><div><b class="num" id="stLast">–</b><span>Son tartı</span></div><div><b class="num" id="stAvg">–</b><span>7 gün ort.</span></div><div><b class="num" id="stLeft">–</b><span>Hedefe (74 kg)</span></div></div>
-  <div class="card"><div class="fig" id="fig"><svg id="chart" role="img" aria-label="Kilo grafiği"></svg></div><p class="mute" style="font-size:13px;margin:8px 0 0">Mor çizgi 7 günlük ortalama, açık bant 72–74 kg hedef.</p></div>
+  <div class="stats"><div><b class="num" id="stLast">–</b><span>Son tartı</span></div><div><b class="num" id="stAvg">–</b><span>7 gün ort.</span></div><div><b class="num" id="stLeft">–</b><span id="stLeftL">Hedefe</span></div></div>
+  <div class="card"><div class="fig" id="fig"><svg id="chart" role="img" aria-label="Kilo grafiği"></svg></div><p class="mute" style="font-size:13px;margin:8px 0 0">Mor çizgi 7 günlük ortalama, açık bant <span id="bandL"></span> hedef.</p></div>
   <ul class="wl" id="wList"></ul>
   <p class="note mute">Her sabah tuvaletten sonra, aç karnına tartıl. Karar tek güne değil, haftalık ortalamaya göre.</p>
 </section>
 <section id="menu" class="view" aria-label="Menü">
   <h2 style="font-size:36px;margin:4px 0 10px">Bugünkü menü</h2>
-  <div class="tot"><div><b class="num" id="tK">0</b><span>/ 2200–2400 kcal</span></div><div><b class="num" id="tP">0 g</b><span>/ 150–170 g protein</span></div></div>
+  <div class="tot"><div><b class="num" id="tK">0</b><span id="tKL"></span></div><div><b class="num" id="tP">0 g</b><span id="tPL"></span></div></div>
   <div id="meals"></div>
-  <p class="mute" style="font-size:13px">Değerler restoran porsiyonuna göre yaklaşık. Yediğin öğüne dokun, işaretlensin.</p>
+  <p class="mute" style="font-size:13px">Değerler yaklaşık. Yediğin öğüne dokun, işaretlensin. Öğünleri ayarlardan değiştirebilirsin.</p>
   <div class="card" style="margin-top:14px">
-    <h3 style="font-size:22px">Dışarıda seçim kuralları</h3>
+    <h3 style="font-size:22px">Seçim kuralları</h3>
     <ul class="rules">
-      <li>Önce protein: ızgara tavuk, ćevapi, köfte, balık, az soslu döner.</li>
-      <li>Burek, pita, kızartma ve tatlı haftada en fazla 1–2 kez.</li>
-      <li>Somun ve pilavda yarım porsiyon, salata ve sebze serbest.</li>
+      <li>Önce protein seç: ızgara tavuk, köfte, balık, yumurta, baklagil.</li>
+      <li>Hamur işi, kızartma ve tatlı haftada en fazla 1–2 kez.</li>
+      <li>Ekmek, pilav ve makarnada yarım porsiyon, salata ve sebze serbest.</li>
       <li>Kola ve meyve suyu yerine su, maden suyu, ayran, şekersiz çay.</li>
     </ul>
-    <p style="margin:0;font-size:14px"><b>Odada bulundur:</b> ton balığı, skyr/yoğurt, kefir, süt, muz, gerekirse whey.</p>
+    <p style="margin:0;font-size:14px"><b>Elinin altında bulundur:</b> ton balığı, yoğurt, kefir, süt, muz, gerekirse whey.</p>
   </div>
 </section>
 <section id="plan" class="view" aria-label="Plan">
   <h2 style="font-size:36px;margin:4px 0 6px">Plan</h2>
-  <p style="margin:0 0 12px">80 kg ve ~%20 yağdan, 4–5 ayda ~72–74 kg ve ~%10–12 yağa. Sonra temiz bulk ile yavaşça 78–80 kg.</p>
-  <div class="card"><table class="tg"><tbody>
-    <tr><td>Kalori</td><td class="num">2200–2400 kcal/gün</td></tr>
-    <tr><td>Protein</td><td class="num">150–170 g/gün</td></tr>
-    <tr><td>Yağ</td><td class="num">en az 60 g/gün</td></tr>
-    <tr><td>Kilo kaybı</td><td class="num">0,5–0,7 kg/hafta</td></tr>
-    <tr><td>Adım</td><td class="num">8–10 bin/gün</td></tr>
-    <tr><td>Uyku</td><td class="num">7–9 saat</td></tr>
-  </tbody></table></div>
+  <p style="margin:0 0 12px" id="planLead"></p>
+  <div class="card"><table class="tg"><tbody id="planT"></tbody></table></div>
   <div class="card" style="margin-top:14px">
     <h3 style="font-size:22px">Ayarlama kuralları</h3>
-    <ul class="rules">
-      <li>2 hafta üst üste ortalama düşmezse: günde 150–200 kcal azalt ya da haftada 2–3 kez 20–30 dk tempolu kardiyo ekle.</li>
-      <li>Haftada 1 kg'dan hızlı düşüyorsan ya da gücün belirgin azalıyorsa: günde 150–200 kcal artır.</li>
-      <li>2200 kcal'nin altına inmeden önce adım ve kardiyoyu artır.</li>
-      <li>~%12'ye ulaşınca ya da 5 ay dolunca 1–2 hafta ~2700 kcal ile ara ver, sonra devam ya da temiz bulk.</li>
-      <li>Ayda bir bel çevresini ölç ve aynı ışıkta fotoğraf çek.</li>
-    </ul>
+    <ul class="rules" id="planR"></ul>
   </div>
+  <a class="ghost" href="#ayarlar" style="display:inline-flex;align-items:center;margin-top:14px;text-decoration:none">Planımı düzenle</a>
+</section>
+<style>
+.set h3{font-size:22px;margin-bottom:8px}
+.pair{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:end;margin-bottom:8px}
+.pair span{font-size:14px;color:var(--mute);align-self:center}
+.set input,.set select{width:100%;min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 10px}
+.drow{display:grid;grid-template-columns:44px minmax(0,1.3fr) minmax(0,1fr);gap:8px;align-items:center;margin-bottom:8px}
+.mrow{border-top:1px solid var(--line);padding-top:10px;margin-top:10px;display:grid;gap:6px}
+.mrow .r2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;gap:6px}
+.sbar{position:sticky;bottom:72px;display:flex;gap:8px;padding:10px 0;background:var(--bg)}
+</style>
+<section id="ayarlar" class="view set" aria-label="Plan ayarları">
+  <h2 style="font-size:36px;margin:4px 0 10px">Planımı ayarla</h2>
+  <form id="cfgForm" novalidate>
+  <div class="card">
+    <h3>Hedefler</h3>
+    <div class="pair"><span></span><span>En az</span><span>En çok</span></div>
+    <div class="pair"><span>Hedef kilo (kg)</span><input id="cGLo" type="number" inputmode="decimal" step="0.5"><input id="cGHi" type="number" inputmode="decimal" step="0.5"></div>
+    <div class="pair"><span>Kalori (kcal/gün)</span><input id="cKLo" type="number" inputmode="numeric" step="50"><input id="cKHi" type="number" inputmode="numeric" step="50"></div>
+    <div class="pair"><span>Protein (g/gün)</span><input id="cPLo" type="number" inputmode="numeric" step="5"><input id="cPHi" type="number" inputmode="numeric" step="5"></div>
+    <div class="pair"><span>Haftalık kayıp (kg)</span><input id="cLLo" type="number" inputmode="decimal" step="0.1"><input id="cLHi" type="number" inputmode="decimal" step="0.1"></div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h3>Haftalık program</h3>
+    <div id="cDays"></div>
+    <p class="mute" style="font-size:13px;margin:4px 0 0">Saat isteğe bağlı, örn. 18:00–19:15.</p>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h3>Menü</h3>
+    <div id="cMeals"></div>
+    <button class="ghost" type="button" id="cAddMeal" style="margin-top:10px">+ Öğün ekle</button>
+  </div>
+  <p id="cErr" role="alert" style="color:var(--bad);font-size:14px;min-height:20px"></p>
+  <div class="sbar"><button class="btn" type="submit" style="flex:1">Kaydet</button><a class="ghost" href="#bugun" style="display:inline-flex;align-items:center;text-decoration:none">Vazgeç</a></div>
+  </form>
 </section>
 </main>
 <nav aria-label="Sekmeler">
@@ -279,7 +303,7 @@ const APPS=[
 $('apps').innerHTML=APPS.map(a=>`<a class="tile" href="${a.open}"><span class="ic" style="background:${a.color}"><svg viewBox="0 0 24 24" width="30" height="30">${a.icon}</svg></span><b>${esc(a.name)}</b><span>${esc(a.desc)}</span></a>`).join('')+'<div class="tile soon" aria-disabled="true"><span class="ic"></span><b>Yeni uygulama</b><span>Yakında</span></div>';
 
 /* ---------- Ekranlar ve yönlendirme ---------- */
-const CUT_VIEWS=['bugun','kilo','menu','plan'];
+const CUT_VIEWS=['bugun','kilo','menu','plan','ayarlar'];
 let user=null,ready=false;
 function show(id){for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id)}
 function route(){
@@ -292,6 +316,7 @@ function route(){
     for(const id of CUT_VIEWS)$(id).classList.toggle('on',id===h);
     for(const a of document.querySelectorAll('#cut nav a'))a.classList.toggle('on',a.dataset.v===h);
     if(h==='kilo')requestAnimationFrame(drawChart);
+    if(h==='ayarlar')fillCfg();
   }else if(h==='hesap')show('hesap');
   else show('home');
   window.scrollTo(0,0);
@@ -384,28 +409,25 @@ $('delForm').addEventListener('submit',async e=>{
 /* ---------- Cut Planı ---------- */
 const FULL=['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
 const SHORT=['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'];
-const PLAN={0:null,1:null,2:'UA',3:'LA',4:null,5:'UB',6:'LB'};
-const TIME={2:'16:00–17:15',3:'11:00–12:15',5:'11:00–12:15',6:'İstediğin saat'};
-const REST={0:'Tam dinlenme. Hafif yürüyüş yeterli.',1:'En yoğun ders günün. Dinlen, 8–10 bin adım at.',4:'Dinlenme günü. 8–10 bin adım at.'};
 const W={
  UA:{n:'Upper A',s:'Güç odaklı',x:[['Bench press',4,'5–6'],['Barbell row',4,'6–8'],['Overhead press',3,'6–8'],['Barfiks',3,'6–10'],['Triceps pushdown',3,'10–12'],['Barbell curl',3,'10–12']]},
  LA:{n:'Lower A',s:'Güç odaklı',x:[['Squat',4,'5–6'],['Romanian deadlift',3,'6–8'],['Leg press',3,'10–12'],['Leg curl',3,'10–12'],['Ayakta calf raise',4,'10–15'],['Plank',3,'45–60 sn']]},
  UB:{n:'Upper B',s:'Hacim odaklı',x:[['Incline dumbbell press',4,'8–10'],['Lat pulldown',4,'8–12'],['Seated cable row',3,'10–12'],['Lateral raise',4,'12–15'],['Face pull',3,'12–15'],['Dips / overhead triceps ext.',3,'10–12'],['Hammer curl',3,'10–12']]},
  LB:{n:'Lower B',s:'Hacim odaklı',x:[['Deadlift',3,'4–5'],['Bulgarian split squat',3,'8–10 / bacak'],['Leg extension',3,'12–15'],['Leg curl',3,'12–15'],['Oturarak calf raise',4,'12–15'],['Hanging leg raise',3,'10–15']]}
 };
-const MEALS=[
- ['Kahvaltı (yurt)','3 yumurta, 2 dilim ekmek, 30 g peynir, domates-salatalık',460,31],
- ['Öğle (dışarıda)','Izgara tavuk (~150 g), salata, küçük pilav ya da 1 dilim ekmek',650,50],
- ['Ara öğün','250 g skyr ya da süzme yoğurt, 1 muz',250,26],
- ['Akşam (dışarıda)','5\'li ćevapi, bol salata, somunun yarısı',650,32],
- ['Gece (odada)','1 kutu ton balığı (suda), 1 dilim ekmek ya da 2 galeta',250,27]
-];
 const fmt=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const today=()=>fmt(new Date());
 const nf=n=>n.toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:1});
 const dateFor=dow=>{const d=new Date();const cur=(d.getDay()+6)%7,tgt=(dow+6)%7;d.setDate(d.getDate()-cur+tgt);return fmt(d)};
 const pretty=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('tr-TR',{day:'numeric',month:'short',weekday:'short'})};
 const blank=()=>({t:0,w:[],sets:{},kg:{},meals:{}});
+/* Varsayılan (örnek) plan: kullanıcı ayarlardan kaydedince S.cfg kullanılır */
+const DEF={goalLo:72,goalHi:74,kcalLo:2200,kcalHi:2400,protLo:150,protHi:170,lossLo:0.5,lossHi:0.7,
+ days:{0:'',1:'',2:'UA',3:'LA',4:'',5:'UB',6:'LB'},times:{2:'16:00–17:15',3:'11:00–12:15',5:'11:00–12:15',6:''},
+ meals:[['Kahvaltı','3 yumurta, 2 dilim ekmek, 30 g peynir, domates-salatalık',460,31],['Öğle','Izgara tavuk (~150 g), salata, küçük porsiyon pilav',650,50],['Ara öğün','250 g süzme yoğurt, 1 muz',250,26],['Akşam','Izgara köfte, bol salata, yarım ekmek',650,32],['Gece','1 kutu ton balığı (suda), 1 dilim ekmek',250,27]]};
+const C=()=>{const c=S.cfg||{};return Object.assign({},DEF,c,{days:Object.assign({},DEF.days,c.days||{}),times:Object.assign({},c.days?{}:DEF.times,c.times||{}),meals:Array.isArray(c.meals)?c.meals:DEF.meals})};
+const PLAN_OF=d=>C().days[d]||null;
+const nk=n=>Number(n).toLocaleString('tr-TR');
 let S=blank(),sel=new Date().getDay(),ref=null,unsub=null;
 const st=t=>{$('saveSt').textContent=t};
 
@@ -433,19 +455,19 @@ function listen(uid){
 
 function renderDays(){
   const order=[1,2,3,4,5,6,0];
-  $('days').innerHTML=order.map(d=>`<button data-d="${d}" class="${d===sel?'sel':''} ${PLAN[d]?'tr':''}" aria-pressed="${d===sel}">${SHORT[d]}<small>${PLAN[d]?W[PLAN[d]].n.replace(' ',''):'Dinlen'}</small></button>`).join('');
+  $('days').innerHTML=order.map(d=>`<button data-d="${d}" class="${d===sel?'sel':''} ${PLAN_OF(d)?'tr':''}" aria-pressed="${d===sel}">${SHORT[d]}<small>${PLAN_OF(d)?W[PLAN_OF(d)].n.replace(' ',''):'Dinlen'}</small></button>`).join('');
 }
 function renderWorkout(){
   renderDays();
-  const k=PLAN[sel],date=dateFor(sel);
+  const k=PLAN_OF(sel),date=dateFor(sel);$('sample').style.display=(S.cfg&&S.cfg.saved)?'none':'block';
   $('dayName').textContent=FULL[sel]+(sel===new Date().getDay()?' · bugün':'');
   if(!k){
     $('wName').textContent='Dinlenme';$('wTime').textContent='';$('prog').textContent='';$('barI').style.width='0';
-    $('exList').innerHTML=`<div class="card rest"><h2>Bugün dinlen</h2><p class="mute" style="margin:0">${REST[sel]}</p></div>`;
+    $('exList').innerHTML=`<div class="card rest"><h2>Bugün dinlen</h2><p class="mute" style="margin:0">Dinlenme günü. 8–10 bin adım at.</p></div>`;
     return;
   }
   const w=W[k];const done=(S.sets[date]||{});
-  $('wName').textContent=w.n;$('wTime').innerHTML=esc(w.s)+'<br><span class="num">'+esc(TIME[sel])+'</span>';
+  $('wName').textContent=w.n;$('wTime').innerHTML=esc(w.s)+'<br><span class="num">'+esc(C().times[sel]||'Saat ayarlanmadı')+'</span>';
   let tot=0,ok=0;
   $('exList').innerHTML=w.x.map(([n,s,r],i)=>{
     const a=done[n]||[];tot+=s;
@@ -459,13 +481,13 @@ function renderWorkout(){
 $('days').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sel=+b.dataset.d;renderWorkout()});
 $('exList').addEventListener('click',e=>{
   const b=e.target.closest('button[data-ex]');if(!b)return;
-  const w=W[PLAN[sel]],date=dateFor(sel),n=w.x[+b.dataset.ex][0],j=+b.dataset.s;
+  const w=W[PLAN_OF(sel)],date=dateFor(sel),n=w.x[+b.dataset.ex][0],j=+b.dataset.s;
   S.sets[date]=S.sets[date]||{};const a=S.sets[date][n]=S.sets[date][n]||[];a[j]=!a[j];
   save();
 });
 $('exList').addEventListener('change',e=>{
   const i=e.target.dataset.kg;if(i==null)return;
-  const n=W[PLAN[sel]].x[+i][0];const v=parseFloat(e.target.value);
+  const n=W[PLAN_OF(sel)].x[+i][0];const v=parseFloat(e.target.value);
   if(isNaN(v))delete S.kg[n];else S.kg[n]=v;save();
 });
 
@@ -476,7 +498,7 @@ function renderWeight(){
   if(!L.length){$('stLast').textContent='–';$('stAvg').textContent='–';$('stLeft').textContent='–';$('wList').innerHTML='';drawChart();return}
   const last=L[L.length-1].kg,a=avg7(L,L.length-1);
   $('stLast').textContent=nf(last);$('stAvg').textContent=nf(a);
-  $('stLeft').textContent=a<=74?'Hedefte':nf(a-74)+' kg';
+  const gh=C().goalHi;$('stLeft').textContent=a<=gh?'Hedefte':nf(a-gh)+' kg';
   $('wList').innerHTML=L.slice(-14).reverse().map(p=>`<li><span>${esc(pretty(p.d))}</span><span><b class="num">${esc(nf(p.kg))} kg</b><button class="x" data-del="${esc(p.d)}" aria-label="Sil">×</button></span></li>`).join('');
   drawChart();
 }
@@ -486,9 +508,9 @@ function drawChart(){
   if(L.length<2){s.innerHTML=`<text x="${Wd/2}" y="${H/2}" text-anchor="middle" fill="currentColor" style="font-size:15px;opacity:.6">Grafik için en az 2 tartı gir</text>`;return}
   const pl=34,pr=10,pt=10,pb=24;
   const t0=+new Date(L[0].d),t1=+new Date(L[L.length-1].d);
-  const ks=L.map(p=>p.kg);const lo=Math.floor(Math.min(...ks,72)-1),hi=Math.ceil(Math.max(...ks)+1);
+  const ks=L.map(p=>p.kg);const lo=Math.floor(Math.min(...ks,C().goalLo)-1),hi=Math.ceil(Math.max(...ks)+1);
   const X=d=>pl+(new Date(d)-t0)/((t1-t0)||1)*(Wd-pl-pr),Y=v=>pt+(hi-v)/(hi-lo)*(H-pt-pb);
-  let g=`<rect x="${pl}" y="${Y(74)}" width="${Wd-pl-pr}" height="${Y(72)-Y(74)}" fill="var(--acc)" opacity=".14"/>`;
+  const cg=C();let g=`<rect x="${pl}" y="${Y(cg.goalHi)}" width="${Wd-pl-pr}" height="${Math.max(0,Y(cg.goalLo)-Y(cg.goalHi))}" fill="var(--acc)" opacity=".14"/>`;
   const step=hi-lo>8?2:1;
   for(let v=lo;v<=hi;v+=step)g+=`<line x1="${pl}" x2="${Wd-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end" fill="var(--mute)" style="font-size:11px">${v}</text>`;
   g+=`<polyline fill="none" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="3 3" points="${L.map(p=>X(p.d)+','+Y(p.kg)).join(' ')}"/>`;
@@ -508,12 +530,55 @@ $('wList').addEventListener('click',e=>{const b=e.target.closest('[data-del]');i
 
 function renderMeals(){
   const on=S.meals[today()]||[];let k=0,p=0;
-  $('meals').innerHTML=MEALS.map(([n,d,kc,pr],i)=>{if(on[i]){k+=kc;p+=pr}return `<button class="meal ${on[i]?'on':''}" data-m="${i}" aria-pressed="${!!on[i]}"><span class="ck">${on[i]?'✓':''}</span><span style="flex:1"><span class="mt">${esc(n)}</span><span class="md">${esc(d)}</span></span><span class="num mute" style="font-size:14px;text-align:right">~${kc} kcal<br>~${pr} g</span></button>`}).join('');
+  $('meals').innerHTML=C().meals.map(([n,d,kc,pr],i)=>{if(on[i]){k+=kc;p+=pr}return `<button class="meal ${on[i]?'on':''}" data-m="${i}" aria-pressed="${!!on[i]}"><span class="ck">${on[i]?'✓':''}</span><span style="flex:1"><span class="mt">${esc(n)}</span><span class="md">${esc(d)}</span></span><span class="num mute" style="font-size:14px;text-align:right">~${kc} kcal<br>~${pr} g</span></button>`}).join('');
   $('tK').textContent=k.toLocaleString('tr-TR');$('tP').textContent=p+' g';
 }
 $('meals').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;const d=today();const a=S.meals[d]=S.meals[d]||[];a[+b.dataset.m]=!a[+b.dataset.m];save()});
 
-function renderAll(){renderWorkout();renderWeight();renderMeals()}
+function renderLabels(){
+  const c=C(),r=(a,b)=>a===b?nk(a):nk(a)+'–'+nk(b);
+  $('stLeftL').textContent='Hedefe ('+nk(c.goalHi)+' kg)';$('bandL').textContent=r(c.goalLo,c.goalHi)+' kg';
+  $('tKL').textContent='/ '+r(c.kcalLo,c.kcalHi)+' kcal';$('tPL').textContent='/ '+r(c.protLo,c.protHi)+' g protein';
+  $('planLead').textContent='Hedef: '+r(c.goalLo,c.goalHi)+' kg, haftada '+r(c.lossLo,c.lossHi)+' kg kayıp.';
+  const rows=[['Kalori',r(c.kcalLo,c.kcalHi)+' kcal/gün'],['Protein',r(c.protLo,c.protHi)+' g/gün'],['Kilo kaybı',r(c.lossLo,c.lossHi)+' kg/hafta'],['Antrenman',[1,2,3,4,5,6,0].filter(d=>c.days[d]).map(d=>SHORT[d]).join(', ')||'—'],['Adım','8–10 bin/gün'],['Uyku','7–9 saat']];
+  $('planT').innerHTML=rows.map(([a,b])=>`<tr><td>${esc(a)}</td><td class="num">${esc(b)}</td></tr>`).join('');
+  const rules=['2 hafta üst üste ortalama düşmezse: günde 150–200 kcal azalt ya da haftada 2–3 kez 20–30 dk tempolu kardiyo ekle.','Haftada '+nk(Math.max(1,c.lossHi))+' kg\'dan hızlı düşüyorsan ya da gücün belirgin azalıyorsa: günde 150–200 kcal artır.',nk(c.kcalLo)+' kcal\'nin altına inmeden önce adım ve kardiyoyu artır.','Hedefe ulaşınca 1–2 hafta koruma kalorisinde ara ver, sonra devam et ya da yavaşça kilo al.','Ayda bir bel çevreni ölç ve aynı ışıkta fotoğraf çek.'];
+  $('planR').innerHTML=rules.map(t=>`<li>${esc(t)}</li>`).join('');
+}
+function renderAll(){renderLabels();renderWorkout();renderWeight();renderMeals()}
+
+/* ---------- Plan ayarları ---------- */
+const OPTS=[['','Dinlenme'],['UA','Upper A'],['LA','Lower A'],['UB','Upper B'],['LB','Lower B']];
+let draftMeals=[];
+function mealRows(){
+  $('cMeals').innerHTML=draftMeals.map((m,i)=>`<div class="mrow" data-i="${i}"><input data-f="0" value="${esc(m[0])}" placeholder="Öğün adı" aria-label="Öğün adı"><input data-f="1" value="${esc(m[1])}" placeholder="Ne yenir" aria-label="Ne yenir"><div class="r2"><input data-f="2" type="number" inputmode="numeric" value="${esc(m[2])}" placeholder="kcal" aria-label="Kalori"><input data-f="3" type="number" inputmode="numeric" value="${esc(m[3])}" placeholder="Protein g" aria-label="Protein"><button class="x" type="button" data-rm="${i}" aria-label="Öğünü sil">×</button></div></div>`).join('')||'<p class="mute" style="margin:0">Henüz öğün yok.</p>';
+}
+function fillCfg(){
+  const c=C();
+  const set=(id,v)=>{$(id).value=v};
+  set('cGLo',c.goalLo);set('cGHi',c.goalHi);set('cKLo',c.kcalLo);set('cKHi',c.kcalHi);set('cPLo',c.protLo);set('cPHi',c.protHi);set('cLLo',c.lossLo);set('cLHi',c.lossHi);
+  $('cDays').innerHTML=[1,2,3,4,5,6,0].map(d=>`<div class="drow"><b>${SHORT[d]}</b><select data-day="${d}" aria-label="${FULL[d]} antrenmanı">${OPTS.map(([v,l])=>`<option value="${v}"${(c.days[d]||'')===v?' selected':''}>${l}</option>`).join('')}</select><input data-time="${d}" value="${esc(c.times[d]||'')}" placeholder="Saat" aria-label="${FULL[d]} saati"></div>`).join('');
+  draftMeals=c.meals.map(m=>m.slice());mealRows();$('cErr').textContent='';
+}
+$('cMeals').addEventListener('input',e=>{const r=e.target.closest('.mrow');if(!r)return;const f=+e.target.dataset.f;draftMeals[+r.dataset.i][f]=f>=2?e.target.value:e.target.value});
+$('cMeals').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;draftMeals.splice(+b.dataset.rm,1);mealRows()});
+$('cAddMeal').addEventListener('click',()=>{draftMeals.push(['','','','']);mealRows();const ins=$('cMeals').querySelectorAll('.mrow input[data-f="0"]');if(ins.length)ins[ins.length-1].focus()});
+$('cfgForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const num=id=>parseFloat(String($(id).value).replace(',','.'));
+  const v={goalLo:num('cGLo'),goalHi:num('cGHi'),kcalLo:num('cKLo'),kcalHi:num('cKHi'),protLo:num('cPLo'),protHi:num('cPHi'),lossLo:num('cLLo'),lossHi:num('cLHi')};
+  for(const [a,b,l] of [['goalLo','goalHi','Hedef kilo'],['kcalLo','kcalHi','Kalori'],['protLo','protHi','Protein'],['lossLo','lossHi','Haftalık kayıp']]){
+    if(isNaN(v[a])||isNaN(v[b])||v[a]<0||v[b]<0){$('cErr').textContent=l+' için iki sayı yaz.';return}
+    if(v[a]>v[b]){$('cErr').textContent=l+': "en az", "en çok"tan büyük olamaz.';return}
+  }
+  if(v.goalLo<30||v.goalHi>250){$('cErr').textContent='Hedef kilo 30–250 kg arasında olmalı.';return}
+  const days={},times={};
+  for(const el of $('cDays').querySelectorAll('select'))days[el.dataset.day]=el.value;
+  for(const el of $('cDays').querySelectorAll('input'))times[el.dataset.time]=el.value.trim().slice(0,30);
+  const meals=draftMeals.filter(m=>String(m[0]).trim()).map(m=>[String(m[0]).trim().slice(0,40),String(m[1]).trim().slice(0,120),Math.max(0,Math.round(+m[2]||0)),Math.max(0,Math.round(+m[3]||0))]);
+  S.cfg=Object.assign(v,{days,times,meals,saved:true});
+  save();location.hash='bugun';
+});
 $('todayLbl').textContent=new Date().toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long'});
 renderAll();
 
