@@ -1,6 +1,8 @@
-# Cut Planı
+# Y
 
-Antrenman, kilo ve menü takibi için telefona kurulabilen uygulama (PWA).
+Kişisel uygulama rafı (PWA). E-posta ve şifreyle giriş yapılır (Firebase Authentication), her kullanıcının verisi Firestore'da `users/{uid}/apps/{uygulama}` altında durur.
 
-- Uygulama: https://elaziz623.github.io/cut-plani/
-- Veriler: özel `cut-plani-data` deposundaki `data.json` (uygulama GitHub anahtarıyla okur/yazar).
+- Adres: https://elaziz623.github.io/cut-plani/
+- Uygulamalar: `index.html` içindeki `APPS` listesi. Şu an: Cut Planı.
+- Firebase ayarı: `index.html` içindeki `FIREBASE_CONFIG`.
+- Eski sürüm (hesapsız Cut Planı): `yedek-v1-cut-plani` dalı.

@@ -3,78 +3,165 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Cut Planı</title>
-<meta name="theme-color" content="#d7263d">
+<title>Y</title>
+<meta name="theme-color" content="#7c3aed">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE: kısa, net, antrenör notu gibi. IDEA: spor salonundaki antrenman kartı ve plaka rafı.
-   PICTURE: bugünün antrenman kartı, set kutuları plaka gibi dolar. COLOUR: tebeşir beyazı zemin, demir siyahı, yarışma plakası kırmızısı vurgu, mavi plaka destek.
-   TYPE: Barlow Condensed başlık + Barlow metin. LAYOUT: tek sütun telefon uygulaması, altta sekme çubuğu. */
-:root{color-scheme:light dark;--bg:light-dark(#f4f3ef,#121417);--card:light-dark(#ffffff,#1c1f24);--ink:light-dark(#16181c,#eceae4);--mute:light-dark(#5f636b,#9aa0a8);--line:light-dark(#dcdad3,#2c3037);--red:light-dark(#d7263d,#ff4d5e);--blue:light-dark(#1f4fd1,#6f93ff);--soft:light-dark(#fbe5e8,#3a1d22)}
+/* VOICE: kısa, net, kişisel bir alet çantası. IDEA: kişisel uygulama rafı; Y kapağı açılır, içinden uygulamalar seçilir.
+   PICTURE: giriş ekranında büyük mor Y kartı; ana ekranda uygulama kartları. COLOUR: mor (#7c3aed) baskın, siyah mürekkep, kırık beyaz zemin.
+   TYPE: Barlow Condensed başlık + Barlow metin. LAYOUT: tek sütun telefon uygulaması, uygulama içinde alt sekme çubuğu. */
+:root{color-scheme:light dark;--bg:light-dark(#f5f3fa,#110d18);--card:light-dark(#ffffff,#1b1624);--ink:light-dark(#111014,#eeeaf5);--mute:light-dark(#5f5a6b,#a39cb3);--line:light-dark(#dedae8,#2e2740);--acc:light-dark(#7c3aed,#a78bfa);--on:light-dark(#ffffff,#140a26);--soft:light-dark(#ede5fd,#2a1f45);--bad:light-dark(#c2273b,#ff7a88)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
 .wrap{max-width:640px;margin:0 auto;padding:0 16px}
-button,input{font:inherit;color:inherit}
-button{cursor:pointer}
-:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
-.mute{color:var(--mute)}
-.num{font-variant-numeric:tabular-nums;white-space:nowrap}
-.view{display:none}.view.on{display:block}
+.mute{color:var(--mute)}.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.btn{min-height:48px;border:0;border-radius:12px;background:var(--acc);color:var(--on);font-weight:600;padding:0 18px}
+.ghost{min-height:48px;border:1px solid var(--line);border-radius:12px;background:transparent;padding:0 16px;font-weight:600}
+.screen{display:none}.screen.on{display:block}.view{display:none}.view.on{display:block}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
 <style>
-header{padding:calc(22px + env(safe-area-inset-top)) 0 12px}
-header .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.gear{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--mute)}
-.gear svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2}
-#saveSt{color:inherit;text-decoration:none}
-header h1{font-size:40px}
-header .sub{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px}
-#saveSt{font-size:13px}
+#splash{min-height:100vh;place-items:center}#splash.on{display:grid}
+.ylogo{display:block}
+#auth{min-height:100vh;padding:calc(32px + env(safe-area-inset-top)) 0 32px}
+.ahero{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+.ahero h1{font-size:52px}
+.ahero p{margin:2px 0 0}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:14px}
+.tabs button{min-height:44px;border:0;border-radius:10px;background:transparent;font-weight:600;color:var(--mute)}
+.tabs button.on{background:var(--acc);color:var(--on)}
+.fld{display:block;margin-bottom:12px;font-size:14px;color:var(--mute)}
+.fld[hidden]{display:none}
+.fld input{display:block;width:100%;margin-top:4px;min-height:48px;font-size:16px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:0 14px}
+#aErr{color:var(--bad);font-size:14px;min-height:20px;margin:4px 0 10px}
+#aMsg{font-size:14px;margin:12px 0 0}
+.link{background:none;border:0;color:var(--acc);font-weight:600;padding:12px 0;min-height:44px}
 </style>
-<header class="wrap">
-  <div class="top"><h1 id="title" style="display:flex;align-items:center;gap:10px"><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><rect width="48" height="48" rx="12" fill="var(--red)"/><g fill="#fff"><rect x="9" y="14" width="6" height="20" rx="2"/><rect x="33" y="14" width="6" height="20" rx="2"/><rect x="4" y="18" width="5" height="12" rx="2"/><rect x="39" y="18" width="5" height="12" rx="2"/><rect x="15" y="22" width="18" height="4" rx="1"/></g></svg>Cut Planı</h1><a class="gear" href="#ayar" aria-label="Ayarlar"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></a></div>
-  <div class="sub mute"><span id="todayLbl">Bugün</span><a id="saveSt" href="#ayar">Yükleniyor…</a></div>
-</header>
+<div id="splash" class="screen on"><svg class="ylogo" viewBox="0 0 48 48" width="96" height="96" aria-label="Y"><rect width="48" height="48" rx="12" fill="#7c3aed"/><path d="M13 11l11 14 11-14M24 25v13" stroke="#000" stroke-width="6" fill="none" stroke-linecap="square"/></svg></div>
+
+<section id="auth" class="screen" aria-label="Giriş">
+ <div class="wrap">
+  <div class="ahero"><svg class="ylogo" viewBox="0 0 48 48" width="72" height="72" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#7c3aed"/><path d="M13 11l11 14 11-14M24 25v13" stroke="#000" stroke-width="6" fill="none" stroke-linecap="square"/></svg><div><h1>Y</h1><p class="mute">Uygulamaların, tek hesapta.</p></div></div>
+  <div class="tabs" role="tablist"><button id="tIn" class="on" type="button" role="tab" aria-selected="true">Giriş yap</button><button id="tUp" type="button" role="tab" aria-selected="false">Hesap oluştur</button></div>
+  <form id="aForm" class="card" novalidate>
+   <label class="fld">E-posta<input id="aMail" type="email" autocomplete="email" inputmode="email" required></label>
+   <label class="fld">Şifre<input id="aPass" type="password" autocomplete="current-password" minlength="6" required></label>
+   <label class="fld" id="aPass2W" hidden>Şifre (tekrar)<input id="aPass2" type="password" autocomplete="new-password" minlength="6"></label>
+   <div id="aErr" role="alert"></div>
+   <button class="btn" id="aBtn" type="submit" style="width:100%">Giriş yap</button>
+   <button class="link" id="aForgot" type="button">Şifremi unuttum</button>
+   <p id="aMsg" class="mute"></p>
+  </form>
+ </div>
+</section>
 
 <style>
+#home{padding:calc(22px + env(safe-area-inset-top)) 0 40px}
+.htop{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:18px}
+.htop .who{display:flex;align-items:center;gap:12px}
+.htop h1{font-size:40px}
+.round{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--mute);text-decoration:none}
+.round svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.tile{display:flex;flex-direction:column;gap:10px;align-items:flex-start;text-align:left;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;min-height:150px}
+.tile .ic{width:52px;height:52px;border-radius:14px;display:grid;place-items:center}
+.tile b{font:700 22px/1.05 "Barlow Condensed",sans-serif}
+.tile span{font-size:14px;color:var(--mute)}
+.tile.soon{border-style:dashed;background:transparent}
+.tile.soon .ic{border:2px dashed var(--line)}
+</style>
+<section id="home" class="screen" aria-label="Ana menü">
+ <div class="wrap">
+  <div class="htop"><div class="who"><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#7c3aed"/><path d="M13 11l11 14 11-14M24 25v13" stroke="#000" stroke-width="6" fill="none" stroke-linecap="square"/></svg><div><h1>Merhaba</h1><div class="mute" id="hMail" style="font-size:14px"></div></div></div><a class="round" href="#hesap" aria-label="Hesap"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></a></div>
+  <div class="grid" id="apps"></div>
+ </div>
+</section>
+
+<section id="hesap" class="screen" aria-label="Hesap">
+ <div class="wrap" style="padding-top:calc(16px + env(safe-area-inset-top))">
+  <a class="round" href="#ana" aria-label="Ana menü"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <h2 style="font-size:40px;margin:6px 0 14px">Hesap</h2>
+  <div class="card">
+   <div class="mute" style="font-size:14px">E-posta</div>
+   <div id="accMail" style="font-weight:600;margin-bottom:14px;overflow-wrap:anywhere"></div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ghost" id="accReset" type="button">Şifre sıfırlama e-postası gönder</button><button class="btn" id="accOut" type="button">Çıkış yap</button></div>
+   <p id="accMsg" class="mute" style="font-size:14px;margin:12px 0 0"></p>
+  </div>
+  <p class="mute" style="font-size:13px;margin-top:14px">Verilerin hesabına bağlı. Hangi cihazdan ya da tarayıcıdan girersen gir aynı kayıtları görürsün.</p>
+ </div>
+</section>
+
+<style>
+#cut{padding-bottom:84px}
+#cut header{padding:calc(14px + env(safe-area-inset-top)) 16px 12px}
+#cut header .top{display:flex;align-items:center;gap:6px}
+#cut header h1{font-size:36px;flex:1}
+#cut header .sub{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px}
 .days{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 0 12px}
 .days button{flex:1 0 46px;scroll-snap-align:start;min-height:56px;border-radius:12px;border:1px solid var(--line);background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:14px;line-height:1.15}
 .days button small{font-size:11px;color:var(--mute)}
-.days button.tr{border-color:var(--red)}
+.days button.tr{border-color:var(--acc)}
 .days button.sel{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .days button.sel small{color:inherit;opacity:.8}
 .hero{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin:4px 0 12px}
-.hero h2{font-size:44px}
-.hero .time{font-size:14px;text-align:right}
+.hero h2{font-size:44px}.hero .time{font-size:14px;text-align:right}
 .bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin:6px 0 16px}
-.bar i{display:block;height:100%;background:var(--red);transition:width .3s}
+.bar i{display:block;height:100%;background:var(--acc);transition:width .3s}
 .ex{display:grid;gap:10px;margin-bottom:10px}
 .exh{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
-.exh h3{font-size:22px}
-.exh .num{font-size:15px;color:var(--mute)}
+.exh h3{font-size:22px}.exh .num{font-size:15px;color:var(--mute)}
 .exr{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .kg{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mute)}
 .kg input{width:76px;min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px;text-align:right}
 .sets{display:flex;gap:6px;flex-wrap:wrap}
 .sets button{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:transparent;font-weight:600;font-size:15px}
-.sets button.done{background:var(--red);border-color:var(--red);color:#fff}
-.rest{text-align:center;padding:28px 16px}
-.rest h2{font-size:36px;margin-bottom:8px}
+.sets button.done{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.rest{text-align:center;padding:28px 16px}.rest h2{font-size:36px;margin-bottom:8px}
 .note{font-size:14px;margin:14px 0}
+.wform{display:flex;gap:8px;margin:4px 0 14px}
+.wform input{flex:1;min-height:48px;font-size:18px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:0 14px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.stats div,.tot div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
+.stats b{display:block;font:700 clamp(24px,7vw,32px)/1 "Barlow Condensed",sans-serif}
+.stats span,.tot span{font-size:13px;color:var(--mute)}
+.fig{position:relative;min-height:220px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.wl{list-style:none;padding:0;margin:14px 0 0}
+.wl li{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding:4px 0}
+.x{width:44px;height:44px;border:0;background:none;color:var(--mute);font-size:20px}
+.tot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:4px 0 14px}
+.tot b{display:block;font:700 30px/1 "Barlow Condensed",sans-serif}
+.meal{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px}
+.meal .ck{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;color:var(--on);font-size:16px}
+.meal.on .ck{background:var(--acc);border-color:var(--acc)}.meal.on{background:var(--soft)}
+.meal .mt{display:block;font:700 20px/1.1 "Barlow Condensed",sans-serif}
+.meal .md{display:block;margin-top:2px;font-size:14px;color:var(--mute)}
+.rules{padding-left:20px;margin:8px 0}.rules li{margin-bottom:6px}
+.tg{width:100%;border-collapse:collapse;font-size:15px}
+.tg td{padding:10px 0;border-bottom:1px solid var(--line)}.tg td:last-child{text-align:right;font-weight:600}
+#cut nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom)}
+#cut nav a{min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--mute);text-decoration:none;font-size:13px;font-weight:600}
+#cut nav a svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#cut nav a.on{color:var(--acc)}
 </style>
+<div id="cut" class="screen">
+<header class="wrap">
+ <div class="top"><a class="round" href="#ana" aria-label="Ana menü"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a><h1>Cut Planı</h1></div>
+ <div class="sub mute"><span id="todayLbl"></span><span id="saveSt">Yükleniyor…</span></div>
+</header>
 <main class="wrap">
-<section id="bugun" class="view on" aria-label="Antrenman">
+<section id="bugun" class="view" aria-label="Antrenman">
   <div class="days" id="days"></div>
   <div class="hero"><div><div class="mute" id="dayName"></div><h2 id="wName"></h2></div><div class="time mute" id="wTime"></div></div>
   <div id="prog" class="num mute" style="font-size:14px"></div>
@@ -82,44 +169,14 @@ header .sub{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;fo
   <div id="exList"></div>
   <p class="note mute">Ana hareketlerde 2–3 dk, diğerlerinde 60–90 sn dinlen. Setleri tükenişe 1–2 tekrar kala bitir. Cut sırasında ağırlığı düşürme; tekrar düşerse set sayısını 1 azalt.</p>
 </section>
-
-<style>
-.wform{display:flex;gap:8px;margin:4px 0 14px}
-.wform input{flex:1;min-height:48px;font-size:18px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:0 14px}
-.btn{min-height:48px;border:0;border-radius:12px;background:var(--red);color:#fff;font-weight:600;padding:0 18px}
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
-.stats div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
-.stats b{display:block;font:700 clamp(24px,7vw,32px)/1 "Barlow Condensed",sans-serif}
-.stats span{font-size:13px;color:var(--mute)}
-.fig{position:relative;min-height:220px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
-.wl{list-style:none;padding:0;margin:14px 0 0}
-.wl li{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding:4px 0}
-.x{width:44px;height:44px;border:0;background:none;color:var(--mute);font-size:20px}
-.empty{text-align:center;padding:40px 12px;color:var(--mute)}
-</style>
 <section id="kilo" class="view" aria-label="Kilo takibi">
   <h2 style="font-size:36px;margin:4px 0 10px">Kilo takibi</h2>
   <form class="wform" id="wForm"><input id="wIn" type="number" inputmode="decimal" step="0.1" min="40" max="200" placeholder="Bugünkü kilon (kg)" aria-label="Kilo"><button class="btn" type="submit">Kaydet</button></form>
   <div class="stats"><div><b class="num" id="stLast">–</b><span>Son tartı</span></div><div><b class="num" id="stAvg">–</b><span>7 gün ort.</span></div><div><b class="num" id="stLeft">–</b><span>Hedefe (74 kg)</span></div></div>
-  <div class="card"><div class="fig" id="fig"><svg id="chart" role="img" aria-label="Kilo grafiği"></svg></div><p class="mute" style="font-size:13px;margin:8px 0 0">Kırmızı çizgi 7 günlük ortalama, mavi bant 72–74 kg hedef.</p></div>
+  <div class="card"><div class="fig" id="fig"><svg id="chart" role="img" aria-label="Kilo grafiği"></svg></div><p class="mute" style="font-size:13px;margin:8px 0 0">Mor çizgi 7 günlük ortalama, açık bant 72–74 kg hedef.</p></div>
   <ul class="wl" id="wList"></ul>
   <p class="note mute">Her sabah tuvaletten sonra, aç karnına tartıl. Karar tek güne değil, haftalık ortalamaya göre.</p>
 </section>
-
-<style>
-.tot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:4px 0 14px}
-.tot div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
-.tot b{display:block;font:700 30px/1 "Barlow Condensed",sans-serif}
-.tot span{font-size:13px;color:var(--mute)}
-.meal{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px}
-.meal .ck{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;color:#fff;font-size:16px}
-.meal.on .ck{background:var(--red);border-color:var(--red)}
-.meal.on{background:var(--soft)}
-.meal .mt{display:block;font:700 20px/1.1 "Barlow Condensed",sans-serif}
-.meal .md{display:block;margin-top:2px;font-size:14px;color:var(--mute)}
-.rules{padding-left:20px;margin:8px 0}
-.rules li{margin-bottom:6px}
-</style>
 <section id="menu" class="view" aria-label="Menü">
   <h2 style="font-size:36px;margin:4px 0 10px">Bugünkü menü</h2>
   <div class="tot"><div><b class="num" id="tK">0</b><span>/ 2200–2400 kcal</span></div><div><b class="num" id="tP">0 g</b><span>/ 150–170 g protein</span></div></div>
@@ -136,12 +193,6 @@ header .sub{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;fo
     <p style="margin:0;font-size:14px"><b>Odada bulundur:</b> ton balığı, skyr/yoğurt, kefir, süt, muz, gerekirse whey.</p>
   </div>
 </section>
-
-<style>
-.tg{width:100%;border-collapse:collapse;font-size:15px}
-.tg td{padding:10px 0;border-bottom:1px solid var(--line)}
-.tg td:last-child{text-align:right;font-weight:600}
-</style>
 <section id="plan" class="view" aria-label="Plan">
   <h2 style="font-size:36px;margin:4px 0 6px">Plan</h2>
   <p style="margin:0 0 12px">80 kg ve ~%20 yağdan, 4–5 ayda ~72–74 kg ve ~%10–12 yağa. Sonra temiz bulk ile yavaşça 78–80 kg.</p>
@@ -164,52 +215,100 @@ header .sub{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;fo
     </ul>
   </div>
 </section>
-<style>
-.steps{padding-left:20px;margin:8px 0}.steps li{margin-bottom:6px}
-.tk{width:100%;min-height:48px;font-size:16px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:0 14px;margin:8px 0}
-.row{display:flex;gap:8px;flex-wrap:wrap}
-.ghost{min-height:48px;border:1px solid var(--line);border-radius:12px;background:transparent;padding:0 16px;font-weight:600}
-#conn{font-size:14px;margin:10px 0 0}
-</style>
-<section id="ayar" class="view" aria-label="Ayarlar">
-  <h2 style="font-size:36px;margin:4px 0 6px">Eşitleme</h2>
-  <p style="margin:0 0 12px">Kayıtların GitHub'daki özel <b>cut-plani-data</b> deposunda tutulur. Böylece Claude'a sohbetten yazdıkların da burada görünür.</p>
-  <div class="card">
-    <h3 style="font-size:22px">GitHub anahtarı</h3>
-    <form id="tkForm"><input class="tk" id="tkIn" type="password" autocomplete="off" placeholder="github_pat_…" aria-label="GitHub anahtarı">
-    <div class="row"><button class="btn" type="submit">Kaydet ve bağlan</button><button class="ghost" type="button" id="syncNow">Şimdi eşitle</button><button class="ghost" type="button" id="tkDel">Anahtarı sil</button></div></form>
-    <p id="conn" class="mute"></p>
-  </div>
-  <div class="card" style="margin-top:14px">
-    <h3 style="font-size:22px">Anahtar nasıl alınır</h3>
-    <ol class="steps">
-      <li>github.com → profil fotoğrafı → <b>Settings</b> → en altta <b>Developer settings</b>.</li>
-      <li><b>Personal access tokens</b> → <b>Fine-grained tokens</b> → <b>Generate new token</b>.</li>
-      <li>Token name: <b>Cut Planı</b>. Expiration: <b>1 yıl</b> (ya da istediğin süre).</li>
-      <li>Repository access: <b>Only select repositories</b> → <b>cut-plani-data</b>.</li>
-      <li>Permissions → Repository permissions → <b>Contents: Read and write</b>.</li>
-      <li><b>Generate token</b> → anahtarı kopyala, yukarıya yapıştır.</li>
-    </ol>
-    <p class="mute" style="font-size:14px;margin:0">Anahtar sadece bu telefonda saklanır ve yalnızca bu depoya erişebilir. Kimseyle paylaşma.</p>
-  </div>
-</section>
 </main>
-
-<style>
-nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom)}
-nav a{min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--mute);text-decoration:none;font-size:13px;font-weight:600}
-nav a svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-nav a.on{color:var(--red)}
-</style>
 <nav aria-label="Sekmeler">
   <a href="#bugun" data-v="bugun"><svg viewBox="0 0 24 24"><path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/></svg>Antrenman</a>
   <a href="#kilo" data-v="kilo"><svg viewBox="0 0 24 24"><path d="M4 18l5-6 4 3 7-9"/></svg>Kilo</a>
   <a href="#menu" data-v="menu"><svg viewBox="0 0 24 24"><path d="M7 3v8M5 3v5a2 2 0 004 0V3M7 11v10M17 3c-2 0-3 3-3 6s1 4 3 4v8"/></svg>Menü</a>
   <a href="#plan" data-v="plan"><svg viewBox="0 0 24 24"><path d="M8 4h8M6 6h12v14H6zM9 11h6M9 15h4"/></svg>Plan</a>
 </nav>
+</div>
 
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 {
+/* Firebase web ayarları: Firebase konsolu → Project settings → Your apps → firebaseConfig */
+const FIREBASE_CONFIG={/*CONFIG*/};
+
+const $=id=>document.getElementById(id);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- Uygulama rafı: yeni uygulamalar buraya eklenir ---------- */
+const APPS=[
+ {id:'cut',name:'Cut Planı',desc:'Antrenman, kilo ve menü',open:'#bugun',color:'#7c3aed',icon:'<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/>'}
+];
+$('apps').innerHTML=APPS.map(a=>`<a class="tile" href="${a.open}"><span class="ic" style="background:${a.color}"><svg viewBox="0 0 24 24" width="30" height="30">${a.icon}</svg></span><b>${esc(a.name)}</b><span>${esc(a.desc)}</span></a>`).join('')+'<div class="tile soon" aria-disabled="true"><span class="ic"></span><b>Yeni uygulama</b><span>Yakında</span></div>';
+
+/* ---------- Ekranlar ve yönlendirme ---------- */
+const CUT_VIEWS=['bugun','kilo','menu','plan'];
+let user=null,ready=false;
+function show(id){for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id)}
+function route(){
+  if(!ready){show('splash');return}
+  if(!user){show('auth');return}
+  const h=location.hash.slice(1);
+  if(CUT_VIEWS.includes(h)){
+    show('cut');
+    for(const id of CUT_VIEWS)$(id).classList.toggle('on',id===h);
+    for(const a of document.querySelectorAll('#cut nav a'))a.classList.toggle('on',a.dataset.v===h);
+    if(h==='kilo')requestAnimationFrame(drawChart);
+  }else if(h==='hesap')show('hesap');
+  else show('home');
+  window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',route);
+
+/* ---------- Firebase ---------- */
+let auth=null,db=null;
+const hasCfg=FIREBASE_CONFIG&&FIREBASE_CONFIG.apiKey;
+if(hasCfg&&window.firebase){
+  firebase.initializeApp(FIREBASE_CONFIG);
+  auth=firebase.auth();db=firebase.firestore();
+  db.enablePersistence({synchronizeTabs:true}).catch(()=>{});
+}
+
+/* ---------- Giriş / kayıt ---------- */
+let mode='in';
+const ERR={'auth/invalid-credential':'E-posta ya da şifre hatalı.','auth/wrong-password':'E-posta ya da şifre hatalı.','auth/user-not-found':'Bu e-postayla bir hesap yok.','auth/email-already-in-use':'Bu e-postayla zaten bir hesap var. Giriş yapmayı dene.','auth/weak-password':'Şifre en az 6 karakter olmalı.','auth/invalid-email':'Geçerli bir e-posta adresi yaz.','auth/too-many-requests':'Çok fazla deneme yapıldı. Biraz bekleyip tekrar dene.','auth/network-request-failed':'İnternet bağlantısı yok gibi görünüyor.','auth/missing-password':'Şifreni yaz.'};
+const errMsg=e=>ERR[e&&e.code]||'Bir sorun oluştu. Tekrar dene.';
+function setMode(m){
+  mode=m;$('tIn').classList.toggle('on',m==='in');$('tUp').classList.toggle('on',m==='up');
+  $('tIn').setAttribute('aria-selected',m==='in');$('tUp').setAttribute('aria-selected',m==='up');
+  $('aPass2W').hidden=m!=='up';$('aBtn').textContent=m==='in'?'Giriş yap':'Hesap oluştur';
+  $('aPass').autocomplete=m==='in'?'current-password':'new-password';$('aErr').textContent='';$('aMsg').textContent='';
+}
+$('tIn').addEventListener('click',()=>setMode('in'));
+$('tUp').addEventListener('click',()=>setMode('up'));
+$('aForm').addEventListener('submit',async e=>{
+  e.preventDefault();$('aErr').textContent='';$('aMsg').textContent='';
+  if(!auth){$('aErr').textContent='Uygulama henüz hesap servisine bağlanmadı.';return}
+  const mail=$('aMail').value.trim(),pw=$('aPass').value;
+  if(mode==='up'&&pw!==$('aPass2').value){$('aErr').textContent='Şifreler aynı değil.';return}
+  $('aBtn').disabled=true;
+  try{
+    if(mode==='in')await auth.signInWithEmailAndPassword(mail,pw);
+    else{const c=await auth.createUserWithEmailAndPassword(mail,pw);db.collection('users').doc(c.user.uid).set({email:mail,created:Date.now()},{merge:true}).catch(()=>{})}
+    $('aPass').value='';$('aPass2').value='';
+    if(!CUT_VIEWS.includes(location.hash.slice(1)))location.hash='ana';
+  }catch(x){$('aErr').textContent=errMsg(x)}
+  $('aBtn').disabled=false;
+});
+$('aForgot').addEventListener('click',async()=>{
+  $('aErr').textContent='';const mail=$('aMail').value.trim();
+  if(!mail){$('aErr').textContent='Önce e-posta adresini yaz.';return}
+  if(!auth)return;
+  try{await auth.sendPasswordResetEmail(mail);$('aMsg').textContent='Şifre sıfırlama bağlantısını '+mail+' adresine gönderdik. Gereksiz (spam) klasörüne de bak.'}
+  catch(x){$('aErr').textContent=errMsg(x)}
+});
+$('accOut').addEventListener('click',()=>{if(auth)auth.signOut();location.hash=''});
+$('accReset').addEventListener('click',async()=>{
+  if(!auth||!user)return;
+  try{await auth.sendPasswordResetEmail(user.email);$('accMsg').textContent='Bağlantıyı '+user.email+' adresine gönderdik.'}catch(x){$('accMsg').textContent=errMsg(x)}
+});
+
+/* ---------- Cut Planı ---------- */
 const FULL=['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
 const SHORT=['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'];
 const PLAN={0:null,1:null,2:'UA',3:'LA',4:null,5:'UB',6:'LB'};
@@ -228,76 +327,36 @@ const MEALS=[
  ['Akşam (dışarıda)','5\'li ćevapi, bol salata, somunun yarısı',650,32],
  ['Gece (odada)','1 kutu ton balığı (suda), 1 dilim ekmek ya da 2 galeta',250,27]
 ];
-const $=id=>document.getElementById(id);
-const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const today=()=>fmt(new Date());
 const nf=n=>n.toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:1});
 const dateFor=dow=>{const d=new Date();const cur=(d.getDay()+6)%7,tgt=(dow+6)%7;d.setDate(d.getDate()-cur+tgt);return fmt(d)};
 const pretty=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('tr-TR',{day:'numeric',month:'short',weekday:'short'})};
-
-const REPO='Elaziz623/cut-plani-data',API='https://api.github.com/repos/'+REPO+'/contents/data.json';
 const blank=()=>({t:0,w:[],sets:{},kg:{},meals:{}});
-const LS='cutplan-v1',LM='cutplan-meta',LT='cutplan-token';
-let S=blank(),M={dirty:false,delW:[],sha:null};
-try{const t=localStorage.getItem(LS);if(t)S=Object.assign(blank(),JSON.parse(t));const m=localStorage.getItem(LM);if(m)M=Object.assign(M,JSON.parse(m))}catch(e){}
-let sel=new Date().getDay();
-const st=t=>{$('saveSt').textContent=t;const c=$('conn');if(c)c.textContent=t};
-const tok=()=>{try{return localStorage.getItem(LT)||''}catch(e){return ''}};
-const keep=()=>{try{localStorage.setItem(LS,JSON.stringify(S));localStorage.setItem(LM,JSON.stringify(M))}catch(e){}};
-let busy=false,again=false,timer=null;
-function save(){S.t=Date.now();M.dirty=true;keep();clearTimeout(timer);timer=setTimeout(sync,1200);st(tok()?'Gönderilecek…':'Sadece bu telefonda · bağlan')}
-function markDel(d){M.delW=(M.delW||[]).filter(x=>x!==d).concat(d)}
-const enc=x=>btoa(unescape(encodeURIComponent(x)));
-const dec=b=>decodeURIComponent(escape(atob(b.replace(/\s/g,''))));
-const gh=(method,body)=>fetch(API,{method,cache:'no-store',headers:{Authorization:'Bearer '+tok(),Accept:'application/vnd.github+json'},body:body?JSON.stringify(body):undefined});
-function merge(r,l){
-  const o=blank(),wm={};
-  for(const p of r.w||[])wm[p.d]=p;
-  for(const d of M.delW||[])delete wm[d];
-  for(const p of l.w||[])wm[p.d]=p;
-  o.w=Object.values(wm);
-  o.sets=JSON.parse(JSON.stringify(r.sets||{}));
-  for(const [d,ex] of Object.entries(l.sets||{}))o.sets[d]=Object.assign(o.sets[d]||{},ex);
-  o.kg=Object.assign({},r.kg||{},l.kg||{});
-  o.meals=Object.assign({},r.meals||{},l.meals||{});
-  o.t=Math.max(r.t||0,l.t||0);
-  return o;
+let S=blank(),sel=new Date().getDay(),ref=null,unsub=null;
+const st=t=>{$('saveSt').textContent=t};
+
+function save(){
+  S.t=Date.now();renderAll();
+  if(!ref)return;
+  st(navigator.onLine?'Kaydediliyor…':'Çevrimdışı · sonra gönderilecek');
+  ref.set({data:JSON.stringify(S),t:S.t}).catch(()=>st('Kaydedilemedi'));
 }
-async function sync(){
-  if(!tok()){st('Sadece bu telefonda · bağlan');return}
-  if(!navigator.onLine){st('Çevrimdışı · sonra gönderilecek');return}
-  if(busy){again=true;return}
-  busy=true;st('Eşitleniyor…');
-  try{
-    for(let i=0;i<3;i++){
-      const r=await gh('GET');
-      if(r.status===401||r.status===403){st('Anahtar geçersiz · Ayarlar');break}
-      if(r.status!==200&&r.status!==404)throw new Error(r.status);
-      let remote=blank(),sha=null;
-      if(r.status===200){const j=await r.json();sha=j.sha;try{remote=Object.assign(blank(),JSON.parse(dec(j.content)))}catch(e){}}
-      if(!M.dirty&&sha){S=remote;M.sha=sha;keep();renderAll();st('Eşitlendi');break}
-      const snap=S.t,merged=sha?merge(remote,S):S;
-      const body={message:'Uygulamadan güncelleme',content:enc(JSON.stringify(merged,null,1))};
-      if(sha)body.sha=sha;
-      const p=await gh('PUT',body);
-      if(p.status===200||p.status===201){
-        const j=await p.json();M.sha=j.content&&j.content.sha;
-        if(S.t===snap){S=merged;M.dirty=false;M.delW=[];renderAll()}else again=true;
-        keep();st('Eşitlendi');break;
-      }
-      if(p.status===409||p.status===422)continue;
-      if(p.status===401||p.status===403){st('Anahtar yazamıyor · Ayarlar');break}
-      throw new Error(p.status);
+function listen(uid){
+  if(unsub)unsub();
+  ref=db.collection('users').doc(uid).collection('apps').doc('cutplan');
+  let first=true;
+  unsub=ref.onSnapshot({includeMetadataChanges:true},snap=>{
+    if(snap.exists){try{S=Object.assign(blank(),JSON.parse(snap.data().data))}catch(e){}}
+    else if(first&&!snap.metadata.fromCache){
+      /* Eski sürümden (bu cihazda kalan) kayıtları bir kez taşı */
+      try{const old=JSON.parse(localStorage.getItem('cutplan-v1')||'null');if(old&&old.t&&!localStorage.getItem('y-migrated')){localStorage.setItem('y-migrated','1');S=Object.assign(blank(),old);save()}}catch(e){}
     }
-  }catch(e){st('Eşitlenemedi · sonra denenecek')}
-  busy=false;if(again){again=false;sync()}
+    first=false;
+    st(snap.metadata.hasPendingWrites?(navigator.onLine?'Kaydediliyor…':'Çevrimdışı · sonra gönderilecek'):(snap.metadata.fromCache&&!navigator.onLine?'Çevrimdışı':'Kaydedildi'));
+    renderAll();
+  },()=>st('Veriler okunamadı'));
 }
-$('tkForm').addEventListener('submit',e=>{e.preventDefault();const v=$('tkIn').value.trim();if(!v)return;try{localStorage.setItem(LT,v)}catch(x){}$('tkIn').value='';M.dirty=M.dirty||S.t>0;keep();sync()});
-$('syncNow').addEventListener('click',()=>sync());
-$('tkDel').addEventListener('click',()=>{try{localStorage.removeItem(LT)}catch(x){}st('Sadece bu telefonda · bağlan')});
-window.addEventListener('online',()=>sync());
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sync()});
 
 function renderDays(){
   const order=[1,2,3,4,5,6,0];
@@ -329,7 +388,7 @@ $('exList').addEventListener('click',e=>{
   const b=e.target.closest('button[data-ex]');if(!b)return;
   const w=W[PLAN[sel]],date=dateFor(sel),n=w.x[+b.dataset.ex][0],j=+b.dataset.s;
   S.sets[date]=S.sets[date]||{};const a=S.sets[date][n]=S.sets[date][n]||[];a[j]=!a[j];
-  save();renderWorkout();
+  save();
 });
 $('exList').addEventListener('change',e=>{
   const i=e.target.dataset.kg;if(i==null)return;
@@ -353,14 +412,14 @@ function drawChart(){
   const L=sortedW();
   if(L.length<2){s.innerHTML=`<text x="${Wd/2}" y="${H/2}" text-anchor="middle" fill="currentColor" style="font-size:15px;opacity:.6">Grafik için en az 2 tartı gir</text>`;return}
   const pl=34,pr=10,pt=10,pb=24;
-  const t0=new Date(L[0].d)/1,t1=new Date(L[L.length-1].d)/1||t0+1;
+  const t0=+new Date(L[0].d),t1=+new Date(L[L.length-1].d);
   const ks=L.map(p=>p.kg);const lo=Math.floor(Math.min(...ks,72)-1),hi=Math.ceil(Math.max(...ks)+1);
   const X=d=>pl+(new Date(d)-t0)/((t1-t0)||1)*(Wd-pl-pr),Y=v=>pt+(hi-v)/(hi-lo)*(H-pt-pb);
-  let g=`<rect x="${pl}" y="${Y(74)}" width="${Wd-pl-pr}" height="${Y(72)-Y(74)}" fill="var(--blue)" opacity=".14"/>`;
+  let g=`<rect x="${pl}" y="${Y(74)}" width="${Wd-pl-pr}" height="${Y(72)-Y(74)}" fill="var(--acc)" opacity=".14"/>`;
   const step=hi-lo>8?2:1;
   for(let v=lo;v<=hi;v+=step)g+=`<line x1="${pl}" x2="${Wd-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end" fill="var(--mute)" style="font-size:11px">${v}</text>`;
   g+=`<polyline fill="none" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="3 3" points="${L.map(p=>X(p.d)+','+Y(p.kg)).join(' ')}"/>`;
-  g+=`<polyline fill="none" stroke="var(--red)" stroke-width="3" stroke-linejoin="round" points="${L.map((p,i)=>X(p.d)+','+Y(avg7(L,i))).join(' ')}"/>`;
+  g+=`<polyline fill="none" stroke="var(--acc)" stroke-width="3" stroke-linejoin="round" points="${L.map((p,i)=>X(p.d)+','+Y(avg7(L,i))).join(' ')}"/>`;
   g+=L.map(p=>`<circle cx="${X(p.d)}" cy="${Y(p.kg)}" r="3" fill="var(--ink)"/>`).join('');
   if(Wd>=360){g+=`<text x="${pl}" y="${H-6}" fill="var(--mute)" style="font-size:11px">${esc(pretty(L[0].d))}</text><text x="${Wd-pr}" y="${H-6}" text-anchor="end" fill="var(--mute)" style="font-size:11px">${esc(pretty(L[L.length-1].d))}</text>`}
   s.innerHTML=g;
@@ -370,32 +429,35 @@ $('wForm').addEventListener('submit',e=>{
   e.preventDefault();const v=parseFloat(String($('wIn').value).replace(',','.'));
   if(isNaN(v)||v<40||v>200)return;
   const d=today();S.w=S.w.filter(p=>p.d!==d);S.w.push({d,kg:Math.round(v*10)/10});
-  $('wIn').value='';save();renderWeight();
+  $('wIn').value='';save();
 });
-$('wList').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;S.w=S.w.filter(p=>p.d!==b.dataset.del);markDel(b.dataset.del);save();renderWeight()});
+$('wList').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;S.w=S.w.filter(p=>p.d!==b.dataset.del);save()});
 
 function renderMeals(){
   const on=S.meals[today()]||[];let k=0,p=0;
   $('meals').innerHTML=MEALS.map(([n,d,kc,pr],i)=>{if(on[i]){k+=kc;p+=pr}return `<button class="meal ${on[i]?'on':''}" data-m="${i}" aria-pressed="${!!on[i]}"><span class="ck">${on[i]?'✓':''}</span><span style="flex:1"><span class="mt">${esc(n)}</span><span class="md">${esc(d)}</span></span><span class="num mute" style="font-size:14px;text-align:right">~${kc} kcal<br>~${pr} g</span></button>`}).join('');
   $('tK').textContent=k.toLocaleString('tr-TR');$('tP').textContent=p+' g';
 }
-$('meals').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;const d=today();const a=S.meals[d]=S.meals[d]||[];a[+b.dataset.m]=!a[+b.dataset.m];save();renderMeals()});
-
-const VIEWS=['bugun','kilo','menu','plan','ayar'];
-function route(){
-  const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'bugun';
-  for(const id of VIEWS)$(id).classList.toggle('on',id===v);
-  for(const a of document.querySelectorAll('nav a'))a.classList.toggle('on',a.dataset.v===v);
-  if(v==='kilo')requestAnimationFrame(drawChart);
-  window.scrollTo(0,0);
-}
-window.addEventListener('hashchange',route);
+$('meals').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;const d=today();const a=S.meals[d]=S.meals[d]||[];a[+b.dataset.m]=!a[+b.dataset.m];save()});
 
 function renderAll(){renderWorkout();renderWeight();renderMeals()}
 $('todayLbl').textContent=new Date().toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long'});
-route();renderAll();
+renderAll();
 
-sync();
+/* ---------- Oturum ---------- */
+if(auth){
+  auth.onAuthStateChanged(u=>{
+    user=u;ready=true;
+    if(u){$('hMail').textContent=u.email;$('accMail').textContent=u.email;listen(u.uid)}
+    else{if(unsub)unsub();unsub=null;ref=null;S=blank();renderAll()}
+    route();
+  });
+}else{
+  ready=true;route();
+  $('aErr').textContent=window.firebase?'Uygulama henüz hesap servisine bağlanmadı.':'Hesap servisine ulaşılamadı. İnternet bağlantını kontrol et.';
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')$('todayLbl').textContent=new Date().toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long'})});
+window.addEventListener('online',()=>{if(ref)st('Kaydedildi')});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
