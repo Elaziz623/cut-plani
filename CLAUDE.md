@@ -42,6 +42,7 @@ Script'ler klasik `<script>` olarak sırayla yüklenir (core → cut → ai → 
 
 ## Güvenlik — kesin kurallar
 - Gizli bilgi (servis hesabı JSON'u, token, şifre) **asla** bu depoya girmez. Bu depo herkese açık.
+- App Check: yapay zeka (Firebase AI Logic) için zorunlu. `js/ai.js` içindeki `APPCHECK_SITE_KEY` Fraud Defense (reCAPTCHA Enterprise) site anahtarıdır, gizli değildir; Google Cloud'da yalnızca `elaziz623.github.io` alan adına bağlı. Ücretsiz Essentials katmanı: ayda 10.000 değerlendirme, aşılınca ücret değil 429 hatası. App Check şimdilik sadece `y-ai` uygulamasında; Firestore/Auth için App Check zorunluluğu açılırsa compat SDK'ya da eklenmeli.
 - `FIREBASE_CONFIG` ve içindeki `apiKey` gizli değildir; anahtar Google Cloud'da `elaziz623.github.io` ve `y623-1a1c9.firebaseapp.com` sitelerine ve Firebase API'lerine kısıtlı. Bu kısıtlamaları gevşetmeyi önerme.
 - Kullanıcıdan gelen ya da veritabanından okunan her değer HTML'e `esc()` ile ya da `textContent` ile girer.
 - Erişim kontrolü sunucuda, `firestore.rules`'tadır; arayüzdeki kontroller (ör. doğrulama ekranı) tek başına güvenlik sayılmaz.
