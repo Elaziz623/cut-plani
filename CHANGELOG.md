@@ -3,6 +3,9 @@
 Her yayında `js/core.js` içindeki `APP_VERSION` artırılır ve buraya bir satır eklenir.
 Sürüm numarası: `büyük.orta.küçük` — büyük: veriyi ya da girişi etkileyen köklü değişiklik, orta: yeni özellik, küçük: düzeltme.
 
+## 1.7.2 — 2026-12-08
+- Yapay zeka istekleri Firebase App Check (Fraud Defense / reCAPTCHA Enterprise) ile doğrulanıyor; "App Check token is invalid" hatası giderildi.
+
 ## 1.7.1 — 2026-12-08
 - Yapay zeka hata mesajları netleşti ve teknik ayrıntı gösteriliyor; model bulunamazsa sıradaki model deneniyor.
 

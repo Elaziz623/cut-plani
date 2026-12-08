@@ -159,6 +159,7 @@ test.describe('Yapay zeka', () => {
   const stubAi = async page => {
     const dir = path.join(__dirname, 'stubs');
     await page.route('**/firebasejs/13.3.0/firebase-app.js', r => r.fulfill({ contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(path.join(dir, 'firebase-app-mod.js'), 'utf8') }));
+    await page.route('**/firebasejs/13.3.0/firebase-app-check.js', r => r.fulfill({ contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(path.join(dir, 'firebase-app-check-mod.js'), 'utf8') }));
     await page.route('**/firebasejs/13.3.0/firebase-ai.js', r => r.fulfill({ contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(path.join(dir, 'firebase-ai-mod.js'), 'utf8') }));
   };
 
@@ -180,6 +181,10 @@ test.describe('Yapay zeka', () => {
     await expect(page.locator('#fCF')).toHaveText('Karbonhidrat 64 g · Yağ 34 g');
     await expect(page.locator('#fList li')).toHaveCount(2);
     await expect(page.locator('#fList')).toContainText('Yapay zeka');
+    const ac = await page.evaluate(() => window.__appCheck);
+    expect(ac.app).toBe('y-ai');
+    expect(ac.key).toMatch(/^6L[\w-]{30,}$/);
+    expect(ac.auto).toBe(true);
     const opts = await page.evaluate(() => window.__aiOpts);
     expect(opts.model).toBeTruthy();
     expect(opts.generationConfig.responseMimeType).toBe('application/json');

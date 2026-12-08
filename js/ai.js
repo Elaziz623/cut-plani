@@ -3,6 +3,9 @@
    Modüler Firebase SDK'sı yalnızca ilk kullanımda yüklenir; giriş/veri için kullanılan compat SDK'dan bağımsızdır.
    Model adı değişirse sadece AI_MODEL'i güncelle. */
 const AI_SDK='https://www.gstatic.com/firebasejs/13.3.0/';
+/* App Check (Fraud Defense / reCAPTCHA Enterprise) site anahtarı: herkese açık, gizli değildir.
+   Yapay zeka isteklerinin yalnızca bu siteden gelmesini sağlar. Google Cloud → Security → Fraud Defense → Keys → Y. */
+const APPCHECK_SITE_KEY='6LcskUIuAAAAAJBFA1sJ-b5L3XG8YoHSxCsJdpWp';
 /* Sırayla denenir: ilki bulunamaz ya da ücretsiz katmanda kapalıysa sonrakine geçilir. */
 const AI_MODELS=['gemini-3.6-flash','gemini-3.5-flash-lite','gemini-2.5-flash'];
 const AI_SCHEMA={type:'object',properties:{
@@ -22,8 +25,12 @@ const AI_SYS='Sen bir beslenme asistanısın. Kullanıcı yediğini yazıyla ya 
 let aiModelP=null,aiModelIx=0;
 function aiModel(){
   if(!aiModelP)aiModelP=(async()=>{
-    const [fbApp,fbAi]=await Promise.all([import(AI_SDK+'firebase-app.js'),import(AI_SDK+'firebase-ai.js')]);
-    const app=fbApp.getApps().find(a=>a.name==='y-ai')||fbApp.initializeApp(FIREBASE_CONFIG,'y-ai');
+    const [fbApp,fbAi,fbAc]=await Promise.all([import(AI_SDK+'firebase-app.js'),import(AI_SDK+'firebase-ai.js'),import(AI_SDK+'firebase-app-check.js')]);
+    let app=fbApp.getApps().find(a=>a.name==='y-ai');
+    if(!app){
+      app=fbApp.initializeApp(FIREBASE_CONFIG,'y-ai');
+      fbAc.initializeAppCheck(app,{provider:new fbAc.ReCaptchaEnterpriseProvider(APPCHECK_SITE_KEY),isTokenAutoRefreshEnabled:true});
+    }
     return fbAi.getGenerativeModel(fbAi.getAI(app,{backend:new fbAi.GoogleAIBackend()}),{
       model:AI_MODELS[aiModelIx],systemInstruction:AI_SYS,
       generationConfig:{responseMimeType:'application/json',responseJsonSchema:AI_SCHEMA,temperature:0.2}
@@ -59,7 +66,8 @@ function aiErrMsg(e){
   const msg=String(e&&e.message||e||''),code=String(e&&e.code||''),st=aiStatus(e);
   const detail=' (Ayrıntı: '+(code?code+' ':'')+(st?st+' ':'')+msg.replace(/https?:\/\/\S+/g,'').replace(/\s+/g,' ').slice(0,140).trim()+')';
   let t;
-  if(/api-not-enabled|SERVICE_DISABLED|has not been used|is disabled/i.test(msg+code))t='Yapay zeka henüz açılmamış. Uygulamanın sahibi Firebase\'de yapay zeka özelliğini açmalı.';
+  if(/app.?check|appCheck/i.test(msg+code))t='Uygulama doğrulaması (App Check) başarısız oldu. Sayfayı yenileyip tekrar dene; sürerse sorunu bildir.';
+  else if(/api-not-enabled|SERVICE_DISABLED|has not been used|is disabled/i.test(msg+code))t='Yapay zeka henüz açılmamış. Uygulamanın sahibi Firebase\'de yapay zeka özelliğini açmalı.';
   else if(st===403||/PERMISSION_DENIED|referer|API_KEY/i.test(msg))t='Yapay zeka isteği reddedildi (izin ya da API anahtarı kısıtlaması).';
   else if(st===429||/quota|RESOURCE_EXHAUSTED/i.test(msg))t='Yapay zekanın ücretsiz kullanım sınırı şimdilik doldu. Biraz sonra tekrar dene ya da elle gir.';
   else if(st===404)t='Yapay zeka modeli bulunamadı.';
