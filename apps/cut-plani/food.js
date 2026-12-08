@@ -1,5 +1,5 @@
 'use strict';
-/* Beslenme: yemek günlüğü, kendi yemeklerim, barkod (Open Food Facts), yapay zeka tahmini.
+/* Cut Planı › Beslenme: yemek günlüğü, kendi yemeklerim, barkod (Open Food Facts), yapay zeka tahmini.
    Veri (S içinde): log{tarih:[{id,n,q,kcal,p,c,f,src,t}]} — değerler kaydın toplamıdır (porsiyon çarpılmış);
    foods[{id,n,d,kcal,p,c,f}] — 1 porsiyon değerleri. Eski meals{tarih:[bool]} işaretleri okunurken günlüğe çevrilir. */
 
