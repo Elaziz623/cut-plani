@@ -1,0 +1,279 @@
+'use strict';
+/* Beslenme: yemek günlüğü, kendi yemeklerim, barkod (Open Food Facts), yapay zeka tahmini.
+   Veri (S içinde): log{tarih:[{id,n,q,kcal,p,c,f,src,t}]} — değerler kaydın toplamıdır (porsiyon çarpılmış);
+   foods[{id,n,d,kcal,p,c,f}] — 1 porsiyon değerleri. Eski meals{tarih:[bool]} işaretleri okunurken günlüğe çevrilir. */
+
+const SRC={fav:'Yemeklerim',man:'Elle',bar:'Barkod',ai:'Yapay zeka',menu:'Menü'};
+const pnum=v=>{const x=parseFloat(String(v==null?'':v).replace(',','.'));return isNaN(x)?NaN:x};
+const r0=v=>Math.round(Number(v)||0);
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+let fDate=null,fPanel='';
+
+function foodsList(){
+  if(Array.isArray(S.foods))return S.foods;
+  return C().meals.map((m,i)=>({id:'m'+i,n:m[0],d:m[1]||'',kcal:+m[2]||0,p:+m[3]||0,c:null,f:null}));
+}
+function setFoods(list){S.foods=list}
+function dayLog(d){
+  if(S.log&&Array.isArray(S.log[d]))return S.log[d];
+  const on=(S.meals||{})[d];
+  if(Array.isArray(on)&&on.some(Boolean)){
+    const ms=C().meals;
+    return on.map((x,i)=>x&&ms[i]?{id:'old'+i,n:ms[i][0],q:1,kcal:+ms[i][2]||0,p:+ms[i][3]||0,c:null,f:null,src:'menu',t:0}:null).filter(Boolean);
+  }
+  return [];
+}
+function setDay(d,arr){
+  S.log=S.log||{};S.log[d]=arr;
+  if(S.meals&&S.meals[d])delete S.meals[d];
+  if(!Array.isArray(S.foods))S.foods=foodsList();
+  save();
+}
+function addEntries(list,src){
+  const d=fDate||today(),arr=dayLog(d).slice(),t=Date.now();
+  for(const e of list)arr.push({id:newId(),n:String(e.n).slice(0,60),q:e.q||1,kcal:r0(e.kcal),p:r0(e.p),c:e.c==null||isNaN(e.c)?null:r0(e.c),f:e.f==null||isNaN(e.f)?null:r0(e.f),src,t});
+  setDay(d,arr);
+}
+function saveFood(f){
+  const list=foodsList().slice();
+  list.push({id:newId(),n:String(f.n).slice(0,60),d:String(f.d||'').slice(0,120),kcal:r0(f.kcal),p:r0(f.p),c:f.c==null||isNaN(f.c)?null:r0(f.c),f:f.f==null||isNaN(f.f)?null:r0(f.f)});
+  setFoods(list);
+}
+
+/* ---------- Özet, liste, hafta ---------- */
+function sums(arr){return arr.reduce((a,e)=>({kcal:a.kcal+(e.kcal||0),p:a.p+(e.p||0),c:a.c+(e.c||0),f:a.f+(e.f||0),cf:a.cf||e.c!=null||e.f!=null}),{kcal:0,p:0,c:0,f:0,cf:false})}
+function dayLabel(d){
+  const t=today(),y=new Date();y.setDate(y.getDate()-1);
+  return d===t?'Bugün':d===fmt(y)?'Dün':pretty(d);
+}
+function renderFood(){
+  if(!fDate)fDate=today();
+  const c=C(),arr=dayLog(fDate),s=sums(arr);
+  $('fDay').textContent=dayLabel(fDate);
+  $('fNext').disabled=fDate>=today();
+  $('fK').textContent=nk(s.kcal)+' / '+nk(c.kcalHi)+' kcal';
+  $('fKb').style.width=Math.min(100,s.kcal/Math.max(1,c.kcalHi)*100)+'%';
+  $('fKb').classList.toggle('over',s.kcal>c.kcalHi);
+  $('fKr').textContent=s.kcal>c.kcalHi?'Hedefin '+nk(s.kcal-c.kcalHi)+' kcal üstündesin.':'Kalan: '+nk(c.kcalHi-s.kcal)+' kcal (hedef '+nk(c.kcalLo)+'–'+nk(c.kcalHi)+')';
+  $('fP').textContent=nk(s.p)+' / '+nk(c.protLo)+' g';
+  $('fPb').style.width=Math.min(100,s.p/Math.max(1,c.protLo)*100)+'%';
+  $('fPr').textContent=s.p>=c.protLo?'Protein hedefine ulaştın.':'Kalan: '+nk(c.protLo-s.p)+' g protein (hedef '+nk(c.protLo)+'–'+nk(c.protHi)+')';
+  $('fCF').textContent=s.cf?'Karbonhidrat '+nk(s.c)+' g · Yağ '+nk(s.f)+' g':'';
+  $('fListH').textContent=fDate===today()?'Bugün yediklerin':dayLabel(fDate)+' yediklerin';
+  $('fList').innerHTML=arr.length?arr.map(e=>`<li><div class="fl"><b>${esc(e.n)}</b>${e.q&&e.q!==1?` <span class="mute">×${esc(nk(e.q))}</span>`:''}<div class="mute fsm">${nk(e.kcal)} kcal · ${nk(e.p)} g protein${e.c!=null?' · '+nk(e.c)+' g karb.':''}${e.f!=null?' · '+nk(e.f)+' g yağ':''} · ${esc(SRC[e.src]||'')}</div></div><button class="x" type="button" data-fdel="${esc(e.id)}" aria-label="${esc(e.n)} kaydını sil">×</button></li>`).join('')
+    :'<li class="mute fempty">Henüz bir şey eklemedin. Yukarıdaki butonlarla ekleyebilirsin.</li>';
+  renderWeek();
+}
+function renderWeek(){
+  const c=C(),days=[];
+  for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const k=fmt(d);days.push([k,sums(dayLog(k))])}
+  const max=Math.max(c.kcalHi*1.2,...days.map(([,s])=>s.kcal));
+  $('fWeek').innerHTML=days.map(([k,s])=>{const [y,m,dd]=k.split('-').map(Number);const wd=SHORT[new Date(y,m-1,dd).getDay()];
+    return `<div class="fwc"><span class="fwv num">${s.kcal?nk(s.kcal):''}</span><div class="fwb"><i class="${s.kcal>c.kcalHi?'over':''}" style="height:${s.kcal/max*100}%"></i><em style="bottom:${c.kcalHi/max*100}%"></em></div><span class="fwd">${wd}</span></div>`}).join('');
+  const had=days.filter(([,s])=>s.kcal>0);
+  $('fWeekT').textContent=had.length?'Kayıt olan '+had.length+' günün ortalaması: '+nk(Math.round(had.reduce((a,[,s])=>a+s.kcal,0)/had.length))+' kcal · '+nk(Math.round(had.reduce((a,[,s])=>a+s.p,0)/had.length))+' g protein. Çizgi: '+nk(c.kcalHi)+' kcal hedef.':'Henüz kayıt yok.';
+}
+$('fPrev').addEventListener('click',()=>{const [y,m,d]=(fDate||today()).split('-').map(Number);fDate=fmt(new Date(y,m-1,d-1));renderFood()});
+$('fNext').addEventListener('click',()=>{const [y,m,d]=(fDate||today()).split('-').map(Number);const n=fmt(new Date(y,m-1,d+1));if(n<=today()){fDate=n;renderFood()}});
+$('fList').addEventListener('click',e=>{
+  const b=e.target.closest('[data-fdel]');if(!b)return;
+  setDay(fDate,dayLog(fDate).filter(x=>x.id!==b.dataset.fdel));
+});
+
+/* ---------- Paneller ---------- */
+const QOPTS=[0.5,1,1.5,2,3];
+const qSelect=(id,v=1)=>`<select id="${id}" class="fsel" aria-label="Porsiyon">${QOPTS.map(q=>`<option value="${q}"${q===v?' selected':''}>${nk(q)} porsiyon</option>`).join('')}</select>`;
+function panelHead(t){return `<div class="fph"><h3>${t}</h3><button class="x" type="button" data-close aria-label="Kapat">×</button></div>`}
+function openPanel(kind,opt={}){
+  stopCam();fPanel=kind;const P=$('fPanel');
+  for(const b of document.querySelectorAll('.fadd button'))b.classList.toggle('on',b.dataset.add===kind);
+  if(!kind){P.innerHTML='';return}
+  if(kind==='fav'){
+    P.innerHTML=`<div class="card fpan">${panelHead('Yemeklerim')}<input class="fin" id="favQ" type="search" placeholder="Ara" aria-label="Yemeklerimde ara"><ul class="favl" id="favL"></ul><button class="ghost" type="button" id="favNew" style="margin-top:8px">+ Yeni yemek kaydet</button></div>`;
+    favRows();
+  }else if(kind==='man'){
+    P.innerHTML=`<div class="card fpan">${panelHead(opt.saveOnly?'Yeni yemek kaydet':'Elle gir')}
+     <form id="manF" novalidate>
+      <label class="fld">Ne yedin?<input id="mN" autocomplete="off" value="${esc(opt.n||'')}" placeholder="Örn. Tavuk döner"></label>
+      <div class="f2"><label class="fld">Kalori (kcal)<input id="mK" inputmode="decimal" autocomplete="off"></label><label class="fld">Protein (g)<input id="mP" inputmode="decimal" autocomplete="off"></label></div>
+      <div class="f2"><label class="fld">Karbonhidrat (g) <span class="mute">isteğe bağlı</span><input id="mC" inputmode="decimal" autocomplete="off"></label><label class="fld">Yağ (g) <span class="mute">isteğe bağlı</span><input id="mF" inputmode="decimal" autocomplete="off"></label></div>
+      <p class="mute fsm" style="margin:0 0 8px">Değerleri 1 porsiyon için yaz.</p>
+      ${opt.saveOnly?'':`<div class="f2" style="align-items:center">${qSelect('mQ')}<label class="ck2"><input type="checkbox" id="mS"> Yemeklerime de kaydet</label></div>`}
+      <p id="mErr" class="ferr" role="alert"></p>
+      <button class="btn" type="submit">${opt.saveOnly?'Listeme kaydet':'Ekle'}</button>
+     </form></div>`;
+    $('manF').dataset.saveOnly=opt.saveOnly?'1':'';
+    $('mN').focus();
+  }else if(kind==='bar'){
+    const can='BarcodeDetector' in window&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia;
+    P.innerHTML=`<div class="card fpan">${panelHead('Barkod')}
+      ${can?'<button class="btn" type="button" id="barScan">Kamerayla tara</button><div id="barCam" class="fcam" hidden><video id="barV" playsinline muted></video><p class="mute fsm">Barkodu çerçeveye getir.</p><button class="ghost" type="button" id="barStop">Kamerayı kapat</button></div>':'<p class="mute fsm">Bu cihaz kamerayla barkod okumayı desteklemiyor. Paketin üzerindeki numarayı yazabilirsin.</p>'}
+      <form id="barF" class="f2" style="margin-top:10px" novalidate><input class="fin" id="barCode" inputmode="numeric" autocomplete="off" placeholder="Barkod numarası" aria-label="Barkod numarası"><button class="ghost" type="submit">Ara</button></form>
+      <div id="barRes" aria-live="polite"></div></div>`;
+  }else if(kind==='ai'){
+    P.innerHTML=`<div class="card fpan">${panelHead('Yapay zeka ile ekle')}
+      <label class="fld">Ne yedin? Ne kadar?<textarea id="aiT" rows="3" maxlength="500" placeholder="Örn. 5'li ćevapi, yarım somun, çoban salata, 1 ayran"></textarea></label>
+      <div class="f2" style="align-items:center"><label class="ghost ffile">Fotoğraf ekle<input type="file" id="aiF" accept="image/*" capture="environment"></label><span id="aiFn" class="mute fsm"></span></div>
+      <img id="aiImg" class="faimg" alt="Eklenen fotoğraf" hidden>
+      <button class="btn" type="button" id="aiGo" style="margin-top:10px">Tahmin et</button>
+      <p class="mute fsm" style="margin:8px 0 0">Yazdığın metin ve fotoğraf, tahmin için Google'ın Gemini servisine gönderilir. Sonuçlar tahmindir, kaydetmeden önce kontrol et.</p>
+      <p id="aiMsg" class="ferr" role="status"></p><div id="aiRes"></div></div>`;
+  }
+  P.scrollIntoView({block:'nearest'});
+}
+document.querySelector('.fadd').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(!b)return;openPanel(fPanel===b.dataset.add?'':b.dataset.add)});
+$('fPanel').addEventListener('click',e=>{if(e.target.closest('[data-close]'))openPanel('')});
+
+/* Yemeklerim */
+function favRows(){
+  const q=($('favQ')&&$('favQ').value||'').toLocaleLowerCase('tr-TR').trim();
+  const list=foodsList().filter(f=>!q||f.n.toLocaleLowerCase('tr-TR').includes(q));
+  $('favL').innerHTML=list.length?list.map(f=>`<li data-fid="${esc(f.id)}"><div class="fl"><b>${esc(f.n)}</b><div class="mute fsm">1 porsiyon · ${nk(f.kcal)} kcal · ${nk(f.p)} g protein${f.d?' · '+esc(f.d):''}</div></div><div class="favc">${qSelect('q-'+esc(f.id))}<button class="btn" type="button" data-fav-add>Ekle</button><button class="x" type="button" data-fav-del aria-label="${esc(f.n)} yemeğini listeden sil">×</button></div></li>`).join('')
+    :`<li class="mute fempty">${q?'Bulunamadı.':'Listen boş. Sık yediklerini kaydet, tek dokunuşla ekle.'}</li>`;
+}
+$('fPanel').addEventListener('input',e=>{if(e.target.id==='favQ')favRows()});
+$('fPanel').addEventListener('click',e=>{
+  if(e.target.id==='favNew'){openPanel('man',{saveOnly:true});return}
+  const li=e.target.closest('[data-fid]');if(!li)return;
+  const f=foodsList().find(x=>x.id===li.dataset.fid);if(!f)return;
+  if(e.target.closest('[data-fav-add]')){
+    const q=+li.querySelector('select').value||1;
+    addEntries([{n:f.n,q,kcal:f.kcal*q,p:f.p*q,c:f.c==null?null:f.c*q,f:f.f==null?null:f.f*q}],'fav');
+    const b=e.target.closest('[data-fav-add]');b.textContent='Eklendi';setTimeout(()=>{if(b.isConnected)b.textContent='Ekle'},1200);
+  }else if(e.target.closest('[data-fav-del]')){
+    const b=e.target.closest('[data-fav-del]');
+    if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Sil?';b.classList.add('sure');setTimeout(()=>{if(b.isConnected){b.dataset.sure='';b.textContent='×';b.classList.remove('sure')}},3000);return}
+    setFoods(foodsList().filter(x=>x.id!==f.id));save();favRows();
+  }
+});
+
+/* Elle gir */
+$('fPanel').addEventListener('submit',e=>{
+  if(e.target.id!=='manF')return;e.preventDefault();
+  const n=$('mN').value.trim(),k=pnum($('mK').value),p=pnum($('mP').value),c=pnum($('mC').value),f=pnum($('mF').value);
+  if(!n){$('mErr').textContent='Yemeğin adını yaz.';return}
+  if(isNaN(k)||k<0||k>5000){$('mErr').textContent='Kaloriyi 0–5000 arasında bir sayı olarak yaz.';return}
+  if(isNaN(p)||p<0||p>500){$('mErr').textContent='Proteini 0–500 g arasında bir sayı olarak yaz.';return}
+  const base={n,kcal:k,p,c:isNaN(c)?null:c,f:isNaN(f)?null:f};
+  if(e.target.dataset.saveOnly){saveFood(base);save();openPanel('fav');return}
+  const q=+$('mQ').value||1;
+  if($('mS').checked)saveFood(base);
+  addEntries([{n,q,kcal:k*q,p:p*q,c:base.c==null?null:base.c*q,f:base.f==null?null:base.f*q}],'man');
+  openPanel('');
+});
+
+/* ---------- Barkod (Open Food Facts) ---------- */
+let camStream=null,camTimer=null,barProd=null;
+function stopCam(){
+  if(camTimer){clearTimeout(camTimer);camTimer=null}
+  if(camStream){for(const t of camStream.getTracks())t.stop();camStream=null}
+  const box=$('barCam');if(box)box.hidden=true;
+}
+async function offLookup(code){
+  const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+encodeURIComponent(code)+'.json?fields=product_name,brands,nutriments,serving_size,serving_quantity');
+  if(r.status===404)return null;
+  if(!r.ok)throw new Error('off '+r.status);
+  const j=await r.json();
+  if(j.status!==1||!j.product)return null;
+  const P=j.product,N=P.nutriments||{};
+  const g=k=>{const v=Number(N[k]);return isNaN(v)?null:v};
+  let kcal=g('energy-kcal_100g');if(kcal==null&&g('energy_100g')!=null)kcal=g('energy_100g')/4.184;
+  if(kcal==null)return {name:String(P.product_name||'Ürün'),missing:true};
+  return {name:[P.product_name,P.brands].filter(Boolean).join(' · ').slice(0,60)||'Ürün',kcal,p:g('proteins_100g')||0,c:g('carbohydrates_100g'),f:g('fat_100g'),serving:Number(P.serving_quantity)||null,servingText:String(P.serving_size||'')};
+}
+async function barSearch(code){
+  code=String(code).replace(/\D/g,'');
+  const R=$('barRes');if(!R)return;
+  if(code.length<8){R.innerHTML='<p class="ferr">Barkod en az 8 rakam olmalı.</p>';return}
+  $('barCode').value=code;R.innerHTML='<p class="mute">Aranıyor…</p>';
+  try{
+    const p=await offLookup(code);
+    if(!$('barRes'))return;
+    if(!p){R.innerHTML=`<p>Bu ürün veritabanında yok.</p><button class="ghost" type="button" id="barMan">Elle gir</button>`;barProd=null;return}
+    if(p.missing){R.innerHTML=`<p><b>${esc(p.name)}</b> bulundu ama besin değerleri eksik.</p><button class="ghost" type="button" id="barMan">Elle gir</button>`;barProd={name:p.name};return}
+    barProd=p;
+    const amt=p.serving||100;
+    R.innerHTML=`<div class="fres"><b>${esc(p.name)}</b><div class="mute fsm">100 g/ml: ${nk(r0(p.kcal))} kcal · ${nk(Math.round(p.p*10)/10)} g protein${p.servingText?' · Porsiyon: '+esc(p.servingText):''}</div>
+      <label class="fld" style="margin-top:8px">Ne kadar? (g ya da ml)<input id="barAmt" inputmode="decimal" autocomplete="off" value="${esc(nk(amt))}"></label>
+      <p id="barCalc" class="fcalc num"></p>
+      <label class="ck2"><input type="checkbox" id="barSave"> Bu miktarı yemeklerime kaydet</label>
+      <p id="barErr" class="ferr"></p>
+      <button class="btn" type="button" id="barAdd">Ekle</button></div>`;
+    barCalc();
+  }catch(x){if($('barRes'))R.innerHTML='<p class="ferr">Ürün veritabanına ulaşılamadı. İnternet bağlantını kontrol et.</p>'}
+}
+function barVals(){const a=pnum($('barAmt').value);if(!barProd||isNaN(a)||a<=0||a>5000)return null;const k=a/100;return {a,kcal:barProd.kcal*k,p:barProd.p*k,c:barProd.c==null?null:barProd.c*k,f:barProd.f==null?null:barProd.f*k}}
+function barCalc(){const v=barVals();$('barCalc').textContent=v?nk(r0(v.kcal))+' kcal · '+nk(r0(v.p))+' g protein':'Miktarı yaz.'}
+$('fPanel').addEventListener('input',e=>{if(e.target.id==='barAmt')barCalc()});
+$('fPanel').addEventListener('submit',e=>{if(e.target.id!=='barF')return;e.preventDefault();stopCam();barSearch($('barCode').value)});
+$('fPanel').addEventListener('click',async e=>{
+  const id=e.target.id;
+  if(id==='barMan'){openPanel('man',{n:barProd&&barProd.name||''});return}
+  if(id==='barAdd'){
+    const v=barVals();if(!v){$('barErr').textContent='Miktarı 1–5000 arasında yaz.';return}
+    const n=(barProd.name+' ('+nk(Math.round(v.a))+' g)').slice(0,60);
+    if($('barSave').checked)saveFood({n,kcal:v.kcal,p:v.p,c:v.c,f:v.f});
+    addEntries([{n,q:1,kcal:v.kcal,p:v.p,c:v.c,f:v.f}],'bar');openPanel('');return;
+  }
+  if(id==='barStop'){stopCam();return}
+  if(id==='barScan'){
+    try{
+      camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});
+      const v=$('barV');if(!v){stopCam();return}
+      v.srcObject=camStream;$('barCam').hidden=false;await v.play();
+      const det=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e']});
+      const tick=async()=>{
+        if(!camStream)return;
+        try{const r=await det.detect(v);if(r.length){const code=r[0].rawValue;stopCam();barSearch(code);return}}catch(x){}
+        camTimer=setTimeout(tick,300);
+      };
+      tick();
+    }catch(x){stopCam();$('barRes').innerHTML='<p class="ferr">Kameraya erişilemedi. İzin vermediysen tarayıcı ayarlarından izin ver ya da numarayı yaz.</p>'}
+  }
+});
+window.addEventListener('hashchange',()=>{if(location.hash!=='#menu')stopCam()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')stopCam()});
+
+/* ---------- Yapay zeka ---------- */
+let aiImgB64=null,aiItems=[],aiBusy=false;
+$('fPanel').addEventListener('change',async e=>{
+  if(e.target.id!=='aiF')return;
+  const file=e.target.files&&e.target.files[0];if(!file)return;
+  $('aiMsg').textContent='Fotoğraf hazırlanıyor…';
+  try{aiImgB64=await fileToJpegB64(file);$('aiImg').src='data:image/jpeg;base64,'+aiImgB64;$('aiImg').hidden=false;$('aiFn').textContent='Fotoğraf eklendi';$('aiMsg').textContent=''}
+  catch(x){aiImgB64=null;$('aiMsg').textContent='Fotoğraf okunamadı. Başka bir fotoğraf dene.'}
+});
+function aiRows(note){
+  const t=sums(aiItems);
+  $('aiRes').innerHTML=aiItems.length?`<ul class="favl">${aiItems.map((it,i)=>`<li class="airow" data-ai="${i}"><input class="fin" data-k="n" value="${esc(it.n)}" aria-label="Ad"><div class="ai4"><label>kcal<input data-k="kcal" inputmode="decimal" value="${esc(it.kcal)}"></label><label>Protein<input data-k="p" inputmode="decimal" value="${esc(it.p)}"></label><label>Karb.<input data-k="c" inputmode="decimal" value="${esc(it.c)}"></label><label>Yağ<input data-k="f" inputmode="decimal" value="${esc(it.f)}"></label></div><div class="mute fsm">${esc(it.miktar)}</div><button class="x" type="button" data-ai-rm aria-label="Çıkar">×</button></li>`).join('')}</ul>
+    <p class="fcalc num" id="aiTot">Toplam: ${nk(r0(t.kcal))} kcal · ${nk(r0(t.p))} g protein</p>
+    ${note?`<p class="mute fsm">${esc(note)}</p>`:''}
+    <button class="btn" type="button" id="aiAdd">Hepsini ekle</button>`:(note?`<p class="mute">${esc(note)}</p>`:'');
+}
+$('fPanel').addEventListener('input',e=>{
+  const row=e.target.closest('[data-ai]');if(!row)return;
+  const it=aiItems[+row.dataset.ai],k=e.target.dataset.k;
+  it[k]=k==='n'?e.target.value:pnum(e.target.value);
+  const t=sums(aiItems.map(x=>({kcal:+x.kcal||0,p:+x.p||0})));if($('aiTot'))$('aiTot').textContent='Toplam: '+nk(r0(t.kcal))+' kcal · '+nk(r0(t.p))+' g protein';
+});
+$('fPanel').addEventListener('click',async e=>{
+  if(e.target.closest('[data-ai-rm]')){aiItems.splice(+e.target.closest('[data-ai]').dataset.ai,1);aiRows('');return}
+  if(e.target.id==='aiAdd'){
+    const ok=aiItems.filter(i=>String(i.n).trim()&&!isNaN(i.kcal)&&!isNaN(i.p));
+    if(!ok.length){$('aiMsg').textContent='Eklenecek geçerli bir kalem yok.';return}
+    addEntries(ok.map(i=>({n:String(i.n).trim(),q:1,kcal:i.kcal,p:i.p,c:isNaN(i.c)?null:i.c,f:isNaN(i.f)?null:i.f})),'ai');
+    aiItems=[];aiImgB64=null;openPanel('');return;
+  }
+  if(e.target.id!=='aiGo'||aiBusy)return;
+  const text=$('aiT').value.trim();
+  if(!text&&!aiImgB64){$('aiMsg').textContent='Ne yediğini yaz ya da fotoğraf ekle.';return}
+  if(!navigator.onLine){$('aiMsg').textContent='İnternet bağlantısı yok. Bağlanınca tekrar dene.';return}
+  aiBusy=true;$('aiGo').disabled=true;$('aiMsg').textContent='Tahmin ediliyor…';$('aiRes').innerHTML='';
+  try{
+    const r=await aiEstimate(text,aiImgB64);
+    if(!$('aiRes'))return;
+    aiItems=r.items;$('aiMsg').textContent=r.items.length?'':'Yiyecek bulunamadı.';
+    aiRows(r.not);
+  }catch(x){if($('aiMsg'))$('aiMsg').textContent=aiErrMsg(x)}
+  finally{aiBusy=false;if($('aiGo'))$('aiGo').disabled=false}
+});

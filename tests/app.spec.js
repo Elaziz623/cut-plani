@@ -105,13 +105,6 @@ test.describe('Giriş yapılmışken', () => {
     expect(d.w[0].kg).toBe(79.4);
   });
 
-  test('öğün işaretlenince toplamlar güncellenir', async ({ page }) => {
-    await page.goto('/#menu');
-    await page.locator('#meals .meal').first().click();
-    await expect(page.locator('#tK')).toHaveText('460');
-    await expect(page.locator('#tP')).toHaveText('31 g');
-  });
-
   test('plan ayarları: yeni antrenman eklenip güne atanır ve kaydedilir', async ({ page }) => {
     await page.goto('/#ayarlar');
     await page.fill('#cGLo', '65');

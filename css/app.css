@@ -119,3 +119,62 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 .wk .acts{display:flex;gap:8px;flex-wrap:wrap}
 .wk .acts button{min-height:40px}
 .sbar{position:sticky;bottom:72px;display:flex;gap:8px;padding:10px 0;background:var(--bg)}
+
+/* ---------- Beslenme ---------- */
+.fdate{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 10px}
+.fdate h2{font-size:32px;text-align:center;flex:1}
+.fdate button{border:0;background:transparent;cursor:pointer}
+.fdate button:disabled{opacity:.3;cursor:default}
+.fsum .frow{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}
+.fsum .frow b{font:700 22px/1 "Barlow Condensed",sans-serif}
+.fsum .bar{margin:6px 0 4px}
+.fsum .bar i.over,.fwb i.over{background:var(--bad)}
+.fsub{font-size:14px}
+.fadd{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:12px 0}
+.fadd button{min-height:52px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-weight:600;font-size:14px;line-height:1.15;padding:4px}
+.fadd button.on{background:var(--acc);border-color:var(--acc);color:var(--on)}
+@media(max-width:360px){.fadd{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.fpan{margin-bottom:6px}
+.fph{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.fph h3{font-size:22px}
+.fin{width:100%;min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 12px}
+.fsel{min-height:44px;font-size:15px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 8px}
+.f2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.f2 .fld{margin-bottom:8px}
+.ck2{display:flex;align-items:center;gap:8px;font-size:14px;min-height:44px}
+.ck2 input{width:22px;height:22px;accent-color:var(--acc)}
+.ferr{color:var(--bad);font-size:14px;min-height:0;margin:6px 0}
+.fsm{font-size:13px}
+.favl,.flist{list-style:none;padding:0;margin:8px 0 0}
+.favl li,.flist li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.favl li{flex-wrap:wrap}
+.favl li .fl{flex:1 1 100%}
+.favl li .favc{flex:1 1 100%;justify-content:flex-end}
+.favc .fsel{flex:1}
+.fl{flex:1;min-width:0}
+.fl b{overflow-wrap:anywhere}
+.favc{display:flex;gap:6px;align-items:center}
+.favc .btn{min-height:44px;padding:0 14px}
+.x.sure{color:var(--bad);font-size:14px;font-weight:600;width:auto;padding:0 8px}
+.fempty{display:block!important;border:0!important;font-size:14px}
+.fcam video{width:100%;max-height:260px;border-radius:12px;background:#000;object-fit:cover;margin-top:10px}
+.fres{margin-top:10px}
+.fcalc{font-weight:600;margin:4px 0 8px}
+.ffile{position:relative;display:inline-flex;align-items:center;cursor:pointer}
+.ffile input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.faimg[hidden]{display:none}
+.faimg{display:block;max-width:100%;max-height:200px;border-radius:12px;margin-top:10px}
+.airow{display:grid!important;grid-template-columns:minmax(0,1fr) 44px;gap:6px;align-items:start}
+.airow .fin{grid-column:1}
+.airow .x{grid-column:2;grid-row:1}
+.airow .ai4,.airow .fsm{grid-column:1/-1}
+.ai4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.ai4 label{font-size:12px;color:var(--mute)}
+.ai4 input{width:100%;min-height:40px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:0 6px;text-align:right}
+.fweek{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;height:150px;margin-top:10px}
+.fwc{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.fwv{font-size:11px;color:var(--mute);height:14px;white-space:nowrap}
+.fwb{position:relative;flex:1;width:100%;max-width:34px;background:var(--soft);border-radius:6px;overflow:hidden}
+.fwb i{position:absolute;left:0;right:0;bottom:0;background:var(--acc);border-radius:6px 6px 0 0}
+.fwb em{position:absolute;left:0;right:0;border-top:2px dashed var(--ink);opacity:.5}
+.fwd{font-size:12px;color:var(--mute)}

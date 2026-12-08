@@ -124,24 +124,16 @@ $('wForm').addEventListener('submit',e=>{
 });
 $('wList').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;S.w=S.w.filter(p=>p.d!==b.dataset.del);save()});
 
-function renderMeals(){
-  const on=S.meals[today()]||[];let k=0,p=0;
-  $('meals').innerHTML=C().meals.map(([n,d,kc,pr],i)=>{if(on[i]){k+=kc;p+=pr}return `<button class="meal ${on[i]?'on':''}" data-m="${i}" aria-pressed="${!!on[i]}"><span class="ck">${on[i]?'✓':''}</span><span style="flex:1"><span class="mt">${esc(n)}</span><span class="md">${esc(d)}</span></span><span class="num mute" style="font-size:14px;text-align:right">~${kc} kcal<br>~${pr} g</span></button>`}).join('');
-  $('tK').textContent=k.toLocaleString('tr-TR');$('tP').textContent=p+' g';
-}
-$('meals').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;const d=today();const a=S.meals[d]=S.meals[d]||[];a[+b.dataset.m]=!a[+b.dataset.m];save()});
-
 function renderLabels(){
   const c=C(),r=(a,b)=>a===b?nk(a):nk(a)+'–'+nk(b);
   $('stLeftL').textContent='Hedefe ('+nk(c.goalHi)+' kg)';$('bandL').textContent=r(c.goalLo,c.goalHi)+' kg';
-  $('tKL').textContent='/ '+r(c.kcalLo,c.kcalHi)+' kcal';$('tPL').textContent='/ '+r(c.protLo,c.protHi)+' g protein';
   $('planLead').textContent='Hedef: '+r(c.goalLo,c.goalHi)+' kg, haftada '+r(c.lossLo,c.lossHi)+' kg kayıp.';
   const rows=[['Kalori',r(c.kcalLo,c.kcalHi)+' kcal/gün'],['Protein',r(c.protLo,c.protHi)+' g/gün'],['Kilo kaybı',r(c.lossLo,c.lossHi)+' kg/hafta'],['Antrenman',[1,2,3,4,5,6,0].filter(d=>c.days[d]).map(d=>SHORT[d]).join(', ')||'—'],['Adım','8–10 bin/gün'],['Uyku','7–9 saat']];
   $('planT').innerHTML=rows.map(([a,b])=>`<tr><td>${esc(a)}</td><td class="num">${esc(b)}</td></tr>`).join('');
   const rules=['2 hafta üst üste ortalama düşmezse: günde 150–200 kcal azalt ya da haftada 2–3 kez 20–30 dk tempolu kardiyo ekle.','Haftada '+nk(Math.max(1,c.lossHi))+' kg\'dan hızlı düşüyorsan ya da gücün belirgin azalıyorsa: günde 150–200 kcal artır.',nk(c.kcalLo)+' kcal\'nin altına inmeden önce adım ve kardiyoyu artır.','Hedefe ulaşınca 1–2 hafta koruma kalorisinde ara ver, sonra devam et ya da yavaşça kilo al.','Ayda bir bel çevreni ölç ve aynı ışıkta fotoğraf çek.'];
   $('planR').innerHTML=rules.map(t=>`<li>${esc(t)}</li>`).join('');
 }
-function renderAll(){renderLabels();renderWorkout();renderWeight();renderMeals()}
+function renderAll(){renderLabels();renderWorkout();renderWeight();if(typeof renderFood==='function')renderFood()}
 
 /* ---------- Plan ayarları ---------- */
 let draftW={};
@@ -172,21 +164,14 @@ $('cWk').addEventListener('click',e=>{
   else if(e.target.closest('[data-wrm]')){delete draftW[id];wkRows();dayRows(C())}
 });
 $('cAddWk').addEventListener('click',()=>{const id='W'+Date.now().toString(36);draftW[id]={n:'',s:'',x:[['',3,'8–12']]};wkRows();dayRows(C());const ins=$('cWk').querySelectorAll('.wk input[data-wf="n"]');if(ins.length)ins[ins.length-1].focus()});
-let draftMeals=[];
-function mealRows(){
-  $('cMeals').innerHTML=draftMeals.map((m,i)=>`<div class="mrow" data-i="${i}"><input data-f="0" value="${esc(m[0])}" placeholder="Öğün adı" aria-label="Öğün adı"><input data-f="1" value="${esc(m[1])}" placeholder="Ne yenir" aria-label="Ne yenir"><div class="r2"><input data-f="2" type="number" inputmode="numeric" value="${esc(m[2])}" placeholder="kcal" aria-label="Kalori"><input data-f="3" type="number" inputmode="numeric" value="${esc(m[3])}" placeholder="Protein g" aria-label="Protein"><button class="x" type="button" data-rm="${i}" aria-label="Öğünü sil">×</button></div></div>`).join('')||'<p class="mute" style="margin:0">Henüz öğün yok.</p>';
-}
 function fillCfg(){
   const c=C();
   const set=(id,v)=>{$(id).value=v};
   set('cGLo',c.goalLo);set('cGHi',c.goalHi);set('cKLo',c.kcalLo);set('cKHi',c.kcalHi);set('cPLo',c.protLo);set('cPHi',c.protHi);set('cLLo',c.lossLo);set('cLHi',c.lossHi);
   draftW=JSON.parse(JSON.stringify(WK()));wkRows();
   $('cDays').innerHTML='';dayRows(c);
-  draftMeals=c.meals.map(m=>m.slice());mealRows();$('cErr').textContent='';
+  $('cErr').textContent='';
 }
-$('cMeals').addEventListener('input',e=>{const r=e.target.closest('.mrow');if(!r)return;const f=+e.target.dataset.f;draftMeals[+r.dataset.i][f]=f>=2?e.target.value:e.target.value});
-$('cMeals').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;draftMeals.splice(+b.dataset.rm,1);mealRows()});
-$('cAddMeal').addEventListener('click',()=>{draftMeals.push(['','','','']);mealRows();const ins=$('cMeals').querySelectorAll('.mrow input[data-f="0"]');if(ins.length)ins[ins.length-1].focus()});
 $('cfgForm').addEventListener('submit',e=>{
   e.preventDefault();
   const num=id=>parseFloat(String($(id).value).replace(',','.'));
@@ -207,9 +192,8 @@ $('cfgForm').addEventListener('submit',e=>{
   const days={},times={};
   for(const el of $('cDays').querySelectorAll('select'))days[el.dataset.day]=workouts[el.value]?el.value:'';
   for(const el of $('cDays').querySelectorAll('input'))times[el.dataset.time]=el.value.trim().slice(0,30);
-  const meals=draftMeals.filter(m=>String(m[0]).trim()).map(m=>[String(m[0]).trim().slice(0,40),String(m[1]).trim().slice(0,120),Math.max(0,Math.round(+m[2]||0)),Math.max(0,Math.round(+m[3]||0))]);
+  const meals=C().meals;
   S.cfg=Object.assign(v,{days,times,meals,workouts,saved:true});
   save();location.hash='bugun';
 });
 $('todayLbl').textContent=new Date().toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long'});
-renderAll();
