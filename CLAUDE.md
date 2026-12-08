@@ -13,19 +13,24 @@ Bu dosya, bu depoda çalışan Claude (ve insanlar) için. Değişiklik yapmadan
 | `index.html` | Tüm ekranların HTML'i. Ekranlar: `#splash`, `#auth`, `#verify`, `#home`, `#s-hesap`, `#cut` (içinde görünümler `#v-bugun`, `#v-kilo`, `#v-menu`, `#v-plan`, `#v-ayarlar`). |
 | `css/app.css` | Tüm stiller. Renkler `:root` değişkenlerinde (`--acc` mor vurgu). Açık ve koyu tema birlikte çalışmalı. |
 | `js/core.js` | `APP_VERSION`, Firebase ayarı, yardımcılar (`$`, `esc`), `APPS` uygulama rafı, yönlendirme (`route`), giriş/kayıt, e-posta doğrulama, hesap silme. |
-| `js/cut.js` | Cut Planı: veri (`S`), varsayılan plan (`DEF`, `W`), ekranlar, plan ayarları. |
+| `js/cut.js` | Cut Planı: veri (`S`), varsayılan plan (`DEF`, `W`), antrenman, kilo, plan ve plan ayarları. |
+| `js/food.js` | Beslenme sekmesi (`#v-menu`): günlük, Yemeklerim, elle giriş, barkod (Open Food Facts), yapay zeka arayüzü. |
+| `js/ai.js` | Yapay zeka: Firebase AI Logic modüler SDK'sını (13.3.0) ilk kullanımda yükler; `AI_MODEL`, `aiEstimate()`. |
 | `js/main.js` | Başlatma: oturum dinleyicisi, service worker. |
 | `sw.js` | Çevrimdışı önbellek. Dosya eklersen/çıkarırsan `SHELL` listesini ve `C` sürümünü güncelle. |
 | `firestore.rules` | Firestore kurallarının kopyası. Konsola elle yüklenir. |
 | `tests/` | Playwright testleri ve sahte Firebase (`firebase-stub.js`). |
 
-Script'ler klasik `<script>` olarak sırayla yüklenir (core → cut → main); üst düzey `const/let` değişkenleri dosyalar arasında ortaktır. Modül sistemi yok, derleme adımı yok.
+Script'ler klasik `<script>` olarak sırayla yüklenir (core → cut → ai → food → main); üst düzey `const/let` değişkenleri dosyalar arasında ortaktır. Modül sistemi yok, derleme adımı yok.
 
 ## Veri modeli (Firestore, proje `y623-1a1c9`)
 - `users/{uid}`: `{email, created}`
 - `reports/{otomatik id}`: `{uid, email, text, version, view, ua, screen, created}` — Sorun bildir formu. İstemci sadece oluşturur, okuyamaz; köprü saatlik olarak `cut-plani-data/reports/` klasörüne aktarır.
 - Yedekler: `cut-plani-data` deposunda `backups/daily` (30 gün) ve `backups/monthly` (süresiz), AES-256-GCM ile şifreli; anahtar yalnızca `BACKUP_KEY` secret'ında. Geri yükleme: o depodaki **Geri yükle** workflow'u.
 - `users/{uid}/apps/cutplan`: `{data: "<JSON metni>", t: <ms>}`. JSON: `{t, w:[{d,kg}], sets:{tarih:{hareket:[bool]}}, kg:{hareket:sayı}, meals:{tarih:[bool]}, cfg:{...}}`
+- `log`: `{tarih: [{id, n, q, kcal, p, c, f, src, t}]}` — yemek günlüğü; değerler kaydın toplamı (porsiyon çarpılmış), `c`/`f` boş olabilir, `src`: fav|man|bar|ai|menu.
+- `foods`: `[{id, n, d, kcal, p, c, f}]` — Yemeklerim (1 porsiyon). Yoksa `cfg.meals`'ten türetilir.
+- `meals` (eski): `{tarih:[bool]}` işaretleri; okunurken günlüğe çevrilir, o güne yeni kayıt yazılınca silinir.
 - `cfg`: `goalLo/goalHi, kcalLo/kcalHi, protLo/protHi, lossLo/lossHi, days{0–6 (0=Pazar): antrenman id | ""}, times{0–6: metin}, meals[[ad, açıklama, kcal, protein]], workouts{id:{n, s, x:[[hareket, set, tekrar]]}}, saved`
 - **Veri biçimini değiştirirsen** eski kayıtlar da okunabilmeli (yeni alanlar isteğe bağlı olsun). Ayrıca `Elaziz623/cut-plani-data` deposundaki köprüyü (`bridge/bridge.js`, `README.md`) ve "Haftalık Cut Planı özeti" zamanlanmış görevini güncellemek gerekebilir.
 

@@ -1,6 +1,7 @@
 'use strict';
 /* Başlatma: oturum dinleyicisi ve service worker. */
 /* ---------- Oturum ---------- */
+renderAll();
 function start(u){listen(u.uid)}
 if(auth){
   auth.onAuthStateChanged(u=>{

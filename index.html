@@ -117,11 +117,31 @@
   <ul class="wl" id="wList"></ul>
   <p class="note mute">Her sabah tuvaletten sonra, aç karnına tartıl. Karar tek güne değil, haftalık ortalamaya göre.</p>
 </section>
-<section id="v-menu" class="view" aria-label="Menü">
-  <h2 style="font-size:36px;margin:4px 0 10px">Bugünkü menü</h2>
-  <div class="tot"><div><b class="num" id="tK">0</b><span id="tKL"></span></div><div><b class="num" id="tP">0 g</b><span id="tPL"></span></div></div>
-  <div id="meals"></div>
-  <p class="mute" style="font-size:13px">Değerler yaklaşık. Yediğin öğüne dokun, işaretlensin. Öğünleri ayarlardan değiştirebilirsin.</p>
+<section id="v-menu" class="view" aria-label="Beslenme">
+  <div class="fdate"><button class="round" id="fPrev" type="button" aria-label="Önceki gün"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="fDay">Bugün</h2><button class="round" id="fNext" type="button" aria-label="Sonraki gün"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+  <div class="card fsum">
+    <div class="frow"><span>Kalori</span><b class="num" id="fK"></b></div>
+    <div class="bar"><i id="fKb"></i></div>
+    <div class="fsub" id="fKr"></div>
+    <div class="frow" style="margin-top:12px"><span>Protein</span><b class="num" id="fP"></b></div>
+    <div class="bar"><i id="fPb"></i></div>
+    <div class="fsub" id="fPr"></div>
+    <div class="fsub mute" id="fCF" style="margin-top:8px"></div>
+  </div>
+  <div class="fadd" role="group" aria-label="Yemek ekle">
+    <button type="button" data-add="fav">Yemeklerim</button>
+    <button type="button" data-add="ai">Yapay zeka</button>
+    <button type="button" data-add="bar">Barkod</button>
+    <button type="button" data-add="man">Elle gir</button>
+  </div>
+  <div id="fPanel"></div>
+  <h3 style="font-size:22px;margin:18px 0 8px" id="fListH">Yediklerin</h3>
+  <ul class="flist" id="fList"></ul>
+  <div class="card" style="margin-top:14px">
+    <h3 style="font-size:22px">Son 7 gün</h3>
+    <div class="fweek" id="fWeek"></div>
+    <p class="mute" id="fWeekT" style="font-size:14px;margin:8px 0 0"></p>
+  </div>
   <div class="card" style="margin-top:14px">
     <h3 style="font-size:22px">Seçim kuralları</h3>
     <ul class="rules">
@@ -130,7 +150,6 @@
       <li>Ekmek, pilav ve makarnada yarım porsiyon, salata ve sebze serbest.</li>
       <li>Kola ve meyve suyu yerine su, maden suyu, ayran, şekersiz çay.</li>
     </ul>
-    <p style="margin:0;font-size:14px"><b>Elinin altında bulundur:</b> ton balığı, yoğurt, kefir, süt, muz, gerekirse whey.</p>
   </div>
 </section>
 <section id="v-plan" class="view" aria-label="Plan">
@@ -165,9 +184,8 @@
     <p class="mute" style="font-size:13px;margin:4px 0 0">Saat isteğe bağlı, örn. 18:00–19:15.</p>
   </div>
   <div class="card" style="margin-top:14px">
-    <h3>Menü</h3>
-    <div id="cMeals"></div>
-    <button class="ghost" type="button" id="cAddMeal" style="margin-top:10px">+ Öğün ekle</button>
+    <h3>Yemekler</h3>
+    <p style="margin:0;font-size:15px">Yediklerini ve kendi yemek listeni <a href="#menu">Beslenme</a> sekmesinden yönetirsin.</p>
   </div>
   <p id="cErr" role="alert" style="color:var(--bad);font-size:14px;min-height:20px"></p>
   <div class="sbar"><button class="btn" type="submit" style="flex:1">Kaydet</button><a class="ghost" href="#bugun" style="display:inline-flex;align-items:center;text-decoration:none">Vazgeç</a></div>
@@ -177,7 +195,7 @@
 <nav aria-label="Sekmeler">
   <a href="#bugun" data-v="bugun"><svg viewBox="0 0 24 24"><path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/></svg>Antrenman</a>
   <a href="#kilo" data-v="kilo"><svg viewBox="0 0 24 24"><path d="M4 18l5-6 4 3 7-9"/></svg>Kilo</a>
-  <a href="#menu" data-v="menu"><svg viewBox="0 0 24 24"><path d="M7 3v8M5 3v5a2 2 0 004 0V3M7 11v10M17 3c-2 0-3 3-3 6s1 4 3 4v8"/></svg>Menü</a>
+  <a href="#menu" data-v="menu"><svg viewBox="0 0 24 24"><path d="M7 3v8M5 3v5a2 2 0 004 0V3M7 11v10M17 3c-2 0-3 3-3 6s1 4 3 4v8"/></svg>Beslenme</a>
   <a href="#plan" data-v="plan"><svg viewBox="0 0 24 24"><path d="M8 4h8M6 6h12v14H6zM9 11h6M9 15h4"/></svg>Plan</a>
 </nav>
 </div>
@@ -187,6 +205,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="js/core.js"></script>
 <script src="js/cut.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/food.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>
