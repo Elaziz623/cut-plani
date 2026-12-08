@@ -1,0 +1,13 @@
+// Firestore güvenlik kuralları — Firebase konsolundaki (proje y623-1a1c9) kuralların kopyası.
+// Bu dosya otomatik yüklenmez. Değiştirirsen: Firebase konsolu → Firestore Database → Rules → yapıştır → Publish.
+// Kural: herkes yalnızca kendi verisini okur/siler; yazmak için e-postası doğrulanmış olmalı.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/{document=**} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+                            && request.auth.token.email_verified == true;
+    }
+  }
+}

@@ -1,0 +1,58 @@
+# Y — çalışma kuralları
+
+Bu dosya, bu depoda çalışan Claude (ve insanlar) için. Değişiklik yapmadan önce baştan sona oku.
+
+## Proje
+- **Y**: Recep'in (GitHub: Elaziz623) kişisel uygulama rafı. Telefona kurulan bir PWA. E-posta + şifreyle giriş, her kullanıcının kendi verisi.
+- Yayın adresi: https://elaziz623.github.io/cut-plani/ (GitHub Pages, `main` dalının kökünden). `main`'e giren her şey birkaç dakika içinde herkesin telefonuna gider.
+- Kullanıcı Türkçe konuşur. Arayüzdeki tüm metinler Türkçe, sade ve kısa.
+
+## Dosyalar
+| Dosya | Ne yapar |
+| --- | --- |
+| `index.html` | Tüm ekranların HTML'i. Ekranlar: `#splash`, `#auth`, `#verify`, `#home`, `#s-hesap`, `#cut` (içinde görünümler `#v-bugun`, `#v-kilo`, `#v-menu`, `#v-plan`, `#v-ayarlar`). |
+| `css/app.css` | Tüm stiller. Renkler `:root` değişkenlerinde (`--acc` mor vurgu). Açık ve koyu tema birlikte çalışmalı. |
+| `js/core.js` | `APP_VERSION`, Firebase ayarı, yardımcılar (`$`, `esc`), `APPS` uygulama rafı, yönlendirme (`route`), giriş/kayıt, e-posta doğrulama, hesap silme. |
+| `js/cut.js` | Cut Planı: veri (`S`), varsayılan plan (`DEF`, `W`), ekranlar, plan ayarları. |
+| `js/main.js` | Başlatma: oturum dinleyicisi, service worker. |
+| `sw.js` | Çevrimdışı önbellek. Dosya eklersen/çıkarırsan `SHELL` listesini ve `C` sürümünü güncelle. |
+| `firestore.rules` | Firestore kurallarının kopyası. Konsola elle yüklenir. |
+| `tests/` | Playwright testleri ve sahte Firebase (`firebase-stub.js`). |
+
+Script'ler klasik `<script>` olarak sırayla yüklenir (core → cut → main); üst düzey `const/let` değişkenleri dosyalar arasında ortaktır. Modül sistemi yok, derleme adımı yok.
+
+## Veri modeli (Firestore, proje `y623-1a1c9`)
+- `users/{uid}`: `{email, created}`
+- `users/{uid}/apps/cutplan`: `{data: "<JSON metni>", t: <ms>}`. JSON: `{t, w:[{d,kg}], sets:{tarih:{hareket:[bool]}}, kg:{hareket:sayı}, meals:{tarih:[bool]}, cfg:{...}}`
+- `cfg`: `goalLo/goalHi, kcalLo/kcalHi, protLo/protHi, lossLo/lossHi, days{0–6 (0=Pazar): antrenman id | ""}, times{0–6: metin}, meals[[ad, açıklama, kcal, protein]], workouts{id:{n, s, x:[[hareket, set, tekrar]]}}, saved`
+- **Veri biçimini değiştirirsen** eski kayıtlar da okunabilmeli (yeni alanlar isteğe bağlı olsun). Ayrıca `Elaziz623/cut-plani-data` deposundaki köprüyü (`bridge/bridge.js`, `README.md`) ve "Haftalık Cut Planı özeti" zamanlanmış görevini güncellemek gerekebilir.
+
+## Yeni uygulama eklemek
+1. `js/core.js` → `APPS` listesine `{id, doc, name, desc, open, color, icon}` ekle (`doc`: Firestore'daki `apps/{doc}` adı; hesap silme bunu kullanır).
+2. Uygulamanın kodunu kendi dosyasına koy (`js/<ad>.js`), `index.html`'e ve `sw.js` `SHELL` listesine ekle.
+3. Görünümlerini `#cut` gibi kendi `.screen`'i altında tut, yönlendirmeyi `route()`'a ekle.
+4. Testlerini `tests/` altına yaz.
+
+## Güvenlik — kesin kurallar
+- Gizli bilgi (servis hesabı JSON'u, token, şifre) **asla** bu depoya girmez. Bu depo herkese açık.
+- `FIREBASE_CONFIG` ve içindeki `apiKey` gizli değildir; anahtar Google Cloud'da `elaziz623.github.io` ve `y623-1a1c9.firebaseapp.com` sitelerine ve Firebase API'lerine kısıtlı. Bu kısıtlamaları gevşetmeyi önerme.
+- Kullanıcıdan gelen ya da veritabanından okunan her değer HTML'e `esc()` ile ya da `textContent` ile girer.
+- Erişim kontrolü sunucuda, `firestore.rules`'tadır; arayüzdeki kontroller (ör. doğrulama ekranı) tek başına güvenlik sayılmaz.
+- Google Cloud / Firebase konsolundaki ayarları buradan değiştiremezsin; kullanıcıya adım adım yaptır ve ekran görüntüsüyle doğrulat. Emin olmadığın konsol ayarını tahmin etme.
+
+## Çalışma şekli
+1. Her değişiklik ayrı bir dalda yapılır ve pull request ile `main`'e girer. `main`'e doğrudan push yapma.
+2. Değişiklikten sonra `npm test` çalıştır; hepsi geçmeden PR açma. Yeni davranışa test ekle.
+3. Arayüzü değiştirdiysen telefon boyutunda (390 px) ekran görüntüsü alıp kendin bak.
+4. `APP_VERSION`'ı artır, `CHANGELOG.md`'ye Türkçe bir satır yaz. Dosya listesi değiştiyse `sw.js`'teki `C`'yi de artır.
+5. PR açıklamasında: ne değişti, neden, nasıl test edildi, kullanıcının yapması gereken bir şey var mı.
+6. Büyük ya da geri dönüşü zor değişikliklerden önce (veri biçimi, giriş sistemi) kullanıcıya sor ve yedek dal aç.
+
+## Komutlar
+```
+npm install                       # ilk kez
+npx playwright install chromium   # ilk kez, test tarayıcısı
+npm test                          # tüm testler
+python3 -m http.server 4173       # elle denemek için: http://127.0.0.1:4173
+```
+Not: API anahtarı sadece yayın sitelerine kısıtlı olduğu için yerelde (127.0.0.1) gerçek Firebase'e giriş çalışmaz. Yerelde davranışı testlerle (sahte Firebase) doğrula; gerçek ortamda son kontrolü kullanıcı telefonda yapar.
