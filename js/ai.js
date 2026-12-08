@@ -3,7 +3,8 @@
    Modüler Firebase SDK'sı yalnızca ilk kullanımda yüklenir; giriş/veri için kullanılan compat SDK'dan bağımsızdır.
    Model adı değişirse sadece AI_MODEL'i güncelle. */
 const AI_SDK='https://www.gstatic.com/firebasejs/13.3.0/';
-const AI_MODEL='gemini-3.6-flash';
+/* Sırayla denenir: ilki bulunamaz ya da ücretsiz katmanda kapalıysa sonrakine geçilir. */
+const AI_MODELS=['gemini-3.6-flash','gemini-3.5-flash-lite','gemini-2.5-flash'];
 const AI_SCHEMA={type:'object',properties:{
   items:{type:'array',items:{type:'object',properties:{
     n:{type:'string',description:'Yiyeceğin Türkçe adı'},
@@ -18,13 +19,13 @@ const AI_SYS='Sen bir beslenme asistanısın. Kullanıcı yediğini yazıyla ya 
   'Miktar yazılmamışsa tipik bir porsiyon varsay ve miktar alanına yaz. Adlar ve not Türkçe olsun. '+
   'Yemekle ilgisi olmayan bir şey gelirse items boş olsun ve not alanında kısaca açıkla.';
 
-let aiModelP=null;
+let aiModelP=null,aiModelIx=0;
 function aiModel(){
   if(!aiModelP)aiModelP=(async()=>{
     const [fbApp,fbAi]=await Promise.all([import(AI_SDK+'firebase-app.js'),import(AI_SDK+'firebase-ai.js')]);
     const app=fbApp.getApps().find(a=>a.name==='y-ai')||fbApp.initializeApp(FIREBASE_CONFIG,'y-ai');
     return fbAi.getGenerativeModel(fbAi.getAI(app,{backend:new fbAi.GoogleAIBackend()}),{
-      model:AI_MODEL,systemInstruction:AI_SYS,
+      model:AI_MODELS[aiModelIx],systemInstruction:AI_SYS,
       generationConfig:{responseMimeType:'application/json',responseJsonSchema:AI_SCHEMA,temperature:0.2}
     });
   })().catch(e=>{aiModelP=null;throw e});
@@ -36,7 +37,15 @@ async function aiEstimate(text,imageB64){
   const parts=[];
   if(imageB64)parts.push({inlineData:{mimeType:'image/jpeg',data:imageB64}});
   parts.push({text:text||'Fotoğraftaki yiyecekleri ve içecekleri tahmin et.'});
-  const r=await (await aiModel()).generateContent(parts);
+  let r;
+  for(;;){
+    try{r=await (await aiModel()).generateContent(parts);break}
+    catch(e){
+      const st=aiStatus(e);
+      if((st===404||(st===400&&/model/i.test(String(e&&e.message))))&&aiModelIx<AI_MODELS.length-1){aiModelIx++;aiModelP=null;continue}
+      throw e;
+    }
+  }
   const j=JSON.parse(r.response.text());
   const num=v=>Math.min(5000,Math.max(0,Math.round(Number(v)||0)));
   return {
@@ -45,12 +54,20 @@ async function aiEstimate(text,imageB64){
   };
 }
 
+function aiStatus(e){const m=String(e&&e.message||'').match(/\[(\d{3})/);return m?+m[1]:0}
 function aiErrMsg(e){
-  const s=String(e&&(e.code||'')+' '+(e.message||'')||e);
-  if(/api-not-enabled|not.?enabled|SERVICE_DISABLED|PERMISSION_DENIED|403/i.test(s))return 'Yapay zeka henüz açılmamış. Uygulamanın sahibi Firebase\'de yapay zeka özelliğini açmalı.';
-  if(/quota|429|RESOURCE_EXHAUSTED/i.test(s))return 'Yapay zekanın ücretsiz kullanım sınırı şimdilik doldu. Biraz sonra tekrar dene ya da elle gir.';
-  if(/fetch|network|import|load/i.test(s))return 'Yapay zekaya ulaşılamadı. İnternet bağlantını kontrol et.';
-  return 'Tahmin yapılamadı. Tekrar dene ya da elle gir.';
+  const msg=String(e&&e.message||e||''),code=String(e&&e.code||''),st=aiStatus(e);
+  const detail=' (Ayrıntı: '+(code?code+' ':'')+(st?st+' ':'')+msg.replace(/https?:\/\/\S+/g,'').replace(/\s+/g,' ').slice(0,140).trim()+')';
+  let t;
+  if(/api-not-enabled|SERVICE_DISABLED|has not been used|is disabled/i.test(msg+code))t='Yapay zeka henüz açılmamış. Uygulamanın sahibi Firebase\'de yapay zeka özelliğini açmalı.';
+  else if(st===403||/PERMISSION_DENIED|referer|API_KEY/i.test(msg))t='Yapay zeka isteği reddedildi (izin ya da API anahtarı kısıtlaması).';
+  else if(st===429||/quota|RESOURCE_EXHAUSTED/i.test(msg))t='Yapay zekanın ücretsiz kullanım sınırı şimdilik doldu. Biraz sonra tekrar dene ya da elle gir.';
+  else if(st===404)t='Yapay zeka modeli bulunamadı.';
+  else if(st===400)t='Yapay zeka isteği kabul etmedi.';
+  else if(st>=500)t='Yapay zeka servisi şu an yanıt vermiyor. Biraz sonra tekrar dene.';
+  else if(!navigator.onLine||/Failed to fetch|NetworkError|Load failed|dynamically imported|import/i.test(msg))t='Yapay zekaya ulaşılamadı. İnternet bağlantını kontrol et.';
+  else t='Tahmin yapılamadı. Tekrar dene ya da elle gir.';
+  return t+detail;
 }
 
 /* Fotoğrafı en fazla 1024 px JPEG'e küçültür, base64 döner. */

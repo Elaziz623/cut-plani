@@ -199,6 +199,28 @@ test.describe('Yapay zeka', () => {
     expect(parts[0].inlineData.data.length).toBeGreaterThan(20);
   });
 
+  test('model bulunamazsa sıradaki model denenir', async ({ page }) => {
+    await stubAi(page);
+    await page.addInitScript(() => { window.__aiMode = 'nomodel'; });
+    await page.goto('/#menu');
+    await page.click('[data-add="ai"]');
+    await page.fill('#aiT', 'tost');
+    await page.click('#aiGo');
+    await expect(page.locator('#aiRes .airow')).toHaveCount(2);
+    expect(await page.evaluate(() => window.__aiUsedModel)).toBe('gemini-3.5-flash-lite');
+  });
+
+  test('sunucu isteği reddederse ayrıntılı mesaj gösterilir', async ({ page }) => {
+    await stubAi(page);
+    await page.addInitScript(() => { window.__aiMode = 'bad'; });
+    await page.goto('/#menu');
+    await page.click('[data-add="ai"]');
+    await page.fill('#aiT', 'tost');
+    await page.click('#aiGo');
+    await expect(page.locator('#aiMsg')).toContainText('kabul etmedi');
+    await expect(page.locator('#aiMsg')).toContainText('Ayrıntı: AI/fetch-error 400');
+  });
+
   test('yapay zeka açılmamışsa anlaşılır mesaj', async ({ page }) => {
     await stubAi(page);
     await page.addInitScript(() => { window.__aiMode = 'disabled'; });

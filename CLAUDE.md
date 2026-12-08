@@ -15,7 +15,7 @@ Bu dosya, bu depoda çalışan Claude (ve insanlar) için. Değişiklik yapmadan
 | `js/core.js` | `APP_VERSION`, Firebase ayarı, yardımcılar (`$`, `esc`), `APPS` uygulama rafı, yönlendirme (`route`), giriş/kayıt, e-posta doğrulama, hesap silme. |
 | `js/cut.js` | Cut Planı: veri (`S`), varsayılan plan (`DEF`, `W`), antrenman, kilo, plan ve plan ayarları. |
 | `js/food.js` | Beslenme sekmesi (`#v-menu`): günlük, Yemeklerim, elle giriş, barkod (Open Food Facts), yapay zeka arayüzü. |
-| `js/ai.js` | Yapay zeka: Firebase AI Logic modüler SDK'sını (13.3.0) ilk kullanımda yükler; `AI_MODEL`, `aiEstimate()`. |
+| `js/ai.js` | Yapay zeka: Firebase AI Logic modüler SDK'sını (13.3.0) ilk kullanımda yükler; `AI_MODELS` (sırayla denenir), `aiEstimate()`, `aiErrMsg()`. |
 | `js/main.js` | Başlatma: oturum dinleyicisi, service worker. |
 | `sw.js` | Çevrimdışı önbellek. Dosya eklersen/çıkarırsan `SHELL` listesini ve `C` sürümünü güncelle. |
 | `firestore.rules` | Firestore kurallarının kopyası. Konsola elle yüklenir. |
