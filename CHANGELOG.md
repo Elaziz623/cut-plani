@@ -3,6 +3,9 @@
 Her yayında `js/core.js` içindeki `APP_VERSION` artırılır ve buraya bir satır eklenir.
 Sürüm numarası: `büyük.orta.küçük` — büyük: veriyi ya da girişi etkileyen köklü değişiklik, orta: yeni özellik, küçük: düzeltme.
 
+## 1.7.1 — 2026-12-08
+- Yapay zeka hata mesajları netleşti ve teknik ayrıntı gösteriliyor; model bulunamazsa sıradaki model deneniyor.
+
 ## 1.7.0 — 2026-12-08
 - Menü sekmesi **Beslenme** oldu: gün gün yemek günlüğü, kalan kalori ve protein, karbonhidrat/yağ, son 7 gün grafiği, önceki günlere kayıt.
 - Ekleme yolları: **Yemeklerim** (kayıtlı yemekler, porsiyon seçerek), **Elle gir**, **Barkod** (kamera ya da numara, Open Food Facts), **Yapay zeka** (yazı ya da fotoğraftan tahmin, Firebase AI Logic + Gemini).
