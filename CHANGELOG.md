@@ -5,7 +5,7 @@ Sürüm numarası: `büyük.orta.küçük` — büyük: veriyi ya da girişi etk
 
 ## 1.8.0 — 2026-12-08
 - Proje adı **Y**: Cut Planı artık Y'nin alt uygulaması olarak `apps/cut-plani/` klasöründe (kod + stil); Y çekirdeği `js/` ve `css/` altında. Görünüm ve veriler değişmedi.
-- Depolar `y` ve `y-data` olarak yeniden adlandırılıyor; yeni adres https://elaziz623.github.io/y/ (uygulama yeniden kurulmalı).
+- Depolar `y` ve `y-data` olarak yeniden adlandırıldı; yeni adres https://elaziz623.github.io/y/ (eski /cut-plani/ adresinden kurulmuş uygulama kaldırılıp yeniden kurulmalı).
 
 ## 1.7.2 — 2026-12-08
 - Yapay zeka istekleri Firebase App Check (Fraud Defense / reCAPTCHA Enterprise) ile doğrulanıyor; "App Check token is invalid" hatası giderildi.
