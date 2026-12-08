@@ -3,6 +3,11 @@
 Her yayında `js/core.js` içindeki `APP_VERSION` artırılır ve buraya bir satır eklenir.
 Sürüm numarası: `büyük.orta.küçük` — büyük: veriyi ya da girişi etkileyen köklü değişiklik, orta: yeni özellik, küçük: düzeltme.
 
+## 1.6.0 — 2026-12-08
+- Hesap sayfası: **Verilerimi indir** (tüm kayıtlar tek JSON dosyası).
+- Hesap sayfası: **Sorun bildir** (sürüm, telefon, son ekran ve e-posta otomatik eklenir). Firestore kuralları güncellenmeli (`firestore.rules`).
+- Sunucu tarafı (cut-plani-data): şifreli günlük yedek (30 gün) + her ayın son yedeği süresiz; bildirimler `reports/` klasörüne aktarılıyor.
+
 ## 1.5.0 — 2026-12-08
 - Kod parçalara ayrıldı: `css/app.css`, `js/core.js`, `js/cut.js`, `js/main.js`. Görünüm değişmedi.
 - Otomatik testler (Playwright) ve her değişiklikte çalışan GitHub Actions kontrolü eklendi.

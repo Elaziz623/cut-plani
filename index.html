@@ -63,6 +63,21 @@
    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ghost" id="accReset" type="button">Şifre sıfırlama e-postası gönder</button><button class="btn" id="accOut" type="button">Çıkış yap</button></div>
    <p id="accMsg" class="mute" style="font-size:14px;margin:12px 0 0"></p>
   </div>
+  <div class="card" style="margin-top:14px">
+   <h3 style="font-size:22px">Verilerim</h3>
+   <p style="margin:6px 0 10px;font-size:15px">Tüm uygulamalardaki kayıtlarını tek bir dosya olarak indir. Kendi yedeğin olarak saklayabilirsin.</p>
+   <button class="ghost" id="expBtn" type="button">Verilerimi indir</button>
+   <p id="expMsg" class="mute" style="font-size:14px;margin:10px 0 0"></p>
+  </div>
+  <div class="card" style="margin-top:14px">
+   <h3 style="font-size:22px">Sorun bildir</h3>
+   <form id="repForm" style="margin-top:8px">
+    <label class="fld">Ne oldu? Ne bekliyordun?<textarea id="repText" rows="4" maxlength="1000" placeholder="Örn. Kilo sekmesinde Kaydet'e basınca hiçbir şey olmadı."></textarea></label>
+    <p class="mute" style="font-size:13px;margin:0 0 10px">Bildirimine sürüm numarası, telefon modeli ve son açtığın ekran otomatik eklenir. Sana dönüş yapılabilmesi için e-posta adresin de eklenir. Bildirimleri uygulamanın geliştiricisi okur.</p>
+    <button class="btn" id="repGo" type="submit">Gönder</button>
+   </form>
+   <p id="repMsg" class="mute" style="font-size:14px;margin:10px 0 0" role="status"></p>
+  </div>
   <div class="card danger" style="margin-top:14px">
    <h3 style="font-size:22px">Hesabı sil</h3>
    <p style="margin:6px 0 10px;font-size:15px">Hesabın ve tüm uygulamalardaki verilerin kalıcı olarak silinir. Bu işlem geri alınamaz.</p>

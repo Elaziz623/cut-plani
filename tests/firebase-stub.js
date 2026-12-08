@@ -58,11 +58,21 @@
         setTimeout(() => emit(path), 0);
         return () => { listeners[path] = (listeners[path] || []).filter(f => f !== cb); };
       },
+      async get() { const d = docs[path]; return { exists: !!d, data: () => d }; },
       async set(data, o) { docs[path] = o && o.merge ? Object.assign({}, docs[path] || {}, data) : data; emit(path); },
       async delete() { delete docs[path]; calls.deleted.push(path); emit(path); }
     };
   }
-  function colRef(path) { return { doc(id) { return docRef(path + '/' + id); } }; }
+  let autoId = 0;
+  function colRef(path) {
+    return {
+      doc(id) { return docRef(path + '/' + id); },
+      async add(data) {
+        if (T.failWrites) throw { code: 'permission-denied' };
+        const id = 'id' + (++autoId); docs[path + '/' + id] = data; return docRef(path + '/' + id);
+      }
+    };
+  }
   function emit(path) {
     const d = docs[path];
     const snap = { exists: !!d, data: () => d, metadata: { fromCache: false, hasPendingWrites: false } };

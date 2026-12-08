@@ -23,6 +23,8 @@ Script'ler klasik `<script>` olarak sırayla yüklenir (core → cut → main); 
 
 ## Veri modeli (Firestore, proje `y623-1a1c9`)
 - `users/{uid}`: `{email, created}`
+- `reports/{otomatik id}`: `{uid, email, text, version, view, ua, screen, created}` — Sorun bildir formu. İstemci sadece oluşturur, okuyamaz; köprü saatlik olarak `cut-plani-data/reports/` klasörüne aktarır.
+- Yedekler: `cut-plani-data` deposunda `backups/daily` (30 gün) ve `backups/monthly` (süresiz), AES-256-GCM ile şifreli; anahtar yalnızca `BACKUP_KEY` secret'ında. Geri yükleme: o depodaki **Geri yükle** workflow'u.
 - `users/{uid}/apps/cutplan`: `{data: "<JSON metni>", t: <ms>}`. JSON: `{t, w:[{d,kg}], sets:{tarih:{hareket:[bool]}}, kg:{hareket:sayı}, meals:{tarih:[bool]}, cfg:{...}}`
 - `cfg`: `goalLo/goalHi, kcalLo/kcalHi, protLo/protHi, lossLo/lossHi, days{0–6 (0=Pazar): antrenman id | ""}, times{0–6: metin}, meals[[ad, açıklama, kcal, protein]], workouts{id:{n, s, x:[[hareket, set, tekrar]]}}, saved`
 - **Veri biçimini değiştirirsen** eski kayıtlar da okunabilmeli (yeni alanlar isteğe bağlı olsun). Ayrıca `Elaziz623/cut-plani-data` deposundaki köprüyü (`bridge/bridge.js`, `README.md`) ve "Haftalık Cut Planı özeti" zamanlanmış görevini güncellemek gerekebilir.

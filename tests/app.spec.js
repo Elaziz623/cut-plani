@@ -177,3 +177,52 @@ test.describe('Doğrulanmamış hesap', () => {
     await expect(page.locator('#cut')).toBeHidden();
   });
 });
+
+test.describe('Verilerim ve sorun bildirme', () => {
+  test.use({ state: { user: RECEP } });
+
+  test('verilerimi indir: kayıtlar JSON dosyası olarak iner', async ({ page }) => {
+    await page.goto('/#kilo');
+    await page.fill('#wIn', '80,2');
+    await page.click('#wForm button');
+    await expect(page.locator('#stLast')).toHaveText('80,2');
+    await page.goto('/#hesap');
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#expBtn')]);
+    expect(dl.suggestedFilename()).toMatch(/^y-verilerim-\d{4}-\d{2}-\d{2}\.json$/);
+    const json = JSON.parse(require('fs').readFileSync(await dl.path(), 'utf8'));
+    expect(json.eposta).toBe('recep@test.com');
+    expect(json.surum).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(json.veriler.cutplan.w[0].kg).toBe(80.2);
+    await expect(page.locator('#expMsg')).toContainText('indirildi');
+  });
+
+  test('sorun bildir: boş gönderilmez, gönderilince otomatik bilgilerle kaydedilir, art arda gönderim engellenir', async ({ page }) => {
+    await page.goto('/#kilo');
+    await page.goto('/#hesap');
+    await page.click('#repGo');
+    await expect(page.locator('#repMsg')).toContainText('birkaç kelime');
+    await page.fill('#repText', 'Kaydet butonu çalışmadı');
+    await page.click('#repGo');
+    await expect(page.locator('#repMsg')).toHaveText('Teşekkürler, bildirimin gönderildi.');
+    await expect(page.locator('#repText')).toHaveValue('');
+    const reps = await page.evaluate(() => Object.entries(window.__fb.docs).filter(([k]) => k.startsWith('reports/')).map(([, v]) => v));
+    expect(reps).toHaveLength(1);
+    expect(reps[0]).toMatchObject({ uid: 'u-recep', email: 'recep@test.com', text: 'Kaydet butonu çalışmadı', view: 'kilo' });
+    expect(reps[0].version).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(Object.keys(reps[0]).sort()).toEqual(['created', 'email', 'screen', 'text', 'ua', 'uid', 'version', 'view']);
+    await page.fill('#repText', 'İkinci bildirim');
+    await page.click('#repGo');
+    await expect(page.locator('#repMsg')).toContainText('Bir dakika sonra');
+  });
+});
+
+test.describe('Sorun bildirme başarısız olursa', () => {
+  test.use({ state: { user: RECEP, failWrites: true } });
+  test('hata mesajı gösterilir, yazı silinmez', async ({ page }) => {
+    await page.goto('/#hesap');
+    await page.fill('#repText', 'Bir sorun var');
+    await page.click('#repGo');
+    await expect(page.locator('#repMsg')).toHaveText('Gönderilemedi. Tekrar dene.');
+    await expect(page.locator('#repText')).toHaveValue('Bir sorun var');
+  });
+});
