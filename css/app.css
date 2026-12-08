@@ -28,6 +28,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 .tabs button.on{background:var(--acc);color:var(--on)}
 .fld{display:block;margin-bottom:12px;font-size:14px;color:var(--mute)}
 .fld[hidden]{display:none}
+.fld textarea{display:block;width:100%;margin-top:4px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:10px 14px;resize:vertical}
 .fld input{display:block;width:100%;margin-top:4px;min-height:48px;font-size:16px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:0 14px}
 #aErr{color:var(--bad);font-size:14px;min-height:20px;margin:4px 0 10px}
 #aMsg{font-size:14px;margin:12px 0 0}

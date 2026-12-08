@@ -1,6 +1,8 @@
 // Firestore güvenlik kuralları — Firebase konsolundaki (proje y623-1a1c9) kuralların kopyası.
 // Bu dosya otomatik yüklenmez. Değiştirirsen: Firebase konsolu → Firestore Database → Rules → yapıştır → Publish.
-// Kural: herkes yalnızca kendi verisini okur/siler; yazmak için e-postası doğrulanmış olmalı.
+// - users: herkes yalnızca kendi verisini okur/siler; yazmak için e-postası doğrulanmış olmalı.
+// - reports: doğrulanmış kullanıcı yalnızca kendi adına, belirli alanlarla bildirim oluşturabilir; kimse okuyamaz
+//   (bildirimleri sunucu tarafındaki köprü okur).
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -8,6 +10,19 @@ service cloud.firestore {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null && request.auth.uid == uid
                             && request.auth.token.email_verified == true;
+    }
+    match /reports/{id} {
+      allow create: if request.auth != null
+                    && request.auth.token.email_verified == true
+                    && request.resource.data.keys().hasOnly(['uid', 'email', 'text', 'version', 'view', 'ua', 'screen', 'created'])
+                    && request.resource.data.uid == request.auth.uid
+                    && request.resource.data.email == request.auth.token.email
+                    && request.resource.data.text is string && request.resource.data.text.size() <= 1000
+                    && request.resource.data.ua is string && request.resource.data.ua.size() <= 300
+                    && request.resource.data.version is string && request.resource.data.version.size() <= 20
+                    && request.resource.data.view is string && request.resource.data.view.size() <= 30
+                    && request.resource.data.screen is string && request.resource.data.screen.size() <= 20
+                    && request.resource.data.created is number;
     }
   }
 }

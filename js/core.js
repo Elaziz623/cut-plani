@@ -1,6 +1,6 @@
 'use strict';
 /* Sürüm: her yayında artır ve CHANGELOG.md'ye yaz. */
-const APP_VERSION='1.5.0';
+const APP_VERSION='1.6.0';
 /* Y çekirdeği: ayarlar, yardımcılar, uygulama rafı, yönlendirme, Firebase, giriş/kayıt, doğrulama, hesap silme. Yüklenme sırası: core.js → cut.js → main.js */
 /* Firebase web ayarları: Firebase konsolu → Project settings → Your apps → firebaseConfig */
 const FIREBASE_CONFIG={
@@ -25,11 +25,13 @@ $('apps').innerHTML=APPS.map(a=>`<a class="tile" href="${a.open}"><span class="i
 const CUT_VIEWS=['bugun','kilo','menu','plan','ayarlar'];
 let user=null,ready=false;
 function show(id){for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id)}
+let lastView='ana';
 function route(){
   if(!ready){show('splash');return}
   if(!user){show('auth');return}
   if(!user.emailVerified){$('vMail').textContent=user.email;show('verify');return}
   const h=location.hash.slice(1);
+  if(h!=='hesap')lastView=h||'ana';
   if(CUT_VIEWS.includes(h)){
     show('cut');
     for(const id of CUT_VIEWS)$('v-'+id).classList.toggle('on',id===h);
@@ -123,6 +125,47 @@ $('delForm').addEventListener('submit',async e=>{
     location.hash='';
   }catch(x){$('delMsg').textContent=errMsg(x)}
   $('delGo').disabled=false;
+});
+
+/* ---------- Verilerimi indir ---------- */
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+$('expBtn').addEventListener('click',async()=>{
+  if(!user||!db)return;
+  $('expBtn').disabled=true;$('expMsg').textContent='Hazırlanıyor…';
+  try{
+    const u=db.collection('users').doc(user.uid),veriler={};
+    for(const a of APPS){
+      if(!a.doc)continue;
+      const s=await u.collection('apps').doc(a.doc).get();
+      if(s.exists){const d=s.data();try{veriler[a.doc]=JSON.parse(d.data)}catch(x){veriler[a.doc]=d}}
+    }
+    const out={uygulama:'Y',surum:APP_VERSION,indirilme:new Date().toISOString(),eposta:user.email,veriler};
+    const url=URL.createObjectURL(new Blob([JSON.stringify(out,null,2)],{type:'application/json'}));
+    const a=document.createElement('a');a.href=url;a.download='y-verilerim-'+ymd(new Date())+'.json';
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
+    $('expMsg').textContent='Dosya indirildi. Telefonunda İndirilenler klasörüne bak.';
+  }catch(x){$('expMsg').textContent='İndirilemedi. İnternet bağlantını kontrol edip tekrar dene.'}
+  $('expBtn').disabled=false;
+});
+
+/* ---------- Sorun bildir ---------- */
+$('repForm').addEventListener('submit',async e=>{
+  e.preventDefault();$('repMsg').textContent='';
+  if(!user||!db)return;
+  const text=$('repText').value.trim();
+  if(text.length<5){$('repMsg').textContent='Ne olduğunu birkaç kelimeyle yaz.';return}
+  let last=0;try{last=+localStorage.getItem('y-rep-last')||0}catch(x){}
+  if(Date.now()-last<60000){$('repMsg').textContent='Az önce bir bildirim gönderdin. Bir dakika sonra tekrar dene.';return}
+  $('repGo').disabled=true;$('repMsg').textContent='Gönderiliyor…';
+  const rep={uid:user.uid,email:user.email,text:text.slice(0,1000),version:APP_VERSION,view:String(lastView).slice(0,30),ua:navigator.userAgent.slice(0,300),screen:innerWidth+'x'+innerHeight,created:Date.now()};
+  try{
+    const sent=db.collection('reports').add(rep);
+    const r=await Promise.race([sent.then(()=>'ok'),new Promise(res=>setTimeout(()=>res('bekliyor'),8000))]);
+    try{localStorage.setItem('y-rep-last',String(Date.now()))}catch(x){}
+    $('repText').value='';
+    $('repMsg').textContent=r==='ok'?'Teşekkürler, bildirimin gönderildi.':'Bildirimin kaydedildi, internet bağlantısı gelince gönderilecek.';
+  }catch(x){$('repMsg').textContent='Gönderilemedi. Tekrar dene.'}
+  $('repGo').disabled=false;
 });
 
 document.getElementById('appVer').textContent='Sürüm '+APP_VERSION;
