@@ -1,0 +1,11 @@
+{
+  "name": "y-app",
+  "private": true,
+  "description": "Y: kişisel uygulama rafı (PWA). Testler için geliştirme bağımlılıkları.",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}

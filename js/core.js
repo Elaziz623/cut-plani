@@ -1,0 +1,128 @@
+'use strict';
+/* Sürüm: her yayında artır ve CHANGELOG.md'ye yaz. */
+const APP_VERSION='1.5.0';
+/* Y çekirdeği: ayarlar, yardımcılar, uygulama rafı, yönlendirme, Firebase, giriş/kayıt, doğrulama, hesap silme. Yüklenme sırası: core.js → cut.js → main.js */
+/* Firebase web ayarları: Firebase konsolu → Project settings → Your apps → firebaseConfig */
+const FIREBASE_CONFIG={
+ apiKey:"AIzaSyD0i1JEOQ6mk3FEtj9Tp6x-KzoiIzZfrB4",
+ authDomain:"y623-1a1c9.firebaseapp.com",
+ projectId:"y623-1a1c9",
+ storageBucket:"y623-1a1c9.firebasestorage.app",
+ messagingSenderId:"201048886516",
+ appId:"1:201048886516:web:d843bad6928d021c5b62a1"
+};
+
+const $=id=>document.getElementById(id);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- Uygulama rafı: yeni uygulamalar buraya eklenir ---------- */
+const APPS=[
+ {id:'cut',doc:'cutplan',name:'Cut Planı',desc:'Antrenman, kilo ve menü',open:'#bugun',color:'#7c3aed',icon:'<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/>'}
+];
+$('apps').innerHTML=APPS.map(a=>`<a class="tile" href="${a.open}"><span class="ic" style="background:${a.color}"><svg viewBox="0 0 24 24" width="30" height="30">${a.icon}</svg></span><b>${esc(a.name)}</b><span>${esc(a.desc)}</span></a>`).join('')+'<div class="tile soon" aria-disabled="true"><span class="ic"></span><b>Yeni uygulama</b><span>Yakında</span></div>';
+
+/* ---------- Ekranlar ve yönlendirme ---------- */
+const CUT_VIEWS=['bugun','kilo','menu','plan','ayarlar'];
+let user=null,ready=false;
+function show(id){for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id)}
+function route(){
+  if(!ready){show('splash');return}
+  if(!user){show('auth');return}
+  if(!user.emailVerified){$('vMail').textContent=user.email;show('verify');return}
+  const h=location.hash.slice(1);
+  if(CUT_VIEWS.includes(h)){
+    show('cut');
+    for(const id of CUT_VIEWS)$('v-'+id).classList.toggle('on',id===h);
+    for(const a of document.querySelectorAll('#cut nav a'))a.classList.toggle('on',a.dataset.v===h);
+    if(h==='kilo')requestAnimationFrame(drawChart);
+    if(h==='ayarlar')fillCfg();
+  }else if(h==='hesap')show('s-hesap');
+  else show('home');
+  window.scrollTo(0,0);requestAnimationFrame(()=>window.scrollTo(0,0));
+}
+window.addEventListener('hashchange',route);
+
+/* ---------- Firebase ---------- */
+let auth=null,db=null;
+const hasCfg=FIREBASE_CONFIG&&FIREBASE_CONFIG.apiKey;
+if(hasCfg&&window.firebase){
+  firebase.initializeApp(FIREBASE_CONFIG);
+  auth=firebase.auth();db=firebase.firestore();auth.languageCode='tr';
+  db.enablePersistence({synchronizeTabs:true}).catch(()=>{});
+}
+
+/* ---------- Giriş / kayıt ---------- */
+let mode='in';
+const ERR={'auth/invalid-credential':'E-posta ya da şifre hatalı.','auth/wrong-password':'E-posta ya da şifre hatalı.','auth/user-not-found':'Bu e-postayla bir hesap yok.','auth/email-already-in-use':'Bu e-postayla zaten bir hesap var. Giriş yapmayı dene.','auth/weak-password':'Şifre en az 6 karakter olmalı.','auth/invalid-email':'Geçerli bir e-posta adresi yaz.','auth/too-many-requests':'Çok fazla deneme yapıldı. Biraz bekleyip tekrar dene.','auth/network-request-failed':'İnternet bağlantısı yok gibi görünüyor.','auth/missing-password':'Şifreni yaz.','auth/requires-recent-login':'Güvenlik için çıkış yapıp tekrar giriş yap, sonra yeniden dene.'};
+const errMsg=e=>ERR[e&&e.code]||'Bir sorun oluştu. Tekrar dene.';
+function setMode(m){
+  mode=m;$('tIn').classList.toggle('on',m==='in');$('tUp').classList.toggle('on',m==='up');
+  $('tIn').setAttribute('aria-selected',m==='in');$('tUp').setAttribute('aria-selected',m==='up');
+  $('aPass2W').hidden=m!=='up';$('aBtn').textContent=m==='in'?'Giriş yap':'Hesap oluştur';
+  $('aPass').autocomplete=m==='in'?'current-password':'new-password';$('aErr').textContent='';$('aMsg').textContent='';
+}
+$('tIn').addEventListener('click',()=>setMode('in'));
+$('tUp').addEventListener('click',()=>setMode('up'));
+$('aForm').addEventListener('submit',async e=>{
+  e.preventDefault();$('aErr').textContent='';$('aMsg').textContent='';
+  if(!auth){$('aErr').textContent='Uygulama henüz hesap servisine bağlanmadı.';return}
+  const mail=$('aMail').value.trim(),pw=$('aPass').value;
+  if(mode==='up'&&pw!==$('aPass2').value){$('aErr').textContent='Şifreler aynı değil.';return}
+  $('aBtn').disabled=true;
+  try{
+    if(mode==='in')await auth.signInWithEmailAndPassword(mail,pw);
+    else{const c=await auth.createUserWithEmailAndPassword(mail,pw);await c.user.sendEmailVerification().catch(()=>{})}
+    $('aPass').value='';$('aPass2').value='';
+    if(!CUT_VIEWS.includes(location.hash.slice(1)))location.hash='ana';
+  }catch(x){$('aErr').textContent=errMsg(x)}
+  $('aBtn').disabled=false;
+});
+$('aForgot').addEventListener('click',async()=>{
+  $('aErr').textContent='';const mail=$('aMail').value.trim();
+  if(!mail){$('aErr').textContent='Önce e-posta adresini yaz.';return}
+  if(!auth)return;
+  try{await auth.sendPasswordResetEmail(mail);$('aMsg').textContent='Şifre sıfırlama bağlantısını '+mail+' adresine gönderdik. Gereksiz (spam) klasörüne de bak.'}
+  catch(x){$('aErr').textContent=errMsg(x)}
+});
+$('accOut').addEventListener('click',()=>{if(auth)auth.signOut();location.hash=''});
+$('accReset').addEventListener('click',async()=>{
+  if(!auth||!user)return;
+  try{await auth.sendPasswordResetEmail(user.email);$('accMsg').textContent='Bağlantıyı '+user.email+' adresine gönderdik.'}catch(x){$('accMsg').textContent=errMsg(x)}
+});
+
+/* ---------- E-posta doğrulama ---------- */
+$('vDone').addEventListener('click',async()=>{
+  if(!user)return;$('vMsg').textContent='Kontrol ediliyor…';
+  try{await user.reload();user=auth.currentUser;
+    if(user.emailVerified){await user.getIdToken(true);$('vMsg').textContent='';db.collection('users').doc(user.uid).set({email:user.email,created:Date.now()},{merge:true}).catch(()=>{});start(user);route()}
+    else $('vMsg').textContent='Henüz doğrulanmamış görünüyor. E-postadaki bağlantıya dokunduğundan emin ol.'}
+  catch(x){$('vMsg').textContent=errMsg(x)}
+});
+$('vResend').addEventListener('click',async()=>{
+  if(!user)return;
+  try{await user.sendEmailVerification();$('vMsg').textContent='Bağlantıyı tekrar gönderdik.'}catch(x){$('vMsg').textContent=errMsg(x)}
+});
+$('vOut').addEventListener('click',()=>{if(auth)auth.signOut();location.hash=''});
+
+/* ---------- Hesap silme ---------- */
+$('delOpen').addEventListener('click',()=>{$('delForm').hidden=false;$('delOpen').hidden=true;$('delMsg').textContent=''});
+$('delCancel').addEventListener('click',()=>{$('delForm').hidden=true;$('delOpen').hidden=false;$('delPass').value='';$('delWord').value='';$('delMsg').textContent=''});
+$('delForm').addEventListener('submit',async e=>{
+  e.preventDefault();$('delMsg').textContent='';
+  if(!user)return;
+  if($('delWord').value.trim().toLocaleUpperCase('tr-TR')!=='SİL'){$('delMsg').textContent='Onay kutusuna SİL yaz.';return}
+  $('delGo').disabled=true;$('delMsg').textContent='Siliniyor…';
+  try{
+    await user.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(user.email,$('delPass').value));
+    if(unsub){unsub();unsub=null}
+    const u=db.collection('users').doc(user.uid);
+    for(const a of APPS)if(a.doc)await u.collection('apps').doc(a.doc).delete();
+    await u.delete();
+    await user.delete();
+    try{localStorage.removeItem('cutplan-v1');localStorage.removeItem('y-migrated')}catch(x){}
+    location.hash='';
+  }catch(x){$('delMsg').textContent=errMsg(x)}
+  $('delGo').disabled=false;
+});
+
+document.getElementById('appVer').textContent='Sürüm '+APP_VERSION;
