@@ -3,6 +3,9 @@
 Bu dosyayı elle düzenleme: PR'lar `degisiklikler/` klasörüne not ekler; birleştirmeden sonra `npm run surum` ile açılan "Sürüm x.y.z" PR'ı `APP_VERSION`'ı artırıp buraya yazar.
 Sürüm numarası: `büyük.orta.küçük` — büyük: veriyi ya da girişi etkileyen köklü değişiklik, orta: yeni özellik, küçük: düzeltme.
 
+## 1.14.0 — 2026-12-09
+- Barkod: ürün hesaplandıktan sonra "Yemeklerime kaydet" butonu; günlüğe eklemeden Yemeklerim'e kaydeder, barkod bir dahakine tanınır.
+
 ## 1.13.3 — 2026-12-09
 - Güvenlik: yeni hesaplarda şifre en az 8 karakter (eski hesaplar aynı şifreyle girmeye devam eder).
 
