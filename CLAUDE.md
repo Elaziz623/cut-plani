@@ -29,16 +29,22 @@ Klasör düzeni: Y çekirdeği `js/` ve `css/` altında; her alt uygulama `apps/
 - `users/{uid}`: `{email, created}`
 - `reports/{otomatik id}`: `{uid, email, text, version, view, ua, screen, created}` — Sorun bildir formu. İstemci sadece oluşturur, okuyamaz; köprü saatlik olarak `y-data/reports/` klasörüne aktarır.
 - Yedekler: `y-data` deposunda `backups/daily` (30 gün) ve `backups/monthly` (süresiz), AES-256-GCM ile şifreli; anahtar yalnızca `BACKUP_KEY` secret'ında. Geri yükleme: o depodaki **Geri yükle** workflow'u.
-- `users/{uid}/apps/cutplan`: `{data: "<JSON metni>", t: <ms>}`. JSON: `{t, w:[{d,kg}], sets:{tarih:{hareket:[bool]}}, kg:{hareket:sayı}, meals:{tarih:[bool]}, cfg:{...}}`
+- Cut Planı verisi (1.9.0+, biçim v2) bölünmüş durur; uygulama içinde hepsi tek `S` nesnesinde birleşir: `{t, w:[{d,kg}], sets:{tarih:{hareket:[bool]}}, kg:{hareket:sayı}, meals:{tarih:[bool]}, cfg:{...}, log, foods}`.
+  - Ana belge `users/{uid}/apps/cutplan`: `{v:2, t, cfg:"<JSON>", foods:"<JSON>", kg:"<JSON>", w:{tarih:kg}, data:"<ayna>", eski?:"<geçiş öncesi JSON>"}`.
+  - Ay belgeleri `users/{uid}/apps/cutplan/ay/{YYYY-AA}`: `{t, log:{tarih:"<JSON>"}, sets:{tarih:"<JSON>"}, meals:{tarih:"<JSON>"}}`.
+  - Kaydederken `cpFlat` ile parçalar çıkarılır, `cpWrites` sadece değişen parçaları `set(..., {merge:true})` ile yazar (silinen parça `FieldValue.delete()`). Böylece iki cihaz farklı günleri/parçaları değiştirirse ikisi de kalır ve hiçbir belge 1 MB sınırına yaklaşmaz.
+  - `data`: 1.8.x ve öncesi uygulamalar için ayna (ayarlar, yemeklerim, kilo; günlük yok). Yeni sürüm okumaz. `v:2` yoksa belge eski biçimdedir (`data` = tüm veri): `cpJoin` ay belgeleriyle birleştirerek okur, `cpFull` ile yeniden çevrilir.
+  - `eski`: ilk geçişte eski JSON'un kopyası. Bir sonraki sürümde silinebilir.
+  - Hesap silme ve "Verilerimi indir" `APPS` içindeki `subs`/`read` alanlarını kullanır.
 - `log`: `{tarih: [{id, n, q, kcal, p, c, f, src, t}]}` — yemek günlüğü; değerler kaydın toplamı (porsiyon çarpılmış), `c`/`f` boş olabilir, `src`: fav|man|bar|ai|menu.
 - `foods`: `[{id, n, d, kcal, p, c, f}]` — Yemeklerim (1 porsiyon). Yoksa `cfg.meals`'ten türetilir.
 - `meals` (eski): `{tarih:[bool]}` işaretleri; okunurken günlüğe çevrilir, o güne yeni kayıt yazılınca silinir.
 - `cfg`: `goalLo/goalHi, kcalLo/kcalHi, protLo/protHi, lossLo/lossHi, days{0–6 (0=Pazar): antrenman id | ""}, times{0–6: metin}, meals[[ad, açıklama, kcal, protein]], workouts{id:{n, s, x:[[hareket, set, tekrar]]}}, saved`
-- **Veri biçimini değiştirirsen** eski kayıtlar da okunabilmeli (yeni alanlar isteğe bağlı olsun). Ayrıca `Elaziz623/y-data` deposundaki köprüyü (`bridge/bridge.js`, `README.md`) ve "Haftalık Cut Planı özeti" zamanlanmış görevini güncellemek gerekebilir.
+- **Veri biçimini değiştirirsen** eski kayıtlar da okunabilmeli (yeni alanlar isteğe bağlı olsun). Ayrıca `Elaziz623/y-data` deposundaki köprüyü (`bridge/bridge.js`, `bridge/cutplan.js`, yedek/geri yükleme, `README.md`) ve "Haftalık Cut Planı özeti" zamanlanmış görevini güncellemek gerekebilir.
 
 ## Yeni alt uygulama eklemek
 0. Klasör aç: `apps/<ad>/` (ör. `apps/okuma-listesi/`); kodu `apps/<ad>/<ad>.js`, stilleri `apps/<ad>/<ad>.css`.
-1. `js/core.js` → `APPS` listesine `{id, doc, name, desc, open, color, icon}` ekle (`doc`: Firestore'daki `apps/{doc}` adı; hesap silme bunu kullanır).
+1. `js/core.js` → `APPS` listesine `{id, doc, name, desc, open, color, icon}` ekle (`doc`: Firestore'daki `apps/{doc}` adı; hesap silme bunu kullanır. Alt koleksiyonlar varsa `subs:[ad]` (hesap silinirken silinir) ve `read:ref=>…` (Verilerimi indir için birleşik veri) ekle).
 2. Dosyaları `index.html`'e (core ile main arasına) ve `sw.js` `SHELL` listesine ekle, `C`'yi artır.
 3. Görünümlerini `#cut` gibi kendi `.screen`'i altında tut, yönlendirmeyi `route()`'a ekle. Not: `route()` ve `main.js` şu an Cut Planı'na özgü birkaç çağrı içeriyor (`CUT_VIEWS`, `renderAll`); ikinci alt uygulama eklenirken bunları genel bir kayıt yapısına çevir.
 4. Testlerini `tests/` altına yaz.

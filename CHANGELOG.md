@@ -3,6 +3,11 @@
 Her yayında `js/core.js` içindeki `APP_VERSION` artırılır ve buraya bir satır eklenir.
 Sürüm numarası: `büyük.orta.küçük` — büyük: veriyi ya da girişi etkileyen köklü değişiklik, orta: yeni özellik, küçük: düzeltme.
 
+## 1.9.0 — 2026-12-09
+- Cut Planı verisi bölündü: ayarlar, yemeklerim ve kilo ana belgede; yemek günlüğü ve setler her ay için ayrı belgede. Tek belgenin 1 MB sınırına dolması engellendi.
+- Kaydederken sadece değişen parça yazılıyor: iki cihazdan (ya da köprüden) aynı anda farklı şeyler kaydedilirse ikisi de kalıyor.
+- Eski veriler ilk açılışta kendiliğinden yeni biçime çevrilir; eski kopya bir sürüm boyunca saklanır. Hesap silme ve "Verilerimi indir" ay belgelerini de kapsar.
+
 ## 1.8.0 — 2026-12-08
 - Proje adı **Y**: Cut Planı artık Y'nin alt uygulaması olarak `apps/cut-plani/` klasöründe (kod + stil); Y çekirdeği `js/` ve `css/` altında. Görünüm ve veriler değişmedi.
 - Depolar `y` ve `y-data` olarak yeniden adlandırıldı; yeni adres https://elaziz623.github.io/y/ (eski /cut-plani/ adresinden kurulmuş uygulama kaldırılıp yeniden kurulmalı).

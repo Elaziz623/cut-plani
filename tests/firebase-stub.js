@@ -49,24 +49,58 @@
   };
   window.__verifyEmail = email => { known[email].emailVerified = true; };
 
+  const DEL = { __del: true };     // FieldValue.delete()
+  const clone = v => v === undefined ? v : JSON.parse(JSON.stringify(v, (k, x) => x === DEL ? undefined : x));
+  function merge(cur, data) {     // set(..., {merge:true}): iç içe nesneler alan alan birleşir
+    const out = Object.assign({}, cur || {});
+    for (const [k, v] of Object.entries(data)) {
+      if (v === DEL) delete out[k];
+      else if (v && typeof v === 'object' && !Array.isArray(v)) out[k] = merge(out[k] && typeof out[k] === 'object' ? out[k] : {}, v);
+      else out[k] = clone(v);
+    }
+    return out;
+  }
+  const parentOf = p => p.slice(0, p.lastIndexOf('/'));
+  function write(path, data, o) {
+    if (T.failWrites) throw { code: 'permission-denied' };
+    for (const v of Object.values(data)) if (v === DEL && !(o && o.merge)) throw new Error('delete() sadece merge ile');
+    docs[path] = o && o.merge ? merge(docs[path], data) : clone(data);
+    calls.writes = (calls.writes || 0) + 1;
+  }
+  const docSnap = path => ({ id: path.split('/').pop(), exists: !!docs[path], data: () => clone(docs[path]), ref: docRef(path), metadata: { fromCache: false, hasPendingWrites: false } });
+  const colSnap = path => {
+    const list = Object.keys(docs).filter(k => parentOf(k) === path).sort().map(docSnap);
+    return { docs: list, size: list.length, empty: !list.length, forEach: f => list.forEach(f), metadata: { fromCache: false, hasPendingWrites: false } };
+  };
+
   function docRef(path) {
     return {
-      path,
+      path, id: path.split('/').pop(),
       collection(name) { return colRef(path + '/' + name); },
       onSnapshot(opts, cb) {
+        if (typeof opts === 'function') cb = opts;
         (listeners[path] = listeners[path] || []).push(cb);
         setTimeout(() => emit(path), 0);
         return () => { listeners[path] = (listeners[path] || []).filter(f => f !== cb); };
       },
-      async get() { const d = docs[path]; return { exists: !!d, data: () => d }; },
-      async set(data, o) { docs[path] = o && o.merge ? Object.assign({}, docs[path] || {}, data) : data; emit(path); },
+      async get() { return docSnap(path); },
+      async set(data, o) { write(path, data, o); emit(path); },
       async delete() { delete docs[path]; calls.deleted.push(path); emit(path); }
     };
   }
   let autoId = 0;
   function colRef(path) {
     return {
+      path,
       doc(id) { return docRef(path + '/' + id); },
+      async get() { return colSnap(path); },
+      onSnapshot(opts, cb) {
+        if (typeof opts === 'function') cb = opts;
+        const key = 'col:' + path;
+        (listeners[key] = listeners[key] || []).push(cb);
+        setTimeout(() => cb(colSnap(path)), 0);
+        return () => { listeners[key] = (listeners[key] || []).filter(f => f !== cb); };
+      },
       async add(data) {
         if (T.failWrites) throw { code: 'permission-denied' };
         const id = 'id' + (++autoId); docs[path + '/' + id] = data; return docRef(path + '/' + id);
@@ -74,13 +108,32 @@
     };
   }
   function emit(path) {
-    const d = docs[path];
-    const snap = { exists: !!d, data: () => d, metadata: { fromCache: false, hasPendingWrites: false } };
+    const snap = docSnap(path);
     (listeners[path] || []).forEach(cb => cb(snap));
+    const col = parentOf(path);
+    (listeners['col:' + col] || []).forEach(cb => cb(colSnap(col)));
+  }
+  // Testler için: başka bir cihazın yazması (emit=false: değişiklik bu cihaza henüz ulaşmamış)
+  window.__fb.put = (path, data, merge, emitNow = true) => { docs[path] = merge ? merge_(docs[path], data) : clone(data); if (emitNow) emit(path); };
+  const merge_ = (a, b) => merge(a, b);
+  function batch() {
+    const ops = [];
+    return {
+      set(ref, data, o) { ops.push(() => write(ref.path, data, o)); ops.push(ref.path); return this; },
+      async commit() {
+        if (T.failWrites) throw { code: 'permission-denied' };
+        const paths = [];
+        for (const op of ops) if (typeof op === 'function') op(); else paths.push(op);
+        calls.batches = (calls.batches || 0) + 1;
+        [...new Set(paths)].forEach(emit);
+      }
+    };
   }
 
-  const fsApi = { enablePersistence: async () => {}, collection: name => colRef(name) };
+  const fsApi = { enablePersistence: async () => {}, collection: name => colRef(name), batch };
   const auth = () => authApi;
   auth.EmailAuthProvider = { credential: (email, password) => ({ email, password }) };
-  window.firebase = { initializeApp() {}, auth, firestore: () => fsApi };
+  const firestore = () => fsApi;
+  firestore.FieldValue = { delete: () => DEL };
+  window.firebase = { initializeApp() {}, auth, firestore };
 })();
