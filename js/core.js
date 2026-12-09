@@ -1,6 +1,6 @@
 'use strict';
 /* Sürüm: her yayında artır ve CHANGELOG.md'ye yaz. */
-const APP_VERSION='1.8.0';
+const APP_VERSION='1.8.1';
 /* Y çekirdeği: ayarlar, yardımcılar, uygulama rafı, yönlendirme, Firebase, giriş/kayıt, doğrulama, hesap silme. Yüklenme sırası: core.js → ai.js → alt uygulamalar (apps/*) → main.js */
 /* Firebase web ayarları: Firebase konsolu → Project settings → Your apps → firebaseConfig */
 const FIREBASE_CONFIG={

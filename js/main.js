@@ -14,7 +14,21 @@ if(auth){
   ready=true;route();
   $('aErr').textContent=window.firebase?'Uygulama henüz hesap servisine bağlanmadı.':'Hesap servisine ulaşılamadı. İnternet bağlantını kontrol et.';
 }
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')$('todayLbl').textContent=new Date().toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long'})});
+/* Gün değişimi: uygulama gece yarısını geçerek açık kalırsa "bugün"e bakan ekranlar yeni güne geçer.
+   Elle başka bir gün seçildiyse o seçim korunur. */
+let curDay=today();
+function checkDay(){
+  const d=today();if(d===curDay)return;
+  const prev=curDay,[y,m,dd]=prev.split('-').map(Number),prevDow=new Date(y,m-1,dd).getDay();
+  curDay=d;
+  if(sel===prevDow)sel=new Date().getDay();
+  if(fDate===prev)fDate=null;
+  $('todayLbl').textContent=new Date().toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long'});
+  renderAll();
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkDay()});
+window.addEventListener('focus',checkDay);
+setInterval(checkDay,60000);
 window.addEventListener('online',()=>{if(ref)st('Kaydedildi')});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* Tarayıcının #adres ile sayfayı ortadan açmasını engelle: ekranlar her zaman en üstten başlar */
