@@ -57,6 +57,7 @@ Klasör düzeni: Y çekirdeği `js/` ve `css/` altında; her alt uygulama `apps/
 - App Check: yapay zeka (Firebase AI Logic) için zorunlu. `js/ai.js` içindeki `APPCHECK_SITE_KEY` Fraud Defense (reCAPTCHA Enterprise) site anahtarıdır, gizli değildir; Google Cloud'da yalnızca `elaziz623.github.io` alan adına bağlı. Ücretsiz Essentials katmanı: ayda 10.000 değerlendirme, aşılınca ücret değil 429 hatası. App Check şimdilik sadece `y-ai` uygulamasında; Firestore/Auth için App Check zorunluluğu açılırsa compat SDK'ya da eklenmeli.
 - `FIREBASE_CONFIG` ve içindeki `apiKey` gizli değildir; anahtar Google Cloud'da `elaziz623.github.io` ve `y623-1a1c9.firebaseapp.com` sitelerine ve Firebase API'lerine kısıtlı. Bu kısıtlamaları gevşetmeyi önerme.
 - Kullanıcıdan gelen ya da veritabanından okunan her değer HTML'e `esc()` ile ya da `textContent` ile girer.
+- `index.html`'deki CSP (`<meta http-equiv="Content-Security-Policy">`) sadece bu site, Firebase/Google ve Open Food Facts adreslerine izin verir. Yeni bir dış adres (kütüphane, API) eklersen CSP'ye de ekle; satır içi `<script>` ve `onclick=` kullanma (CSP engeller).
 - Erişim kontrolü sunucuda, `firestore.rules`'tadır; arayüzdeki kontroller (ör. doğrulama ekranı) tek başına güvenlik sayılmaz.
 - Google Cloud / Firebase konsolundaki ayarları buradan değiştiremezsin; kullanıcıya adım adım yaptır ve ekran görüntüsüyle doğrulat. Emin olmadığın konsol ayarını tahmin etme.
 
