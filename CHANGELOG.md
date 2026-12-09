@@ -3,6 +3,9 @@
 Her yayında `js/core.js` içindeki `APP_VERSION` artırılır ve buraya bir satır eklenir.
 Sürüm numarası: `büyük.orta.küçük` — büyük: veriyi ya da girişi etkileyen köklü değişiklik, orta: yeni özellik, küçük: düzeltme.
 
+## 1.10.0 — 2026-12-09
+- Kilo sekmesinde tarih seçici: geçmiş bir güne de tartı girilebiliyor (ileri tarih seçilemez, o günde kayıt varsa üzerine yazılır).
+
 ## 1.9.0 — 2026-12-09
 - Cut Planı verisi bölündü: ayarlar, yemeklerim ve kilo ana belgede; yemek günlüğü ve setler her ay için ayrı belgede. Tek belgenin 1 MB sınırına dolması engellendi.
 - Kaydederken sadece değişen parça yazılıyor: iki cihazdan (ya da köprüden) aynı anda farklı şeyler kaydedilirse ikisi de kalıyor.

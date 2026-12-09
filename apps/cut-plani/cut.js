@@ -194,8 +194,9 @@ $('exList').addEventListener('change',e=>{
 
 function sortedW(){return S.w.slice().sort((a,b)=>a.d<b.d?-1:1)}
 function avg7(list,idx){const end=new Date(list[idx].d);const xs=list.filter((p,i)=>i<=idx&&(end-new Date(p.d))/864e5<7);return xs.reduce((s,p)=>s+p.kg,0)/xs.length}
+function syncWDate(){const t=today(),i=$('wDate');i.max=t;if(!i.value||i.value>t)i.value=t}
 function renderWeight(){
-  const L=sortedW();
+  syncWDate();const L=sortedW();
   if(!L.length){$('stLast').textContent='–';$('stAvg').textContent='–';$('stLeft').textContent='–';$('wList').innerHTML='';drawChart();return}
   const last=L[L.length-1].kg,a=avg7(L,L.length-1);
   $('stLast').textContent=nf(last);$('stAvg').textContent=nf(a);
@@ -224,8 +225,9 @@ const ro=new ResizeObserver(drawChart);ro.observe($('fig'));
 $('wForm').addEventListener('submit',e=>{
   e.preventDefault();const v=parseFloat(String($('wIn').value).replace(',','.'));
   if(isNaN(v)||v<40||v>200)return;
-  const d=today();S.w=S.w.filter(p=>p.d!==d);S.w.push({d,kg:Math.round(v*10)/10});
-  $('wIn').value='';save();
+  syncWDate();const d=$('wDate').value;
+  S.w=S.w.filter(p=>p.d!==d);S.w.push({d,kg:Math.round(v*10)/10});
+  $('wIn').value='';$('wDate').value=today();save();
 });
 $('wList').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;S.w=S.w.filter(p=>p.d!==b.dataset.del);save()});
 

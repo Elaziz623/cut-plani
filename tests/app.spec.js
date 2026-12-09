@@ -106,6 +106,26 @@ test.describe('Giriş yapılmışken', () => {
     expect(d.w[0].kg).toBe(79.4);
   });
 
+  test('geçmiş bir güne kilo girilir, ileri tarih seçilemez', async ({ page }) => {
+    await page.goto('/#kilo');
+    const t = await page.inputValue('#wDate');
+    expect(await page.getAttribute('#wDate', 'max')).toBe(t);
+    const [y, m, dd] = t.split('-').map(Number);
+    const p = new Date(y, m - 1, dd - 3);
+    const past = `${p.getFullYear()}-${String(p.getMonth() + 1).padStart(2, '0')}-${String(p.getDate()).padStart(2, '0')}`;
+    await page.fill('#wDate', past);
+    await page.fill('#wIn', '81');
+    await page.click('#wForm button');
+    await page.fill('#wIn', '80,5');
+    await page.click('#wForm button');
+    await expect(page.locator('#wList li')).toHaveCount(2);
+    await expect(page.locator('#stLast')).toHaveText('80,5');
+    expect(await page.inputValue('#wDate')).toBe(t);
+    const d = await readCut(page);
+    expect(d.w.find(x => x.d === past).kg).toBe(81);
+    expect(d.w.find(x => x.d === t).kg).toBe(80.5);
+  });
+
   test('plan ayarları: yeni antrenman eklenip güne atanır ve kaydedilir', async ({ page }) => {
     await page.goto('/#ayarlar');
     await page.fill('#cGLo', '65');
