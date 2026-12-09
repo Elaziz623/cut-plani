@@ -1,20 +1,14 @@
-name: Sürüm ver
+name: Sürüm notu
 
-# PR'lar sürüm numarasına dokunmaz, degisiklikler/ klasörüne not ekler.
-# main'e birleşince bu iş sürümü artırır, CHANGELOG.md'yi yazar ve main'e tek commit atar (not yoksa hiçbir şey yapmaz).
+# PR'lar sürüm numarasına dokunmaz, degisiklikler/ klasörüne not ekler (bkz. degisiklikler/README.md).
+# Sürüm, birleştirmeden sonra ayrı bir "Sürüm x.y.z" PR'ı ile verilir (npm run surum).
+# Not: main koruması GitHub Actions'ın main'e yazmasına izin vermiyor (kişisel depoda istisna eklenemiyor),
+# bu yüzden bu iş sadece PR'ları kontrol eder, main'e yazmaz.
 on:
-  push:
-    branches: [main]
   pull_request:
-  workflow_dispatch:
-
-concurrency:
-  group: surum-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: false
 
 jobs:
   pr-kontrol:
-    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -23,6 +17,8 @@ jobs:
         with:
           fetch-depth: 0
       - name: Sürüm numarasına elle dokunulmamış olmalı
+        # "Sürüm x.y.z" başlıklı PR (npm run surum) sürümü değiştirebilir
+        if: ${{ !startsWith(github.event.pull_request.title, 'Sürüm ') }}
         run: |
           base=${{ github.event.pull_request.base.sha }}
           if git diff "$base"...HEAD -- js/core.js | grep -q '^[-+]const APP_VERSION'; then
@@ -39,55 +35,3 @@ jobs:
           node-version: '22'
       - name: Notların biçimi doğru olmalı
         run: node -e "const fs=require('fs'),{notuOku}=require('./scripts/surum.js');fs.readdirSync('degisiklikler').filter(f=>f.endsWith('.md')&&f!=='README.md').forEach(f=>notuOku(f,fs.readFileSync('degisiklikler/'+f,'utf8')))"
-
-  surum-ver:
-    if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    permissions:
-      contents: write
-      actions: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
-          fetch-depth: 0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      # main koruması "playwright" testi geçmemiş commit'i kabul etmez. Bu yüzden:
-      # sürüm commit'i önce surum/x.y.z dalına gider, Testler orada çalışır, geçince aynı commit main'e alınır.
-      - name: Sürümü ver, test et, main'e al
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for deneme in 1 2 3; do
-            git fetch -q origin main && git checkout -q --detach origin/main
-            node scripts/surum.js > cikti.txt; cat cikti.txt
-            surum=$(sed -n 's/^Yeni sürüm: //p' cikti.txt); rm cikti.txt
-            [ -n "$surum" ] || exit 0
-            git add -A js/core.js CHANGELOG.md degisiklikler
-            git commit -q -m "Sürüm $surum"
-            sha=$(git rev-parse HEAD); dal="surum/$surum"
-            git push -q -f origin HEAD:refs/heads/$dal
-            gh workflow run test.yml --ref "$dal"
-            run=""
-            for i in $(seq 30); do
-              sleep 10
-              run=$(gh run list --workflow test.yml --branch "$dal" --json databaseId,headSha --jq ".[]|select(.headSha==\"$sha\")|.databaseId" | head -1)
-              [ -n "$run" ] && break
-            done
-            [ -n "$run" ] || { echo "::error::Testler başlamadı"; exit 1; }
-            if ! gh run watch "$run" --exit-status > /dev/null; then
-              echo "::error::Sürüm $surum commit'inde testler geçmedi; main'e alınmadı (dal: $dal)."; exit 1
-            fi
-            if git push origin "$sha:refs/heads/main"; then
-              git push -q origin --delete "$dal" || true
-              echo "::notice::Sürüm $surum yayında."
-              exit 0
-            fi
-            echo "main bu arada ilerledi, yeniden deneniyor"; git push -q origin --delete "$dal" || true
-          done
-          exit 1

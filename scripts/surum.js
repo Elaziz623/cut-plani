@@ -1,6 +1,6 @@
 'use strict';
 /* Sürüm ver: degisiklikler/*.md notlarını toplar, APP_VERSION'ı artırır, CHANGELOG.md'ye yazar, notları siler.
-   main'e her birleştirmeden sonra .github/workflows/surum.yml çalıştırır. Elle: node scripts/surum.js
+   Birleştirmeden sonra ayrı bir "Sürüm x.y.z" dalında çalıştırılır: npm run surum (sonra PR aç).
    Not dosyası biçimi (ilk satır tür, sonra "- " ile başlayan satırlar):
      tür: düzeltme        (büyük | özellik | düzeltme)
      - Kullanıcının göreceği değişiklik, Türkçe, tek satır. */
