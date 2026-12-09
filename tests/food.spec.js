@@ -162,7 +162,7 @@ test.describe('Barkod bulunamazsa', () => {
   test.use({ state: { user: RECEP } });
   const stubAi = async page => {
     const dir = path.join(__dirname, 'stubs');
-    for (const m of ['app', 'app-check', 'ai']) await page.route(`**/firebasejs/13.3.0/firebase-${m}.js`, r => r.fulfill({ contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(path.join(dir, `firebase-${m}-mod.js`), 'utf8') }));
+    for (const m of ['app', 'app-check', 'ai']) await page.route(`**/firebasejs/13.4.0/firebase-${m}.js`, r => r.fulfill({ contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(path.join(dir, `firebase-${m}-mod.js`), 'utf8') }));
   };
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQVR4nGP8z8DwnwEJMDEgAUYGBgYAN+UD/fN1JYEAAAAASUVORK5CYII=', 'base64');
 
@@ -239,9 +239,9 @@ test.describe('Yapay zeka', () => {
   test.use({ state: { user: RECEP } });
   const stubAi = async page => {
     const dir = path.join(__dirname, 'stubs');
-    await page.route('**/firebasejs/13.3.0/firebase-app.js', r => r.fulfill({ contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(path.join(dir, 'firebase-app-mod.js'), 'utf8') }));
-    await page.route('**/firebasejs/13.3.0/firebase-app-check.js', r => r.fulfill({ contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(path.join(dir, 'firebase-app-check-mod.js'), 'utf8') }));
-    await page.route('**/firebasejs/13.3.0/firebase-ai.js', r => r.fulfill({ contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(path.join(dir, 'firebase-ai-mod.js'), 'utf8') }));
+    await page.route('**/firebasejs/13.4.0/firebase-app.js', r => r.fulfill({ contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(path.join(dir, 'firebase-app-mod.js'), 'utf8') }));
+    await page.route('**/firebasejs/13.4.0/firebase-app-check.js', r => r.fulfill({ contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(path.join(dir, 'firebase-app-check-mod.js'), 'utf8') }));
+    await page.route('**/firebasejs/13.4.0/firebase-ai.js', r => r.fulfill({ contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(path.join(dir, 'firebase-ai-mod.js'), 'utf8') }));
   };
 
   test('yazıdan tahmin: düzenlenip hepsi eklenir', async ({ page }) => {
