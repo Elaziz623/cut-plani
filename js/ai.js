@@ -22,21 +22,51 @@ const AI_SYS='Sen bir beslenme asistanısın. Kullanıcı yediğini yazıyla ya 
   'Miktar yazılmamışsa tipik bir porsiyon varsay ve miktar alanına yaz. Adlar ve not Türkçe olsun. '+
   'Yemekle ilgisi olmayan bir şey gelirse items boş olsun ve not alanında kısaca açıkla.';
 
-let aiModelP=null,aiModelIx=0;
-function aiModel(){
-  if(!aiModelP)aiModelP=(async()=>{
+/* Antrenman programı düzenleme (Cut Planı › Program oluştur) */
+const AI_PROG_SCHEMA={type:'object',properties:{
+  workouts:{type:'array',description:'Antrenmanlar, haftadaki sırasıyla',items:{type:'object',properties:{
+    n:{type:'string',description:'Antrenman adı, kısa, örn. Tüm vücut A'},
+    s:{type:'string',description:'Odak, kısa'},
+    x:{type:'array',items:{type:'object',properties:{
+      ad:{type:'string',description:'Hareket adı'},set:{type:'integer'},tekrar:{type:'string',description:'örn. 8–10 ya da 30–45 sn'}
+    },required:['ad','set','tekrar']}}
+  },required:['n','s','x']}},
+  not:{type:'string',description:'Ne değiştirdiğini anlatan tek kısa cümle'}
+},required:['workouts','not']};
+const AI_PROG_SYS='Sen deneyimli ve dikkatli bir kişisel antrenörsün. Sana kullanıcının bilgileri, hazır bir haftalık antrenman programı ve kullanıcının isteği verilir. '+
+  'Programı kullanıcının isteğine göre düzenle; istemediği şeyi değiştirme. Antrenman sayısı aynı kalsın. Her antrenman en fazla 9 hareket olsun ve verilen süreye sığsın. '+
+  'Belirtilen ağrı ya da sakatlık bölgesini zorlayan hareketleri koyma; ekipmana uymayan hareket koyma. Yeni başlayana basit ve güvenli hareketler seç. '+
+  'Hareket adlarını Türkiye\'deki spor salonlarında yaygın kullanılan şekilde yaz (örn. Squat, Leg press, Lat pulldown, Şınav, Plank). '+
+  'Set 1 ile 6 arasında olsun. Antrenman adları, odak ve not Türkçe olsun. Antrenmanla ilgisi olmayan bir istek gelirse programı değiştirmeden döndür ve not alanında kısaca açıkla.';
+
+let aiModelP={},aiModelIx=0;
+/* kind: 'food' (yemek tahmini) ya da 'prog' (antrenman programı). Her tür kendi sistem talimatı ve şemasıyla önbelleğe alınır. */
+function aiModel(kind='food'){
+  if(!aiModelP[kind])aiModelP[kind]=(async()=>{
     const [fbApp,fbAi,fbAc]=await Promise.all([import(AI_SDK+'firebase-app.js'),import(AI_SDK+'firebase-ai.js'),import(AI_SDK+'firebase-app-check.js')]);
     let app=fbApp.getApps().find(a=>a.name==='y-ai');
     if(!app){
       app=fbApp.initializeApp(FIREBASE_CONFIG,'y-ai');
       fbAc.initializeAppCheck(app,{provider:new fbAc.ReCaptchaEnterpriseProvider(APPCHECK_SITE_KEY),isTokenAutoRefreshEnabled:true});
     }
+    const k=kind==='prog'?{sys:AI_PROG_SYS,schema:AI_PROG_SCHEMA,temp:0.4}:{sys:AI_SYS,schema:AI_SCHEMA,temp:0.2};
     return fbAi.getGenerativeModel(fbAi.getAI(app,{backend:new fbAi.GoogleAIBackend()}),{
-      model:AI_MODELS[aiModelIx],systemInstruction:AI_SYS,
-      generationConfig:{responseMimeType:'application/json',responseJsonSchema:AI_SCHEMA,temperature:0.2}
+      model:AI_MODELS[aiModelIx],systemInstruction:k.sys,
+      generationConfig:{responseMimeType:'application/json',responseJsonSchema:k.schema,temperature:k.temp}
     });
-  })().catch(e=>{aiModelP=null;throw e});
-  return aiModelP;
+  })().catch(e=>{aiModelP[kind]=null;throw e});
+  return aiModelP[kind];
+}
+/* Model bulunamazsa listedeki sonraki modele geçerek dener */
+async function aiGen(kind,parts){
+  for(;;){
+    try{return await (await aiModel(kind)).generateContent(parts)}
+    catch(e){
+      const st=aiStatus(e);
+      if((st===404||(st===400&&/model/i.test(String(e&&e.message))))&&aiModelIx<AI_MODELS.length-1){aiModelIx++;aiModelP={};continue}
+      throw e;
+    }
+  }
 }
 
 /* Tahmin: {items:[{n,miktar,kcal,p,c,f}], not}. Değerler temizlenir ve sınırlanır. */
@@ -44,15 +74,7 @@ async function aiEstimate(text,imageB64){
   const parts=[];
   if(imageB64)parts.push({inlineData:{mimeType:'image/jpeg',data:imageB64}});
   parts.push({text:text||'Fotoğraftaki yiyecekleri ve içecekleri tahmin et.'});
-  let r;
-  for(;;){
-    try{r=await (await aiModel()).generateContent(parts);break}
-    catch(e){
-      const st=aiStatus(e);
-      if((st===404||(st===400&&/model/i.test(String(e&&e.message))))&&aiModelIx<AI_MODELS.length-1){aiModelIx++;aiModelP=null;continue}
-      throw e;
-    }
-  }
+  const r=await aiGen('food',parts);
   const j=JSON.parse(r.response.text());
   const num=v=>Math.min(5000,Math.max(0,Math.round(Number(v)||0)));
   return {
@@ -91,4 +113,27 @@ function fileToJpegB64(file,max=1024){
     img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('Fotoğraf okunamadı'))};
     img.src=url;
   });
+}
+
+/* Programı kullanıcının notuna göre düzenletir. a: cevaplar, P: {workouts, days}. Döner: {prog, not} ya da null. */
+async function aiProgram(a,P,note){
+  const ids=Object.keys(P.workouts);
+  const info={hedef:{yag:'yağ yakmak',kas:'kas yapmak',guc:'güçlenmek',saglik:'genel sağlık'}[a.goal],
+    seviye:['yeni başlayan','1 yıldan az','1 yıldan fazla'][a.lv],haftada_gun:ids.length,
+    ekipman:{g:'spor salonu',d:'evde dambıl',b:'ekipmansız, evde'}[a.eq],sure_dk:a.dur,
+    agri:(a.inj||[]).length?a.inj.join(', '):'yok'};
+  const prog=ids.map(id=>({n:P.workouts[id].n,s:P.workouts[id].s,x:P.workouts[id].x.map(e=>({ad:e[0],set:e[1],tekrar:e[2]}))}));
+  const r=await aiGen('prog',[{text:'Kullanıcı: '+JSON.stringify(info)+'\nProgram: '+JSON.stringify({workouts:prog})+'\nİstek: '+String(note).slice(0,300)}]);
+  const j=JSON.parse(r.response.text());
+  const ws=(Array.isArray(j.workouts)?j.workouts:[]).slice(0,7).map(w=>({
+    n:String(w&&w.n||'').trim().slice(0,30),s:String(w&&w.s||'').trim().slice(0,30),
+    x:(Array.isArray(w&&w.x)?w.x:[]).slice(0,12).filter(e=>e&&String(e.ad||'').trim()).map(e=>[String(e.ad).trim().slice(0,40),Math.min(10,Math.max(1,Math.round(+e.set||3))),String(e.tekrar||'').trim().slice(0,20)])
+  })).filter(w=>w.n&&w.x.length);
+  if(!ws.length)return null;
+  /* Antrenman günleri aynı kalır; antrenmanlar sırayla dağıtılır */
+  const workouts={},days={},tdays=[1,2,3,4,5,6,0].filter(d=>P.days[d]);
+  ws.forEach((w,i)=>{workouts['P'+(i+1)]=w});
+  for(const d of [0,1,2,3,4,5,6])days[d]='';
+  tdays.forEach((d,i)=>{days[d]='P'+(i%ws.length+1)});
+  return {prog:{workouts,days},not:String(j.not||'').slice(0,300)};
 }
