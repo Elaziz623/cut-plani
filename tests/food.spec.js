@@ -148,6 +148,30 @@ test.describe('Barkod', () => {
     await expect(page.locator('#favL')).toContainText('(250 g)');
   });
 
+  test('hesaplanan ürün günlüğe eklemeden Yemeklerime kaydedilir', async ({ page }) => {
+    await page.route('https://world.openfoodfacts.org/**', r => r.fulfill({ json: { status: 1, product: { product_name: 'Skyr', brands: 'Meggle', nutriments: { 'energy-kcal_100g': 60, proteins_100g: 11, carbohydrates_100g: 4, fat_100g: 0.2 } } } }));
+    await page.goto('/#menu');
+    await page.click('[data-add="bar"]');
+    await page.fill('#barCode', '4000000000001');
+    await page.click('#barF button');
+    await page.fill('#barAmt', '150');
+    await page.click('#barFav');
+    await expect(page.locator('#barErr')).toContainText('Yemeklerime kaydedildi');
+    await expect(page.locator('#barAdd')).toBeVisible();
+    await expect(page.locator('#fK')).toHaveText('0 / 2.400 kcal');
+    await page.click('[data-add="fav"]');
+    await expect(page.locator('#favL')).toContainText('Skyr · Meggle (150 g)');
+    await expect(page.locator('#favL')).toContainText('90');
+    /* Aynı barkod bir dahakine Yemeklerimden, internetsiz tanınır */
+    await page.unroute('https://world.openfoodfacts.org/**');
+    await page.route('https://world.openfoodfacts.org/**', r => r.abort());
+    await page.click('[data-add="bar"]');
+    await page.fill('#barCode', '4000000000001');
+    await page.click('#barF button');
+    await expect(page.locator('#barRes')).toContainText('Yemeklerimde kayıtlı');
+    await expect(page.locator('#barFav')).toHaveCount(0);
+  });
+
   test('veritabanına ulaşılamazsa anlaşılır mesaj', async ({ page }) => {
     await page.route('https://world.openfoodfacts.org/**', r => r.abort());
     await page.goto('/#menu');
