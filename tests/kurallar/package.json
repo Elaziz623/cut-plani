@@ -1,0 +1,14 @@
+{
+  "name": "y-kurallar-testi",
+  "private": true,
+  "description": "firestore.rules testleri (Firestore emülatörü, Java gerekir). Ana testlerden ayrı: npm run test:kurallar",
+  "type": "module",
+  "scripts": {
+    "test": "firebase emulators:exec --only firestore --project demo-y \"node kurallar.mjs\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "5.0.2",
+    "firebase": "12.19.0",
+    "firebase-tools": "15.38.1"
+  }
+}

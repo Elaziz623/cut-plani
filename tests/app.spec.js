@@ -219,14 +219,16 @@ test.describe('Verilerim ve sorun bildirme', () => {
     await page.click('#repGo');
     await expect(page.locator('#repMsg')).toHaveText('Teşekkürler, bildirimin gönderildi.');
     await expect(page.locator('#repText')).toHaveValue('');
-    const reps = await page.evaluate(() => Object.entries(window.__fb.docs).filter(([k]) => k.startsWith('reports/')).map(([, v]) => v));
-    expect(reps).toHaveLength(1);
+    const ents = await page.evaluate(() => Object.entries(window.__fb.docs).filter(([k]) => k.startsWith('reports/')));
+    expect(ents).toHaveLength(1);
+    const reps = ents.map(([, v]) => v);
+    expect(ents[0][0]).toBe('reports/u-recep_' + Math.floor(reps[0].created / 600000));
     expect(reps[0]).toMatchObject({ uid: 'u-recep', email: 'recep@test.com', text: 'Kaydet butonu çalışmadı', view: 'kilo' });
     expect(reps[0].version).toMatch(/^\d+\.\d+\.\d+$/);
     expect(Object.keys(reps[0]).sort()).toEqual(['created', 'email', 'screen', 'text', 'ua', 'uid', 'version', 'view']);
     await page.fill('#repText', 'İkinci bildirim');
     await page.click('#repGo');
-    await expect(page.locator('#repMsg')).toContainText('Bir dakika sonra');
+    await expect(page.locator('#repMsg')).toContainText('10 dakika sonra');
   });
 });
 
@@ -236,7 +238,7 @@ test.describe('Sorun bildirme başarısız olursa', () => {
     await page.goto('/#hesap');
     await page.fill('#repText', 'Bir sorun var');
     await page.click('#repGo');
-    await expect(page.locator('#repMsg')).toHaveText('Gönderilemedi. Tekrar dene.');
+    await expect(page.locator('#repMsg')).toHaveText('Gönderilemedi. Birkaç dakika sonra tekrar dene.');
     await expect(page.locator('#repText')).toHaveValue('Bir sorun var');
   });
 });

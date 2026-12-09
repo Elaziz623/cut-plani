@@ -4,7 +4,8 @@
   "description": "Y: kişisel uygulama rafı (PWA). Testler için geliştirme bağımlılıkları.",
   "scripts": {
     "test": "playwright test",
-    "surum": "node scripts/surum.js"
+    "surum": "node scripts/surum.js",
+    "test:kurallar": "cd tests/kurallar && npm ci --no-audit --no-fund && npm test"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0"

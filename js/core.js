@@ -183,16 +183,17 @@ $('repForm').addEventListener('submit',async e=>{
   const text=$('repText').value.trim();
   if(text.length<5){$('repMsg').textContent='Ne olduğunu birkaç kelimeyle yaz.';return}
   let last=0;try{last=+localStorage.getItem('y-rep-last')||0}catch(x){}
-  if(Date.now()-last<60000){$('repMsg').textContent='Az önce bir bildirim gönderdin. Bir dakika sonra tekrar dene.';return}
+  if(Math.floor(Date.now()/600000)===Math.floor(last/600000)){$('repMsg').textContent='Az önce bir bildirim gönderdin. 10 dakika sonra tekrar dene.';return}
   $('repGo').disabled=true;$('repMsg').textContent='Gönderiliyor…';
   const rep={uid:user.uid,email:user.email,text:text.slice(0,1000),version:APP_VERSION,view:String(lastView).slice(0,30),ua:navigator.userAgent.slice(0,300),screen:innerWidth+'x'+innerHeight,created:Date.now()};
   try{
-    const sent=db.collection('reports').add(rep);
+    /* Belge adı uid_10dakika: kurallar kullanıcı başına 10 dakikada en fazla 1 bildirime izin verir */
+    const sent=db.collection('reports').doc(user.uid+'_'+Math.floor(rep.created/600000)).set(rep);
     const r=await Promise.race([sent.then(()=>'ok'),new Promise(res=>setTimeout(()=>res('bekliyor'),8000))]);
     try{localStorage.setItem('y-rep-last',String(Date.now()))}catch(x){}
     $('repText').value='';
     $('repMsg').textContent=r==='ok'?'Teşekkürler, bildirimin gönderildi.':'Bildirimin kaydedildi, internet bağlantısı gelince gönderilecek.';
-  }catch(x){$('repMsg').textContent='Gönderilemedi. Tekrar dene.'}
+  }catch(x){$('repMsg').textContent='Gönderilemedi. Birkaç dakika sonra tekrar dene.'}
   $('repGo').disabled=false;
 });
 
