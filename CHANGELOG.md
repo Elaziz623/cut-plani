@@ -3,6 +3,13 @@
 Bu dosyayı elle düzenleme: PR'lar `degisiklikler/` klasörüne not ekler; birleştirmeden sonra `npm run surum` ile açılan "Sürüm x.y.z" PR'ı `APP_VERSION`'ı artırıp buraya yazar.
 Sürüm numarası: `büyük.orta.küçük` — büyük: veriyi ya da girişi etkileyen köklü değişiklik, orta: yeni özellik, küçük: düzeltme.
 
+## 1.11.0 — 2026-12-09
+- Zayıf internette (ör. spor salonu) uygulama 3 saniye içinde telefondaki kopyadan açılıyor.
+- İnternet gidince başlıkta kırmızı "Çevrimdışı" yazıyor; bağlantı gelince kalkıyor.
+- Günlükteki bir yemeğe dokununca porsiyonu değiştirilebiliyor, kalori ve protein buna göre hesaplanıyor.
+- Kilo listesinde "Tüm tartıları göster" ile bütün geçmiş görülebiliyor.
+- Ayarlarda hareketin adı değişince eski kg ve set geçmişi yeni ada taşınıyor.
+
 ## 1.10.2 — 2026-12-09
 - Uygulama gece açık kalırsa sabah girilen kilo artık dünün değil bugünün tarihine kaydediliyor.
 - Antrenmanda kg yazıp hemen set butonuna basınca set artık işaretleniyor.
