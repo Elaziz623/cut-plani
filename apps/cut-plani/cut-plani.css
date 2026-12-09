@@ -130,3 +130,7 @@
 .exh h3{min-width:0}.exh .num{white-space:normal;max-width:45%;text-align:right}
 /* Veri yüklenirken dokunuş kapalı */
 body.cpwait #cut main{pointer-events:none;opacity:.55}
+/* Çevrimdışı işareti, porsiyon düzenleme */
+#saveSt.off{color:var(--bad);font-weight:600}
+.flist li{flex-wrap:wrap}.flist .fl{cursor:pointer}
+.fedit{flex:1 1 100%;display:flex;gap:8px;align-items:center;justify-content:flex-end}

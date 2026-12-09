@@ -7,7 +7,7 @@ const SRC={fav:'Yemeklerim',man:'Elle',bar:'Barkod',ai:'Yapay zeka',menu:'Menü'
 const pnum=v=>{const x=parseFloat(String(v==null?'':v).replace(',','.'));return isNaN(x)?NaN:x};
 const r0=v=>Math.round(Number(v)||0);
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-let fDate=null,fPanel='';
+let fDate=null,fPanel='',fEdit=null;
 
 function foodsList(){
   if(Array.isArray(S.foods))return S.foods;
@@ -60,8 +60,9 @@ function renderFood(){
   $('fPr').textContent=s.p>=c.protLo?'Protein hedefine ulaştın.':'Kalan: '+nk(c.protLo-s.p)+' g protein (hedef '+nk(c.protLo)+'–'+nk(c.protHi)+')';
   $('fCF').textContent=s.cf?'Karbonhidrat '+nk(s.c)+' g · Yağ '+nk(s.f)+' g':'';
   $('fListH').textContent=fDate===today()?'Bugün yediklerin':dayLabel(fDate)+' yediklerin';
-  $('fList').innerHTML=arr.length?arr.map(e=>`<li><div class="fl"><b>${esc(e.n)}</b>${e.q&&e.q!==1?` <span class="mute">×${esc(nk(e.q))}</span>`:''}<div class="mute fsm">${nk(e.kcal)} kcal · ${nk(e.p)} g protein${e.c!=null?' · '+nk(e.c)+' g karb.':''}${e.f!=null?' · '+nk(e.f)+' g yağ':''} · ${esc(SRC[e.src]||'')}</div></div><button class="x" type="button" data-fdel="${esc(e.id)}" aria-label="${esc(e.n)} kaydını sil">×</button></li>`).join('')
+  $('fList').innerHTML=arr.length?arr.map(e=>`<li><div class="fl" data-fedit="${esc(e.id)}" role="button" tabindex="0" aria-label="${esc(e.n)}: porsiyonu değiştir"><b>${esc(e.n)}</b>${e.q&&e.q!==1?` <span class="mute">×${esc(nk(e.q))}</span>`:''}<div class="mute fsm">${nk(e.kcal)} kcal · ${nk(e.p)} g protein${e.c!=null?' · '+nk(e.c)+' g karb.':''}${e.f!=null?' · '+nk(e.f)+' g yağ':''} · ${esc(SRC[e.src]||'')}</div></div><button class="x" type="button" data-fdel="${esc(e.id)}" aria-label="${esc(e.n)} kaydını sil">×</button>${fEdit===e.id?`<div class="fedit">${qSelect('fQ',e.q||1)}<button class="btn" type="button" data-fq="${esc(e.id)}">Kaydet</button></div>`:''}</li>`).join('')
     :'<li class="mute fempty">Henüz bir şey eklemedin. Yukarıdaki butonlarla ekleyebilirsin.</li>';
+  $('fHint').hidden=!arr.length;
   renderWeek();
 }
 function renderWeek(){
@@ -73,9 +74,19 @@ function renderWeek(){
   const had=days.filter(([,s])=>s.kcal>0);
   $('fWeekT').textContent=had.length?'Kayıt olan '+had.length+' günün ortalaması: '+nk(Math.round(had.reduce((a,[,s])=>a+s.kcal,0)/had.length))+' kcal · '+nk(Math.round(had.reduce((a,[,s])=>a+s.p,0)/had.length))+' g protein. Çizgi: '+nk(c.kcalHi)+' kcal hedef.':'Henüz kayıt yok.';
 }
-$('fPrev').addEventListener('click',()=>{const [y,m,d]=(fDate||today()).split('-').map(Number);fDate=fmt(new Date(y,m-1,d-1));renderFood()});
-$('fNext').addEventListener('click',()=>{const [y,m,d]=(fDate||today()).split('-').map(Number);const n=fmt(new Date(y,m-1,d+1));if(n<=today()){fDate=n;renderFood()}});
+$('fPrev').addEventListener('click',()=>{fEdit=null;const [y,m,d]=(fDate||today()).split('-').map(Number);fDate=fmt(new Date(y,m-1,d-1));renderFood()});
+$('fNext').addEventListener('click',()=>{fEdit=null;const [y,m,d]=(fDate||today()).split('-').map(Number);const n=fmt(new Date(y,m-1,d+1));if(n<=today()){fDate=n;renderFood()}});
+/* Kayda dokununca porsiyonu değiştirilebilir; değerler yeni porsiyona göre ölçeklenir */
+function fScale(id,q){
+  const arr=dayLog(fDate).slice(),i=arr.findIndex(x=>x.id===id);if(i<0||!(q>0))return;
+  const e=arr[i],k=q/(e.q||1),sc=v=>v==null?null:r0(v*k);
+  arr[i]=Object.assign({},e,{q,kcal:sc(e.kcal),p:sc(e.p),c:sc(e.c),f:sc(e.f)});
+  fEdit=null;setDay(fDate,arr);
+}
+$('fList').addEventListener('keydown',e=>{const t=e.target.closest('[data-fedit]');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();t.click()}});
 $('fList').addEventListener('click',e=>{
+  const q=e.target.closest('[data-fq]');if(q){fScale(q.dataset.fq,+$('fQ').value);return}
+  const ed=e.target.closest('[data-fedit]');if(ed){fEdit=fEdit===ed.dataset.fedit?null:ed.dataset.fedit;renderFood();return}
   const b=e.target.closest('[data-fdel]');if(!b)return;
   const d=fDate,arr=dayLog(d),i=arr.findIndex(x=>x.id===b.dataset.fdel);if(i<0)return;
   const gone=arr[i];setDay(d,arr.filter(x=>x!==gone));
@@ -84,7 +95,7 @@ $('fList').addEventListener('click',e=>{
 
 /* ---------- Paneller ---------- */
 const QOPTS=[0.5,1,1.5,2,3];
-const qSelect=(id,v=1)=>`<select id="${id}" class="fsel" aria-label="Porsiyon">${QOPTS.map(q=>`<option value="${q}"${q===v?' selected':''}>${nk(q)} porsiyon</option>`).join('')}</select>`;
+const qSelect=(id,v=1)=>`<select id="${id}" class="fsel" aria-label="Porsiyon">${(QOPTS.includes(v)?QOPTS:QOPTS.concat(v).sort((a,b)=>a-b)).map(q=>`<option value="${q}"${q===v?' selected':''}>${nk(q)} porsiyon</option>`).join('')}</select>`;
 function panelHead(t){return `<div class="fph"><h3>${t}</h3><button class="x" type="button" data-close aria-label="Kapat">×</button></div>`}
 function openPanel(kind,opt={}){
   stopCam();fPanel=kind;const P=$('fPanel');
