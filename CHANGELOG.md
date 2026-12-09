@@ -3,6 +3,9 @@
 Bu dosyayı elle düzenleme: PR'lar `degisiklikler/` klasörüne not ekler; birleştirmeden sonra `npm run surum` ile açılan "Sürüm x.y.z" PR'ı `APP_VERSION`'ı artırıp buraya yazar.
 Sürüm numarası: `büyük.orta.küçük` — büyük: veriyi ya da girişi etkileyen köklü değişiklik, orta: yeni özellik, küçük: düzeltme.
 
+## 1.13.1 — 2026-12-09
+- Yapay zeka ve etiket fotoğrafında iki düğme: "Fotoğraf çek" kamerayı açar, "Galeriden seç" kayıtlı fotoğrafı seçtirir.
+
 ## 1.13.0 — 2026-12-09
 - Barkod: ürün veritabanında yoksa paketin besin tablosunun fotoğrafı çekilir, yapay zeka 100 g/ml değerlerini okur (Boşnakça, İngilizce, Almanca vb. etiketler). Değerler eklemeden önce düzeltilebilir.
 - Barkod: etiketten ya da elle girilen ürün barkoduyla Yemeklerim'e kaydedilir; aynı barkod bir dahakine veritabanına sorulmadan, internetsiz de tanınır.
