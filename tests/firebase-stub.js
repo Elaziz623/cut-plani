@@ -17,20 +17,26 @@
 
   function makeUser(u) {
     return {
-      uid: u.uid, email: u.email, emailVerified: !!u.emailVerified,
-      async reload() { this.emailVerified = !!known[this.email].emailVerified; },
+      uid: u.uid, email: u.email || null, emailVerified: !!u.emailVerified, isAnonymous: !!u.isAnonymous,
+      async reload() { if (this.email) this.emailVerified = !!known[this.email].emailVerified; },
+      async linkWithCredential(c) {
+        if (!this.isAnonymous) throw { code: 'auth/provider-already-linked' };
+        if (known[c.email]) throw { code: 'auth/email-already-in-use' };
+        known[c.email] = { password: c.password, uid: this.uid, emailVerified: false };
+        this.email = c.email; this.isAnonymous = false; calls.linked = c.email; return { user: this };
+      },
       async getIdToken() { return 'token'; },
       async sendEmailVerification() { calls.verifyMails++; },
       async reauthenticateWithCredential(c) {
         if (c.password !== known[this.email].password) throw { code: 'auth/invalid-credential' };
       },
-      async delete() { delete known[this.email]; calls.deleted.push(this.uid); setUser(null); }
+      async delete() { if (this.email) delete known[this.email]; calls.deleted.push(this.uid); setUser(null); }
     };
   }
   function setUser(u) { current = u; authApi.currentUser = u; setTimeout(() => authCbs.forEach(cb => cb(u)), 0); }
 
   if (T.user && !(after && after.out)) {
-    known[T.user.email] = { password: T.user.password || 'dogru123', uid: T.user.uid, emailVerified: !!T.user.emailVerified };
+    if (!T.user.isAnonymous) known[T.user.email] = { password: T.user.password || 'dogru123', uid: T.user.uid, emailVerified: !!T.user.emailVerified };
     current = makeUser(Object.assign({}, T.user));
   }
 
@@ -47,6 +53,10 @@
       if (!pw || pw.length < 6) throw { code: 'auth/weak-password' };
       known[email] = { password: pw, uid: 'u-' + Object.keys(known).length, emailVerified: false };
       const u = makeUser({ uid: known[email].uid, email, emailVerified: false }); setUser(u); return { user: u };
+    },
+    async signInAnonymously() {
+      if (T.noAnon) throw { code: 'auth/operation-not-allowed' };
+      const u = makeUser({ uid: 'g-' + Date.now(), isAnonymous: true }); setUser(u); return { user: u };
     },
     async sendPasswordResetEmail(email) { calls.resetMails.push(email); },
     async signOut() { setUser(null); }

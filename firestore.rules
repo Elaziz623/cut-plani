@@ -2,6 +2,7 @@
 // Bu dosya otomatik yüklenmez. Değiştirirsen: Firebase konsolu → Firestore Database → Rules → yapıştır → Publish.
 // Testler: npm run test:kurallar (Firestore emülatörü, Java gerekir).
 // - users: herkes yalnızca kendi verisini okur/siler; yazmak için e-postası doğrulanmış olmalı.
+//   Misafir (anonim giriş) kendi uygulama verisini yazabilir; users/{uid} belgesine ve reports'a yazamaz.
 //   Sadece uygulamanın kullandığı yollara yazılabilir (ücretsiz kotayı rastgele belgelerle doldurmayı engeller).
 //   Yeni alt uygulama eklerken yolunu buraya ekle.
 // - reports: doğrulanmış kullanıcı yalnızca kendi adına, belirli alanlarla bildirim oluşturabilir; kimse okuyamaz
@@ -11,7 +12,9 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function owner(uid) { return request.auth != null && request.auth.uid == uid; }
-    function writer(uid) { return owner(uid) && request.auth.token.email_verified == true; }
+    function verified(uid) { return owner(uid) && request.auth.token.email_verified == true; }
+    function guest(uid) { return owner(uid) && request.auth.token.firebase.sign_in_provider == 'anonymous'; }
+    function writer(uid) { return verified(uid) || guest(uid); }
     function under(n) { return request.resource.data.size() <= n; }
 
     // Okuma ve silme: kendi altındaki her şey (eski/bilinmeyen belgeleri de silebilsin).
@@ -20,7 +23,7 @@ service cloud.firestore {
     }
     // Yazma: yalnızca bilinen belgeler.
     match /users/{uid} {
-      allow create, update: if writer(uid) && under(5)
+      allow create, update: if verified(uid) && under(5)
                             && request.resource.data.get('email', '') is string
                             && request.resource.data.get('email', '').size() <= 200;
     }

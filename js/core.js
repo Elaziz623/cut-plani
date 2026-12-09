@@ -29,7 +29,7 @@ let lastView='ana';
 function route(){
   if(!ready){show('splash');return}
   if(!user){show('auth');return}
-  if(!user.emailVerified){$('vMail').textContent=user.email;show('verify');return}
+  if(!user.emailVerified&&!user.isAnonymous){$('vMail').textContent=user.email;show('verify');return}
   const h=location.hash.slice(1);
   if(h!=='hesap')lastView=h||'ana';
   if(CUT_VIEWS.includes(h)){
@@ -56,7 +56,7 @@ if(hasCfg&&window.firebase){
 
 /* ---------- Giriş / kayıt ---------- */
 let mode='in';
-const ERR={'auth/invalid-credential':'E-posta ya da şifre hatalı.','auth/wrong-password':'E-posta ya da şifre hatalı.','auth/user-not-found':'Bu e-postayla bir hesap yok.','auth/email-already-in-use':'Bu e-postayla zaten bir hesap var. Giriş yapmayı dene.','auth/weak-password':'Şifre en az 8 karakter olmalı.','auth/password-does-not-meet-requirements':'Şifre en az 8 karakter olmalı.','auth/invalid-email':'Geçerli bir e-posta adresi yaz.','auth/too-many-requests':'Çok fazla deneme yapıldı. Biraz bekleyip tekrar dene.','auth/network-request-failed':'İnternet bağlantısı yok gibi görünüyor.','auth/missing-password':'Şifreni yaz.','auth/requires-recent-login':'Güvenlik için çıkış yapıp tekrar giriş yap, sonra yeniden dene.'};
+const ERR={'auth/invalid-credential':'E-posta ya da şifre hatalı.','auth/wrong-password':'E-posta ya da şifre hatalı.','auth/user-not-found':'Bu e-postayla bir hesap yok.','auth/email-already-in-use':'Bu e-postayla zaten bir hesap var. Giriş yapmayı dene.','auth/weak-password':'Şifre en az 8 karakter olmalı.','auth/password-does-not-meet-requirements':'Şifre en az 8 karakter olmalı.','auth/invalid-email':'Geçerli bir e-posta adresi yaz.','auth/too-many-requests':'Çok fazla deneme yapıldı. Biraz bekleyip tekrar dene.','auth/network-request-failed':'İnternet bağlantısı yok gibi görünüyor.','auth/missing-password':'Şifreni yaz.','auth/requires-recent-login':'Güvenlik için çıkış yapıp tekrar giriş yap, sonra yeniden dene.','auth/credential-already-in-use':'Bu e-postayla zaten bir hesap var. Başka bir e-posta dene.','auth/operation-not-allowed':'Misafir girişi şu an kapalı. E-postayla hesap oluşturabilirsin.','auth/admin-restricted-operation':'Misafir girişi şu an kapalı. E-postayla hesap oluşturabilirsin.'};
 const errMsg=e=>ERR[e&&e.code]||'Bir sorun oluştu. Tekrar dene.';
 function setMode(m){
   mode=m;$('tIn').classList.toggle('on',m==='in');$('tUp').classList.toggle('on',m==='up');
@@ -82,6 +82,45 @@ $('aForm').addEventListener('submit',async e=>{
   }catch(x){$('aErr').textContent=errMsg(x)}
   $('aBtn').disabled=false;
 });
+/* ---------- Misafir (hesapsız) kullanım ----------
+   Firebase anonim girişi: veri yine buluta, misafirin kendi uid'i altına yazılır. Misafir sonra e-posta + şifre
+   ekleyerek hesaba dönüşür (linkWithCredential: uid aynı kalır, veri kaybolmaz). Misafir oturumu kapanırsa
+   (çıkış, uygulama/tarayıcı verisini silme, başka cihaz) o veriye bir daha ulaşılamaz.
+   Yapay zeka ve Sorun bildir sadece hesaplılara açık (ücretsiz kota ve kötüye kullanım için). */
+const isGuest=()=>!!(user&&user.isAnonymous);
+function accUI(){
+  const g=isGuest(),mail=g?'Misafir':(user&&user.email)||'';
+  $('hMail').textContent=mail;$('accMail').textContent=mail;
+  $('gCard').hidden=!g;$('accReset').hidden=g;$('repCard').hidden=g;$('delPassW').hidden=g;
+  $('accMailL').textContent=g?'Oturum':'E-posta';
+  $('accOut').textContent=g?'Misafir oturumunu kapat':'Çıkış yap';
+}
+$('aGuest').addEventListener('click',async()=>{
+  $('aGErr').textContent='';
+  if(!auth){$('aGErr').textContent='Uygulama henüz hesap servisine bağlanmadı.';return}
+  $('aGuest').disabled=true;
+  try{await auth.signInAnonymously();if(!CUT_VIEWS.includes(location.hash.slice(1)))location.hash='ana'}
+  catch(x){$('aGErr').textContent=errMsg(x)}
+  $('aGuest').disabled=false;
+});
+$('gForm').addEventListener('submit',async e=>{
+  e.preventDefault();$('gMsg').textContent='';
+  if(!isGuest())return;
+  const mail=$('gMail').value.trim(),pw=$('gPass').value;
+  if(!mail){$('gMsg').textContent='Geçerli bir e-posta adresi yaz.';return}
+  if(pw.length<8){$('gMsg').textContent='Şifre en az 8 karakter olmalı.';return}
+  if(pw!==$('gPass2').value){$('gMsg').textContent='Şifreler aynı değil.';return}
+  $('gGo').disabled=true;
+  try{
+    const c=await user.linkWithCredential(firebase.auth.EmailAuthProvider.credential(mail,pw));
+    user=c.user||auth.currentUser;
+    await user.sendEmailVerification().catch(()=>{});
+    $('gPass').value='';$('gPass2').value='';
+    accUI();if(location.hash==='#ana')route();else location.hash='ana';
+  }catch(x){$('gMsg').textContent=errMsg(x)}
+  $('gGo').disabled=false;
+});
+
 $('aForgot').addEventListener('click',async()=>{
   $('aErr').textContent='';const mail=$('aMail').value.trim();
   if(!mail){$('aErr').textContent='Önce e-posta adresini yaz.';return}
@@ -105,7 +144,15 @@ async function signOutClean(force){
   location.hash='';location.reload();
   return true;
 }
+let guestOutAsk=false;
 $('accOut').addEventListener('click',async()=>{
+  if(isGuest()){
+    if(!guestOutAsk){guestOutAsk=true;$('accMsg').textContent='Misafir oturumunu kapatırsan tüm verilerin kalıcı olarak silinir. Korumak için yukarıdan hesap oluştur. Yine de kapatmak için tekrar dokun.';return}
+    $('accOut').disabled=true;$('accMsg').textContent='Kapatılıyor…';
+    try{await wipeAccount();await signOutClean(true)}
+    catch(x){await signOutClean(true)}
+    return;
+  }
   $('accOut').disabled=true;$('accMsg').textContent='Çıkış yapılıyor…';
   const r=await signOutClean(outForce);
   if(r===false){outForce=true;$('accMsg').textContent='Bazı değişiklikler henüz gönderilmedi (internet yok). İnternete bağlanınca tekrar dene ya da yine de çıkmak için tekrar dokun; gönderilmeyenler kaybolur.'}
@@ -131,6 +178,19 @@ $('vResend').addEventListener('click',async()=>{
 $('vOut').addEventListener('click',()=>signOutClean(true));
 
 /* ---------- Hesap silme ---------- */
+/* Tüm uygulama verisini ve Firebase hesabını siler (misafir oturumu kapatılırken de kullanılır). */
+async function wipeAccount(){
+  if(unsub){unsub();unsub=null}
+  const u=db.collection('users').doc(user.uid);
+  for(const a of APPS){
+    if(!a.doc)continue;
+    const d=u.collection('apps').doc(a.doc);
+    for(const c of a.subs||[]){const q=await d.collection(c).get();for(const x of q.docs)await x.ref.delete()}
+    await d.delete();
+  }
+  await u.delete();
+  await user.delete();
+}
 $('delOpen').addEventListener('click',()=>{$('delForm').hidden=false;$('delOpen').hidden=true;$('delMsg').textContent=''});
 $('delCancel').addEventListener('click',()=>{$('delForm').hidden=true;$('delOpen').hidden=false;$('delPass').value='';$('delWord').value='';$('delMsg').textContent=''});
 $('delForm').addEventListener('submit',async e=>{
@@ -139,17 +199,8 @@ $('delForm').addEventListener('submit',async e=>{
   if($('delWord').value.trim().toLocaleUpperCase('tr-TR')!=='SİL'){$('delMsg').textContent='Onay kutusuna SİL yaz.';return}
   $('delGo').disabled=true;$('delMsg').textContent='Siliniyor…';
   try{
-    await user.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(user.email,$('delPass').value));
-    if(unsub){unsub();unsub=null}
-    const u=db.collection('users').doc(user.uid);
-    for(const a of APPS){
-      if(!a.doc)continue;
-      const d=u.collection('apps').doc(a.doc);
-      for(const c of a.subs||[]){const q=await d.collection(c).get();for(const x of q.docs)await x.ref.delete()}
-      await d.delete();
-    }
-    await u.delete();
-    await user.delete();
+    if(!isGuest())await user.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(user.email,$('delPass').value));
+    await wipeAccount();
     await signOutClean(true);
   }catch(x){$('delMsg').textContent=errMsg(x)}
   $('delGo').disabled=false;
@@ -169,7 +220,7 @@ $('expBtn').addEventListener('click',async()=>{
       const s=await r.get();
       if(s.exists){const d=s.data();try{veriler[a.doc]=JSON.parse(d.data)}catch(x){veriler[a.doc]=d}}
     }
-    const out={uygulama:'Y',surum:APP_VERSION,indirilme:new Date().toISOString(),eposta:user.email,veriler};
+    const out={uygulama:'Y',surum:APP_VERSION,indirilme:new Date().toISOString(),eposta:user.email||null,veriler};
     const url=URL.createObjectURL(new Blob([JSON.stringify(out,null,2)],{type:'application/json'}));
     const a=document.createElement('a');a.href=url;a.download='y-verilerim-'+ymd(new Date())+'.json';
     document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
@@ -181,7 +232,7 @@ $('expBtn').addEventListener('click',async()=>{
 /* ---------- Sorun bildir ---------- */
 $('repForm').addEventListener('submit',async e=>{
   e.preventDefault();$('repMsg').textContent='';
-  if(!user||!db)return;
+  if(!user||!db||isGuest())return;
   const text=$('repText').value.trim();
   if(text.length<5){$('repMsg').textContent='Ne olduğunu birkaç kelimeyle yaz.';return}
   let last=0;try{last=+localStorage.getItem('y-rep-last')||0}catch(x){}

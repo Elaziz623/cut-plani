@@ -32,6 +32,11 @@
    <button class="link" id="aForgot" type="button">Şifremi unuttum</button>
    <p id="aMsg" class="mute"></p>
   </form>
+  <div class="card" style="margin-top:14px">
+   <button class="ghost" id="aGuest" type="button" style="width:100%">Hesapsız devam et</button>
+   <p class="mute" style="font-size:13px;margin:10px 0 0">Hemen misafir olarak başla. Verilerin sadece bu cihazda açılır; istediğin zaman Hesap ekranından hesaba dönüştürebilirsin.</p>
+   <div id="aGErr" role="alert"></div>
+  </div>
  </div>
 </section>
 
@@ -60,8 +65,19 @@
  <div class="wrap" style="padding-top:calc(16px + env(safe-area-inset-top))">
   <a class="round" href="#ana" aria-label="Ana menü"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
   <h2 style="font-size:40px;margin:6px 0 14px">Hesap</h2>
+  <div class="card" id="gCard" hidden style="margin-bottom:14px;border-color:var(--acc)">
+   <h3 style="font-size:22px">Misafir olarak kullanıyorsun</h3>
+   <p style="margin:6px 0 10px;font-size:15px">Verilerin sadece bu cihazda açılır. Çıkış yaparsan, uygulamayı silersen ya da telefon değiştirirsen kaybolur. Hesap oluşturursan tüm kayıtların korunur ve her cihazdan girebilirsin.</p>
+   <form id="gForm" novalidate>
+    <label class="fld">E-posta<input id="gMail" type="email" autocomplete="email" inputmode="email"></label>
+    <label class="fld">Şifre (en az 8 karakter)<input id="gPass" type="password" autocomplete="new-password" minlength="8"></label>
+    <label class="fld">Şifre (tekrar)<input id="gPass2" type="password" autocomplete="new-password" minlength="8"></label>
+    <button class="btn" id="gGo" type="submit">Hesap oluştur</button>
+   </form>
+   <p id="gMsg" style="font-size:14px;margin:10px 0 0;color:var(--bad)" role="alert"></p>
+  </div>
   <div class="card">
-   <div class="mute" style="font-size:14px">E-posta</div>
+   <div class="mute" style="font-size:14px" id="accMailL">E-posta</div>
    <div id="accMail" style="font-weight:600;margin-bottom:14px;overflow-wrap:anywhere"></div>
    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ghost" id="accReset" type="button">Şifre sıfırlama e-postası gönder</button><button class="btn" id="accOut" type="button">Çıkış yap</button></div>
    <p id="accMsg" class="mute" style="font-size:14px;margin:12px 0 0"></p>
@@ -72,7 +88,7 @@
    <button class="ghost" id="expBtn" type="button">Verilerimi indir</button>
    <p id="expMsg" class="mute" style="font-size:14px;margin:10px 0 0"></p>
   </div>
-  <div class="card" style="margin-top:14px">
+  <div class="card" id="repCard" style="margin-top:14px">
    <h3 style="font-size:22px">Sorun bildir</h3>
    <form id="repForm" style="margin-top:8px">
     <label class="fld">Ne oldu? Ne bekliyordun?<textarea id="repText" rows="4" maxlength="1000" placeholder="Örn. Kilo sekmesinde Kaydet'e basınca hiçbir şey olmadı."></textarea></label>
@@ -86,7 +102,7 @@
    <p style="margin:6px 0 10px;font-size:15px">Hesabın ve tüm uygulamalardaki verilerin kalıcı olarak silinir. Bu işlem geri alınamaz.</p>
    <button class="ghost" id="delOpen" type="button">Hesabımı silmek istiyorum</button>
    <form id="delForm" hidden>
-    <label class="fld">Onaylamak için şifreni yaz<input id="delPass" type="password" autocomplete="current-password"></label>
+    <label class="fld" id="delPassW">Onaylamak için şifreni yaz<input id="delPass" type="password" autocomplete="current-password"></label>
     <label class="fld">Ve kutuya büyük harflerle <b>SİL</b> yaz<input id="delWord" type="text" autocomplete="off" autocapitalize="characters"></label>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="dbtn" id="delGo" type="submit">Hesabı ve verileri sil</button><button class="ghost" id="delCancel" type="button">Vazgeç</button></div>
    </form>
