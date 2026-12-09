@@ -3,6 +3,9 @@
 Bu dosyayı elle düzenleme: PR'lar `degisiklikler/` klasörüne not ekler; birleştirmeden sonra `npm run surum` ile açılan "Sürüm x.y.z" PR'ı `APP_VERSION`'ı artırıp buraya yazar.
 Sürüm numarası: `büyük.orta.küçük` — büyük: veriyi ya da girişi etkileyen köklü değişiklik, orta: yeni özellik, küçük: düzeltme.
 
+## 1.13.3 — 2026-12-09
+- Güvenlik: yeni hesaplarda şifre en az 8 karakter (eski hesaplar aynı şifreyle girmeye devam eder).
+
 ## 1.13.2 — 2026-12-09
 - Güvenlik: çıkış yapınca telefondaki veri kopyası siliniyor; internet yokken gönderilmemiş değişiklik varsa önce uyarıyor.
 - Güvenlik: içerik güvenlik politikası (CSP) eklendi; uygulama sadece kendi sitesinden ve Firebase/Google, Open Food Facts adreslerinden kod çalıştırıp bağlanabiliyor.
