@@ -30,7 +30,7 @@ function checkDay(){
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkDay()});
 window.addEventListener('focus',checkDay);
 setInterval(checkDay,60000);
-window.addEventListener('online',()=>{if(ref)st('Kaydedildi')});
+window.addEventListener('online',stNow);window.addEventListener('offline',stNow);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* Tarayıcının #adres ile sayfayı ortadan açmasını engelle: ekranlar her zaman en üstten başlar */
 if('scrollRestoration' in history)history.scrollRestoration='manual';

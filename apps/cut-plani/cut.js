@@ -105,6 +105,15 @@ async function cutRead(r){
 }
 
 let cpMain,cpMon,cpBase={},cpMeta={main:{},mon:{}};
+/* Kayıt durumu: bekleyen yazma ve internet durumuna göre. Çevrimdışıyken başlık yanında her zaman görünür. */
+function stNow(){
+  if(!ref)return;
+  if(cpMain===undefined||cpMon===undefined){st(navigator.onLine?'Yükleniyor…':'Çevrimdışı · yükleniyor…');return}
+  const pend=cpMeta.main.hasPendingWrites||cpMeta.mon.hasPendingWrites;
+  if(!navigator.onLine)st(pend?'Çevrimdışı · sonra gönderilecek':'Çevrimdışı');
+  else st(pend?'Kaydediliyor…':'Kaydedildi');
+  $('saveSt').classList.toggle('off',!navigator.onLine);
+}
 function cpSend(w){
   const b=db.batch();
   if(w.main){if(w.full)b.set(ref,w.main);else b.set(ref,w.main,{merge:true})}
@@ -145,8 +154,7 @@ function listen(uid){
       migrating=true;
       cpSend(cpFull(S,cpMain)).catch(()=>{}).then(()=>{migrating=false});
     }
-    const pend=cpMeta.main.hasPendingWrites||cpMeta.mon.hasPendingWrites,cache=cpMeta.main.fromCache||cpMeta.mon.fromCache;
-    st(pend?(navigator.onLine?'Kaydediliyor…':'Çevrimdışı · sonra gönderilecek'):(cache&&!navigator.onLine?'Çevrimdışı':'Kaydedildi'));
+    stNow();
     renderAll();
   };
   const err=()=>st('Veriler okunamadı');
@@ -212,16 +220,18 @@ $('exList').addEventListener('change',e=>{
   if(isNaN(v))delete S.kg[n];else S.kg[n]=v;save();
 });
 
+let wAll=false;
 function sortedW(){return S.w.slice().sort((a,b)=>a.d<b.d?-1:1)}
 function avg7(list,idx){const end=new Date(list[idx].d);const xs=list.filter((p,i)=>i<=idx&&(end-new Date(p.d))/864e5<7);return xs.reduce((s,p)=>s+p.kg,0)/xs.length}
 function syncWDate(){const t=today(),i=$('wDate');i.max=t;if(!i.value||i.value>t)i.value=t}
 function renderWeight(){
   syncWDate();const L=sortedW();
-  if(!L.length){$('stLast').textContent='–';$('stAvg').textContent='–';$('stLeft').textContent='–';$('wList').innerHTML='';drawChart();return}
+  if(!L.length){$('wMore').hidden=true;$('stLast').textContent='–';$('stAvg').textContent='–';$('stLeft').textContent='–';$('wList').innerHTML='';drawChart();return}
   const last=L[L.length-1].kg,a=avg7(L,L.length-1);
   $('stLast').textContent=nf(last);$('stAvg').textContent=nf(a);
   const gh=C().goalHi;$('stLeft').textContent=a<=gh?'Hedefte':nf(a-gh)+' kg';
-  $('wList').innerHTML=L.slice(-14).reverse().map(p=>`<li><span>${esc(pretty(p.d))}</span><span><b class="num">${esc(nf(p.kg))} kg</b><button class="x" data-del="${esc(p.d)}" aria-label="Sil">×</button></span></li>`).join('');
+  $('wMore').hidden=L.length<=14;$('wMore').textContent=wAll?'Sadece son 14 tartıyı göster':'Tüm tartıları göster ('+L.length+')';
+  $('wList').innerHTML=(wAll?L:L.slice(-14)).reverse().map(p=>`<li><span>${esc(pretty(p.d))}</span><span><b class="num">${esc(nf(p.kg))} kg</b><button class="x" data-del="${esc(p.d)}" aria-label="Sil">×</button></span></li>`).join('');
   drawChart();
 }
 function drawChart(){
@@ -251,6 +261,7 @@ $('wForm').addEventListener('submit',e=>{
   S.w=S.w.filter(p=>p.d!==d);S.w.push({d,kg:Math.round(v*10)/10});
   $('wIn').value='';$('wDate').value=today();save();
 });
+$('wMore').addEventListener('click',()=>{wAll=!wAll;renderWeight()});
 $('wList').addEventListener('click',e=>{
   const b=e.target.closest('[data-del]');if(!b)return;
   const p=S.w.find(x=>x.d===b.dataset.del);if(!p)return;
@@ -298,11 +309,27 @@ $('cWk').addEventListener('click',e=>{
   else if(e.target.closest('[data-wrm]')){delete draftW[id];wkRows();dayRows(C())}
 });
 $('cAddWk').addEventListener('click',()=>{const id='W'+Date.now().toString(36);draftW[id]={n:'',s:'',x:[['',3,'8–12']]};wkRows();dayRows(C());const ins=$('cWk').querySelectorAll('.wk input[data-wf="n"]');if(ins.length)ins[ins.length-1].focus()});
+/* Hareket adı değişince kg ve set geçmişi yeni ada geçer. Eski ad başka bir antrenmanda hâlâ varsa kopyalanır, silinmez. */
+function renameHistory(pairs,workouts){
+  const used=new Set(Object.values(workouts).flatMap(w=>w.x.map(e=>e[0])));
+  for(const [from,to] of pairs){
+    if(from===to)continue;
+    const keep=used.has(from);
+    if(S.kg[from]!=null&&S.kg[to]==null)S.kg[to]=S.kg[from];
+    if(!keep)delete S.kg[from];
+    for(const d of Object.keys(S.sets||{})){
+      const day=S.sets[d];if(!day||!day[from])continue;
+      const nd=Object.assign({},day);if(!nd[to])nd[to]=nd[from];if(!keep)delete nd[from];
+      S.sets[d]=nd;
+    }
+  }
+}
 function fillCfg(){
   const c=C();
   const set=(id,v)=>{$(id).value=v};
   set('cGLo',c.goalLo);set('cGHi',c.goalHi);set('cKLo',c.kcalLo);set('cKHi',c.kcalHi);set('cPLo',c.protLo);set('cPHi',c.protHi);set('cLLo',c.lossLo);set('cLHi',c.lossHi);
-  draftW=JSON.parse(JSON.stringify(WK()));wkRows();
+  /* Her satırın 4. alanı hareketin kayıtlı adı: kaydederken ad değiştiyse geçmiş (kg, setler) yeni ada taşınır */
+  draftW=JSON.parse(JSON.stringify(WK()));for(const w of Object.values(draftW))for(const e of w.x)e[3]=e[0];wkRows();
   $('cDays').innerHTML='';dayRows(c);
   $('cErr').textContent='';
 }
@@ -327,6 +354,7 @@ $('cfgForm').addEventListener('submit',e=>{
   for(const el of $('cDays').querySelectorAll('select'))days[el.dataset.day]=workouts[el.value]?el.value:'';
   for(const el of $('cDays').querySelectorAll('input'))times[el.dataset.time]=el.value.trim().slice(0,30);
   const meals=C().meals;
+  renameHistory(Object.values(draftW).flatMap(w=>w.x.filter(e=>e[3]&&String(e[0]).trim()).map(e=>[e[3],String(e[0]).trim().slice(0,40)])),workouts);
   S.cfg=Object.assign(v,{days,times,meals,workouts,saved:true});
   save();location.hash='bugun';
 });
