@@ -78,6 +78,8 @@ function aiModel(kind='food'){
 }
 /* Model bulunamazsa listedeki sonraki modele geçerek dener */
 async function aiGen(kind,parts){
+  /* Misafirler yapay zekayı kullanamaz (ücretsiz kota); hesap oluşturunca açılır */
+  if(typeof isGuest==='function'&&isGuest())throw Object.assign(new Error('Misafir'),{code:'y/guest'});
   for(;;){
     try{return await (await aiModel(kind)).generateContent(parts)}
     catch(e){
@@ -114,6 +116,7 @@ async function aiLabel(imageB64){
 
 function aiStatus(e){const m=String(e&&e.message||'').match(/\[(\d{3})/);return m?+m[1]:0}
 function aiErrMsg(e){
+  if(e&&e.code==='y/guest')return 'Yapay zeka için hesap gerekiyor. Hesap ekranından ücretsiz hesap oluşturabilirsin; verilerin korunur.';
   const msg=String(e&&e.message||e||''),code=String(e&&e.code||''),st=aiStatus(e);
   const detail=' (Ayrıntı: '+(code?code+' ':'')+(st?st+' ':'')+msg.replace(/https?:\/\/\S+/g,'').replace(/\s+/g,' ').slice(0,140).trim()+')';
   let t;

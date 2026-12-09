@@ -6,6 +6,7 @@ const A = env.authenticatedContext('a', { email: 'a@x.com', email_verified: true
 const U = env.authenticatedContext('u', { email: 'u@x.com', email_verified: false }).firestore();
 const B = env.authenticatedContext('b', { email: 'b@x.com', email_verified: true }).firestore();
 const N = env.unauthenticatedContext().firestore();
+const G = env.authenticatedContext('g', { firebase: { sign_in_provider: 'anonymous' } }).firestore();
 let fail = 0; const t = async (name, p) => { try { await p; console.log('ok  ', name) } catch (e) { fail++; console.log('FAIL', name, e.message) } };
 const main = { v: 2, t: 1, cfg: '{}', foods: '[]', kg: '{}', w: { '2026-12-01': 80 }, data: '{}', eski: '{}' };
 await t('kendi ana belgesi yazılır', assertSucceeds(setDoc(doc(A, 'users/a/apps/cutplan'), main)));
@@ -26,6 +27,15 @@ await t('çok alanlı ana belge yazılamaz', assertFails(setDoc(doc(A, 'users/a/
 await t('kendi ay belgesini siler', assertSucceeds(deleteDoc(doc(A, 'users/a/apps/cutplan/ay/2026-12'))));
 await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'users/a/apps/eski/k/x'), { x: 1 }));
 await t('eski/bilinmeyen belgeyi silebilir', assertSucceeds(deleteDoc(doc(A, 'users/a/apps/eski/k/x'))));
+await t('misafir kendi verisini yazar', assertSucceeds(setDoc(doc(G, 'users/g/apps/cutplan'), main)));
+await t('misafir ay belgesi yazar', assertSucceeds(setDoc(doc(G, 'users/g/apps/cutplan/ay/2026-12'), { t: 1 }, { merge: true })));
+await t('misafir kendi verisini okur', assertSucceeds(getDoc(doc(G, 'users/g/apps/cutplan'))));
+await t('misafir başkasınınkine yazamaz', assertFails(setDoc(doc(G, 'users/a/apps/cutplan'), main)));
+await t('misafir başkasınınkini okuyamaz', assertFails(getDoc(doc(G, 'users/a/apps/cutplan'))));
+await t('misafir rastgele belge yazamaz', assertFails(setDoc(doc(G, 'users/g/apps/cop'), { x: 1 })));
+await t('misafir kullanıcı belgesi yazamaz', assertFails(setDoc(doc(G, 'users/g'), { created: 1 })));
+await t('misafir bildirim yazamaz', assertFails(setDoc(doc(G, 'reports/g_' + Math.floor(Date.now() / 600000)), { uid: 'g', email: '', text: 'merhaba', version: '1', view: 'x', ua: 'x', screen: 'x', created: Date.now() })));
+await t('misafir kendi verisini siler', assertSucceeds(deleteDoc(doc(G, 'users/g/apps/cutplan/ay/2026-12'))));
 const now = Date.now(), rep = c => ({ uid: 'a', email: 'a@x.com', text: 'merhaba', version: '1.13.1', view: 'bugun', ua: 'x', screen: '390x844', created: c });
 const rid = c => 'a_' + Math.floor(c / 600000);
 await t('bildirim yazılır', assertSucceeds(setDoc(doc(A, 'reports/' + rid(now)), rep(now))));

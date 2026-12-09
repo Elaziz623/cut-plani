@@ -6,7 +6,7 @@ function start(u){listen(u.uid)}
 if(auth){
   auth.onAuthStateChanged(u=>{
     user=u;ready=true;
-    if(u){$('hMail').textContent=u.email;$('accMail').textContent=u.email;if(u.emailVerified)start(u)}
+    if(u){accUI();if(u.emailVerified||u.isAnonymous)start(u)}
     else{if(unsub)unsub();unsub=null;ref=null;cpWait(false);S=blank();renderAll()}
     route();
   });
