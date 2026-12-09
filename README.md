@@ -3,7 +3,7 @@
 Kişisel uygulama rafı (PWA). E-posta ve şifreyle giriş yapılır (Firebase Authentication); her kullanıcının verisi Firestore'da `users/{uid}/apps/{uygulama}` altında durur.
 
 - Adres: https://elaziz623.github.io/y/
-- Alt uygulamalar (`apps/`): **Cut Planı** (`apps/cut-plani/`): antrenman, kilo, beslenme günlüğü, barkod, yapay zeka ile yemek tahmini.
+- Alt uygulamalar (`apps/`): **Y Fit** (eski adı Cut Planı) (`apps/cut-plani/`): antrenman, kilo, beslenme günlüğü, barkod, yapay zeka ile yemek tahmini.
 - Uygulama rafı: `js/core.js` içindeki `APPS` listesi.
 - Yapı, veri modeli ve çalışma kuralları: [`CLAUDE.md`](CLAUDE.md)
 - Değişiklikler: [`CHANGELOG.md`](CHANGELOG.md)

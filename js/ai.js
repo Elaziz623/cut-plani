@@ -22,7 +22,7 @@ const AI_SYS='Sen bir beslenme asistanısın. Kullanıcı yediğini yazıyla ya 
   'Miktar yazılmamışsa tipik bir porsiyon varsay ve miktar alanına yaz. Adlar ve not Türkçe olsun. '+
   'Yemekle ilgisi olmayan bir şey gelirse items boş olsun ve not alanında kısaca açıkla.';
 
-/* Antrenman programı düzenleme (Cut Planı › Program oluştur) */
+/* Antrenman programı düzenleme (Y Fit › Program oluştur) */
 const AI_PROG_SCHEMA={type:'object',properties:{
   workouts:{type:'array',description:'Antrenmanlar, haftadaki sırasıyla',items:{type:'object',properties:{
     n:{type:'string',description:'Antrenman adı, kısa, örn. Tüm vücut A'},
@@ -39,7 +39,7 @@ const AI_PROG_SYS='Sen deneyimli ve dikkatli bir kişisel antrenörsün. Sana ku
   'Hareket adlarını Türkiye\'deki spor salonlarında yaygın kullanılan şekilde yaz (örn. Squat, Leg press, Lat pulldown, Şınav, Plank). '+
   'Set 1 ile 6 arasında olsun. Antrenman adları, odak ve not Türkçe olsun. Antrenmanla ilgisi olmayan bir istek gelirse programı değiştirmeden döndür ve not alanında kısaca açıkla.';
 
-/* Besin etiketi okuma (Cut Planı › Barkod: ürün veritabanında yoksa) */
+/* Besin etiketi okuma (Y Fit › Barkod: ürün veritabanında yoksa) */
 const AI_LABEL_SCHEMA={type:'object',properties:{
   bulundu:{type:'boolean',description:'Fotoğrafta okunabilir bir besin değerleri tablosu var mı'},
   ad:{type:'string',description:'Paketteki ürün adı ve marka, kısa; okunamıyorsa boş'},

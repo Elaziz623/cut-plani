@@ -1,5 +1,5 @@
 'use strict';
-/* Cut Planı › Program oluştur (#v-program): hazır programlar ya da birkaç soruyla kişiye özel antrenman programı.
+/* Y Fit › Program oluştur (#v-program): hazır programlar ya da birkaç soruyla kişiye özel antrenman programı.
    Program kurallarla, internetsiz hazırlanır (progBuild). İsteğe bağlı olarak yapay zeka (js/ai.js → aiProgram) düzenler.
    Çıktı mevcut veri biçimindedir: cfg.workouts {id:{n,s,x:[[hareket,set,tekrar]]}} ve cfg.days {0–6: id|""}. */
 
