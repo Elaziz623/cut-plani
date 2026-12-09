@@ -96,7 +96,7 @@ test.describe('Düzeltmeler', () => {
 
   test('tüm antrenmanlar silinince örnek antrenmanlar geri gelmez', async ({ page }) => {
     await page.goto('/#ayarlar');
-    for (let i = 0; i < 4; i++) await page.locator('[data-wrm]').first().click();
+    for (let i = 0; i < 4; i++) { await page.locator('.wk summary').first().click(); await page.locator('[data-wrm]').first().click(); }
     await page.click('#cfgForm button[type=submit]');
     await expect(page).toHaveURL(/#bugun$/);
     await expect(page.locator('#days small').first()).toHaveText('Dinlen');
@@ -108,6 +108,7 @@ test.describe('Düzeltmeler', () => {
     await page.clock.install({ time: new Date('2026-12-08T10:00:00+01:00') }); // Salı: ilk antrenman
     await page.goto('/#ayarlar');
     const w = page.locator('.wk').first();
+    await w.locator('summary').click();
     await w.locator('input[data-wf="n"]').fill('Çokuzunbirantrenmanadıboşluksuz');
     await w.locator('.erow').first().locator('input[data-ef="0"]').fill('Çokuzunhareketadıboşluksuzbirşekildeyazıldı');
     await w.locator('.erow').first().locator('input[data-ef="2"]').fill('12121212121212121212');

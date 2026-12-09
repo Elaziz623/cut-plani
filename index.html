@@ -103,7 +103,7 @@
 </header>
 <main class="wrap">
 <section id="v-bugun" class="view" aria-label="Antrenman">
-  <a id="sample" class="card" href="#ayarlar" style="display:none;text-decoration:none;color:inherit;background:var(--soft);border-color:var(--acc);margin-bottom:12px"><b>Bu örnek bir plan.</b> <span class="mute">Hedeflerini, antrenman günlerini ve menünü kendine göre ayarlamak için dokun.</span></a>
+  <a id="sample" class="card" href="#program" style="display:none;text-decoration:none;color:inherit;background:var(--soft);border-color:var(--acc);margin-bottom:12px"><b>Bu örnek bir plan.</b> <span class="mute">Birkaç soruya cevap ver, sana özel antrenman programı hazırlayalım. Başlamak için dokun.</span></a>
   <div class="days" id="days"></div>
   <div class="hero"><div><div class="mute" id="dayName"></div><h2 id="wName"></h2></div><div class="time mute" id="wTime"></div></div>
   <div id="prog" class="num mute" style="font-size:14px"></div>
@@ -165,7 +165,11 @@
     <h3 style="font-size:22px">Ayarlama kuralları</h3>
     <ul class="rules" id="planR"></ul>
   </div>
-  <a class="ghost" href="#ayarlar" style="display:inline-flex;align-items:center;margin-top:14px;text-decoration:none">Planımı düzenle</a>
+  <div class="f2" style="margin-top:14px"><a class="btn" href="#program" style="display:inline-flex;align-items:center;text-decoration:none">Yeni program oluştur</a><a class="ghost" href="#ayarlar" style="display:inline-flex;align-items:center;text-decoration:none">Planımı düzenle</a></div>
+</section>
+<section id="v-program" class="view" aria-label="Program oluştur">
+  <div class="top" style="margin:4px 0 6px"><h2 style="font-size:32px;margin:0">Program oluştur</h2></div>
+  <div id="pBody"></div>
 </section>
 <section id="v-ayarlar" class="view set" aria-label="Plan ayarları">
   <h2 style="font-size:36px;margin:4px 0 10px">Planımı ayarla</h2>
@@ -180,7 +184,10 @@
   </div>
   <div class="card" style="margin-top:14px">
     <h3>Antrenmanlar</h3>
+    <a class="pnew" href="#program"><b>Yeni program oluştur</b><span class="mute">Hazır programlar ya da birkaç soruyla sana özel</span></a>
+    <p class="mute fsm" style="margin:0 0 8px">Düzenlemek için antrenmana dokun.</p>
     <div id="cWk"></div>
+    <datalist id="exLib"></datalist><datalist id="repLib"><option value="5–6"><option value="6–8"><option value="8–10"><option value="8–12"><option value="10–12"><option value="12–15"><option value="15–20"><option value="30–45 sn"><option value="45–60 sn"></datalist>
     <button class="ghost" type="button" id="cAddWk" style="margin-top:10px">+ Antrenman ekle</button>
   </div>
   <div class="card" style="margin-top:14px">
@@ -214,6 +221,7 @@
 <!-- Alt uygulamalar -->
 <script src="apps/cut-plani/cut.js"></script>
 <script src="apps/cut-plani/food.js"></script>
+<script src="apps/cut-plani/program.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

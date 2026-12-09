@@ -24,7 +24,7 @@ const C=()=>{const c=S.cfg||{};return Object.assign({},DEF,c,{days:Object.assign
 /* Kaydedilmiş antrenman listesi boş olabilir (kullanıcı hepsini sildiyse); örnek antrenmanlar sadece hiç liste yoksa kullanılır */
 const WK=()=>(S.cfg&&S.cfg.workouts&&typeof S.cfg.workouts==='object'&&(S.cfg.saved||Object.keys(S.cfg.workouts).length))?S.cfg.workouts:W;
 const PLAN_OF=d=>{const id=C().days[d];return id&&WK()[id]?id:null};
-const shortN=n=>{n=String(n).replace(/\s+/g,'');return n.length>8?n.slice(0,7)+'…':n};
+const shortN=n=>{n=String(n).replace(/ vücut/gi,'').replace(/\s+/g,'');return n.length>8?n.slice(0,7)+'…':n};
 const nk=n=>Number(n).toLocaleString('tr-TR');
 let S=blank(),sel=new Date().getDay(),ref=null,unsub=null,mref=null;
 const st=t=>{$('saveSt').textContent=t};
@@ -283,14 +283,19 @@ function renderAll(){renderLabels();renderWorkout();renderWeight();if(typeof ren
 /* ---------- Plan ayarları ---------- */
 let draftW={};
 const wkOpts=()=>[['','Dinlenme']].concat(Object.keys(draftW).map(id=>[id,draftW[id].n||'Adsız antrenman']));
+/* Antrenmanlar kapalı kart olarak listelenir; dokununca açılır. Açık kartlar yeniden çizimde açık kalır. */
+let wkOpen=new Set();
+const wkSum=(id,w)=>{const ds=[1,2,3,4,5,6,0].filter(d=>{const el=$('cDays').querySelector(`select[data-day="${d}"]`);return el&&el.value===id}).map(d=>SHORT[d]);
+  return `<b>${esc(w.n||'Adsız antrenman')}</b><span class="mute">${w.x.length} hareket${ds.length?' · '+ds.join(', '):''}</span>`};
 function wkRows(){
-  $('cWk').innerHTML=Object.keys(draftW).map(id=>{const w=draftW[id];return `<div class="wk" data-w="${esc(id)}">
+  $('cWk').innerHTML=Object.keys(draftW).map(id=>{const w=draftW[id];return `<details class="wk" data-w="${esc(id)}"${wkOpen.has(id)?' open':''}><summary>${wkSum(id,w)}</summary><div class="wkb">
    <div class="wh"><input data-wf="n" value="${esc(w.n)}" placeholder="Antrenman adı" aria-label="Antrenman adı"><input data-wf="s" value="${esc(w.s||'')}" placeholder="Odak (örn. Güç)" aria-label="Odak"></div>
    <div class="ehead"><span>Hareket</span><span>Set</span><span>Tekrar</span><span></span></div>
-   ${w.x.map((e,i)=>`<div class="erow" data-e="${i}"><input data-ef="0" value="${esc(e[0])}" placeholder="Hareket adı" aria-label="Hareket adı"><input data-ef="1" type="number" inputmode="numeric" min="1" max="10" value="${esc(e[1])}" placeholder="Set" aria-label="Set sayısı"><input data-ef="2" value="${esc(e[2])}" placeholder="Tekrar (8–10)" aria-label="Tekrar"><button class="x" type="button" data-erm="${i}" aria-label="Hareketi sil">×</button></div>`).join('')}
+   ${w.x.map((e,i)=>`<div class="erow" data-e="${i}"><input data-ef="0" value="${esc(e[0])}" placeholder="Hareket adı (yaz ya da seç)" aria-label="Hareket adı" list="exLib" autocomplete="off"><div class="step"><button type="button" data-sm="-1" aria-label="Seti azalt">−</button><input data-ef="1" type="number" inputmode="numeric" min="1" max="10" value="${esc(e[1])}" placeholder="Set" aria-label="Set sayısı"><button type="button" data-sm="1" aria-label="Seti artır">+</button></div><input data-ef="2" value="${esc(e[2])}" placeholder="Tekrar (8–10)" aria-label="Tekrar" list="repLib" autocomplete="off"><button class="x" type="button" data-erm="${i}" aria-label="Hareketi sil">×</button></div>`).join('')}
    <div class="acts"><button class="ghost" type="button" data-eadd>+ Hareket ekle</button><button class="ghost" type="button" data-wrm style="color:var(--bad)">Antrenmanı sil</button></div>
-  </div>`}).join('')||'<p class="mute" style="margin:0">Henüz antrenman yok.</p>';
+  </div></details>`}).join('')||'<p class="mute" style="margin:0">Henüz antrenman yok.</p>';
 }
+const wkSums=()=>{for(const el of $('cWk').querySelectorAll('.wk')){const id=el.dataset.w;if(draftW[id])el.querySelector('summary').innerHTML=wkSum(id,draftW[id])}};
 function dayRows(c){
   const cur={};for(const el of $('cDays').querySelectorAll('select'))cur[el.dataset.day]=el.value;
   const tim={};for(const el of $('cDays').querySelectorAll('input'))tim[el.dataset.time]=el.value;
@@ -298,17 +303,21 @@ function dayRows(c){
 }
 $('cWk').addEventListener('input',e=>{
   const card=e.target.closest('.wk');if(!card)return;const w=draftW[card.dataset.w];
-  if(e.target.dataset.wf){w[e.target.dataset.wf]=e.target.value;return}
+  if(e.target.dataset.wf){w[e.target.dataset.wf]=e.target.value;if(e.target.dataset.wf==='n')wkSums();return}
   const r=e.target.closest('.erow');if(r)w.x[+r.dataset.e][+e.target.dataset.ef]=e.target.value;
 });
-$('cWk').addEventListener('change',e=>{if(e.target.dataset.wf==='n')dayRows(C())});
+$('cWk').addEventListener('change',e=>{if(e.target.dataset.wf==='n'){dayRows(C());wkSums()}});
+$('cWk').addEventListener('toggle',e=>{const id=e.target.dataset&&e.target.dataset.w;if(!id)return;if(e.target.open)wkOpen.add(id);else wkOpen.delete(id)},true);
+$('cDays').addEventListener('change',wkSums);
 $('cWk').addEventListener('click',e=>{
   const card=e.target.closest('.wk');if(!card)return;const id=card.dataset.w,w=draftW[id];
-  if(e.target.closest('[data-erm]')){w.x.splice(+e.target.closest('[data-erm]').dataset.erm,1);wkRows()}
-  else if(e.target.closest('[data-eadd]')){w.x.push(['',3,'8–12']);wkRows();const rs=$('cWk').querySelectorAll(`.wk[data-w="${CSS.escape(id)}"] .erow input[data-ef="0"]`);if(rs.length)rs[rs.length-1].focus()}
-  else if(e.target.closest('[data-wrm]')){delete draftW[id];wkRows();dayRows(C())}
+  const sm=e.target.closest('[data-sm]');
+  if(sm){const r=sm.closest('.erow'),i=+r.dataset.e,v=Math.min(10,Math.max(1,(Math.round(+w.x[i][1])||1)+(+sm.dataset.sm)));w.x[i][1]=v;r.querySelector('input[data-ef="1"]').value=v;return}
+  if(e.target.closest('[data-erm]')){w.x.splice(+e.target.closest('[data-erm]').dataset.erm,1);wkRows();wkSums()}
+  else if(e.target.closest('[data-eadd]')){w.x.push(['',3,'8–12']);wkRows();wkSums();const rs=$('cWk').querySelectorAll(`.wk[data-w="${CSS.escape(id)}"] .erow input[data-ef="0"]`);if(rs.length)rs[rs.length-1].focus()}
+  else if(e.target.closest('[data-wrm]')){delete draftW[id];wkRows();dayRows(C());wkSums()}
 });
-$('cAddWk').addEventListener('click',()=>{const id='W'+Date.now().toString(36);draftW[id]={n:'',s:'',x:[['',3,'8–12']]};wkRows();dayRows(C());const ins=$('cWk').querySelectorAll('.wk input[data-wf="n"]');if(ins.length)ins[ins.length-1].focus()});
+$('cAddWk').addEventListener('click',()=>{const id='W'+Date.now().toString(36);draftW[id]={n:'',s:'',x:[['',3,'8–12']]};wkOpen.add(id);wkRows();dayRows(C());wkSums();const ins=$('cWk').querySelectorAll('.wk input[data-wf="n"]');if(ins.length)ins[ins.length-1].focus()});
 /* Hareket adı değişince kg ve set geçmişi yeni ada geçer. Eski ad başka bir antrenmanda hâlâ varsa kopyalanır, silinmez. */
 function renameHistory(pairs,workouts){
   const used=new Set(Object.values(workouts).flatMap(w=>w.x.map(e=>e[0])));
@@ -329,8 +338,9 @@ function fillCfg(){
   const set=(id,v)=>{$(id).value=v};
   set('cGLo',c.goalLo);set('cGHi',c.goalHi);set('cKLo',c.kcalLo);set('cKHi',c.kcalHi);set('cPLo',c.protLo);set('cPHi',c.protHi);set('cLLo',c.lossLo);set('cLHi',c.lossHi);
   /* Her satırın 4. alanı hareketin kayıtlı adı: kaydederken ad değiştiyse geçmiş (kg, setler) yeni ada taşınır */
-  draftW=JSON.parse(JSON.stringify(WK()));for(const w of Object.values(draftW))for(const e of w.x)e[3]=e[0];wkRows();
-  $('cDays').innerHTML='';dayRows(c);
+  draftW=JSON.parse(JSON.stringify(WK()));for(const w of Object.values(draftW))for(const e of w.x)e[3]=e[0];
+  wkOpen=new Set();$('cDays').innerHTML='';wkRows();dayRows(c);wkSums();
+  if(!$('exLib').options.length&&typeof EX_NAMES!=='undefined')$('exLib').innerHTML=EX_NAMES.map(n=>`<option value="${esc(n)}">`).join('');
   $('cErr').textContent='';
 }
 $('cfgForm').addEventListener('submit',e=>{
