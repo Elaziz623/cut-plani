@@ -175,4 +175,13 @@ $('repForm').addEventListener('submit',async e=>{
   $('repGo').disabled=false;
 });
 
+/* ---------- Geri al çubuğu: silme işlemlerinden sonra birkaç saniye görünür ---------- */
+let undoFn=null,undoTimer=null;
+function undoBar(text,fn){
+  undoFn=fn;$('undoT').textContent=text;$('undo').hidden=false;
+  clearTimeout(undoTimer);undoTimer=setTimeout(()=>{$('undo').hidden=true;undoFn=null},6000);
+}
+$('undoB').addEventListener('click',()=>{const f=undoFn;undoFn=null;$('undo').hidden=true;clearTimeout(undoTimer);if(f)f()});
+window.addEventListener('hashchange',()=>{$('undo').hidden=true;undoFn=null});
+
 document.getElementById('appVer').textContent='Sürüm '+APP_VERSION;
