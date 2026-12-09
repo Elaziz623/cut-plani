@@ -56,7 +56,7 @@ if(hasCfg&&window.firebase){
 
 /* ---------- Giriş / kayıt ---------- */
 let mode='in';
-const ERR={'auth/invalid-credential':'E-posta ya da şifre hatalı.','auth/wrong-password':'E-posta ya da şifre hatalı.','auth/user-not-found':'Bu e-postayla bir hesap yok.','auth/email-already-in-use':'Bu e-postayla zaten bir hesap var. Giriş yapmayı dene.','auth/weak-password':'Şifre en az 6 karakter olmalı.','auth/invalid-email':'Geçerli bir e-posta adresi yaz.','auth/too-many-requests':'Çok fazla deneme yapıldı. Biraz bekleyip tekrar dene.','auth/network-request-failed':'İnternet bağlantısı yok gibi görünüyor.','auth/missing-password':'Şifreni yaz.','auth/requires-recent-login':'Güvenlik için çıkış yapıp tekrar giriş yap, sonra yeniden dene.'};
+const ERR={'auth/invalid-credential':'E-posta ya da şifre hatalı.','auth/wrong-password':'E-posta ya da şifre hatalı.','auth/user-not-found':'Bu e-postayla bir hesap yok.','auth/email-already-in-use':'Bu e-postayla zaten bir hesap var. Giriş yapmayı dene.','auth/weak-password':'Şifre en az 8 karakter olmalı.','auth/password-does-not-meet-requirements':'Şifre en az 8 karakter olmalı.','auth/invalid-email':'Geçerli bir e-posta adresi yaz.','auth/too-many-requests':'Çok fazla deneme yapıldı. Biraz bekleyip tekrar dene.','auth/network-request-failed':'İnternet bağlantısı yok gibi görünüyor.','auth/missing-password':'Şifreni yaz.','auth/requires-recent-login':'Güvenlik için çıkış yapıp tekrar giriş yap, sonra yeniden dene.'};
 const errMsg=e=>ERR[e&&e.code]||'Bir sorun oluştu. Tekrar dene.';
 function setMode(m){
   mode=m;$('tIn').classList.toggle('on',m==='in');$('tUp').classList.toggle('on',m==='up');
@@ -71,6 +71,8 @@ $('aForm').addEventListener('submit',async e=>{
   if(!auth){$('aErr').textContent='Uygulama henüz hesap servisine bağlanmadı.';return}
   const mail=$('aMail').value.trim(),pw=$('aPass').value;
   if(mode==='up'&&pw!==$('aPass2').value){$('aErr').textContent='Şifreler aynı değil.';return}
+  /* Firebase şifre kuralıyla aynı: yeni hesapta en az 8 karakter. Eski hesaplar 6 karakterle girebilir. */
+  if(mode==='up'&&pw.length<8){$('aErr').textContent='Şifre en az 8 karakter olmalı.';return}
   $('aBtn').disabled=true;
   try{
     if(mode==='in')await auth.signInWithEmailAndPassword(mail,pw);

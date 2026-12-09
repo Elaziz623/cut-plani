@@ -59,3 +59,21 @@ test.describe('İçerik güvenlik politikası (CSP)', () => {
     page.errors.length = 0; // beklenen CSP uyarısı
   });
 });
+
+test.describe('Şifre kuralı', () => {
+  test('yeni hesapta 8 karakterden kısa şifre kabul edilmez, eski hesap 6 karakterle girebilir', async ({ page }) => {
+    await page.goto('/');
+    await page.click('#tUp');
+    await page.fill('#aMail', 'yeni@test.com');
+    await page.fill('#aPass', 'kisa123');
+    await page.fill('#aPass2', 'kisa123');
+    await page.click('#aBtn');
+    await expect(page.locator('#aErr')).toHaveText('Şifre en az 8 karakter olmalı.');
+    await expect(page.locator('#auth')).toBeVisible();
+    await page.click('#tIn');
+    await page.fill('#aMail', 'recep@test.com');
+    await page.fill('#aPass', 'dogru1');
+    await page.click('#aBtn');
+    await expect(page.locator('#aErr')).toHaveText('E-posta ya da şifre hatalı.');
+  });
+});
