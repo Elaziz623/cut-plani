@@ -3,6 +3,11 @@
 Bu dosyayı elle düzenleme: PR'lar `degisiklikler/` klasörüne not ekler; birleştirmeden sonra `npm run surum` ile açılan "Sürüm x.y.z" PR'ı `APP_VERSION`'ı artırıp buraya yazar.
 Sürüm numarası: `büyük.orta.küçük` — büyük: veriyi ya da girişi etkileyen köklü değişiklik, orta: yeni özellik, küçük: düzeltme.
 
+## 1.13.0 — 2026-12-09
+- Barkod: ürün veritabanında yoksa paketin besin tablosunun fotoğrafı çekilir, yapay zeka 100 g/ml değerlerini okur (Boşnakça, İngilizce, Almanca vb. etiketler). Değerler eklemeden önce düzeltilebilir.
+- Barkod: etiketten ya da elle girilen ürün barkoduyla Yemeklerim'e kaydedilir; aynı barkod bir dahakine veritabanına sorulmadan, internetsiz de tanınır.
+- Veritabanına ulaşılamazsa da etiket fotoğrafı ve elle giriş seçenekleri çıkar.
+
 ## 1.12.0 — 2026-12-09
 - Yeni "Program oluştur" ekranı: 7 hazır program ya da 6 kısa soruyla (hedef, seviye, gün sayısı, ekipman, süre, ağrı/sakatlık) sana özel antrenman programı. İnternetsiz hazırlanır; istersen yapay zekaya not yazıp düzenletebilirsin. Kaydedince "Geri al" çıkar.
 - Plan sekmesinden, Planımı ayarla ekranından ve örnek plan uyarısından açılır.
