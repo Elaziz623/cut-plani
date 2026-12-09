@@ -21,7 +21,7 @@ Bu dosya, bu depoda çalışan Claude (ve insanlar) için. Değişiklik yapmadan
 | `apps/cut-plani/cut-plani.css` | Cut Planı stilleri. |
 | `js/main.js` | Başlatma: oturum dinleyicisi, service worker. |
 | `sw.js` | Çevrimdışı önbellek. Dosya eklersen/çıkarırsan `SHELL` listesini ve `C` sürümünü güncelle. |
-| `firestore.rules` | Firestore kurallarının kopyası. Konsola elle yüklenir. |
+| `firestore.rules` | Firestore kurallarının kopyası. Konsola elle yüklenir. Sadece bilinen yollara yazılabilir. Testleri: `npm run test:kurallar` (`tests/kurallar/`, emülatör, Java gerekir; `npm test`'e dahil değil). |
 | `tests/` | Playwright testleri ve sahte Firebase (`firebase-stub.js`). |
 | `degisiklikler/` | Yayınlanmamış değişiklik notları (PR başına bir dosya). Birleştirmeden sonra `npm run surum` (`scripts/surum.js`) toplayıp sürüm verir. |
 
@@ -29,7 +29,7 @@ Klasör düzeni: Y çekirdeği `js/` ve `css/` altında; her alt uygulama `apps/
 
 ## Veri modeli (Firestore, proje `y623-1a1c9`)
 - `users/{uid}`: `{email, created}`
-- `reports/{otomatik id}`: `{uid, email, text, version, view, ua, screen, created}` — Sorun bildir formu. İstemci sadece oluşturur, okuyamaz; köprü saatlik olarak `y-data/reports/` klasörüne aktarır.
+- `reports/{uid}_{created/600000}`: `{uid, email, text, version, view, ua, screen, created}` — Sorun bildir formu. İstemci sadece oluşturur, okuyamaz; belge adı yüzünden kullanıcı başına 10 dakikada 1 bildirim; köprü saatlik olarak `y-data/reports/` klasörüne aktarır.
 - Yedekler: `y-data` deposunda `backups/daily` (30 gün) ve `backups/monthly` (süresiz), AES-256-GCM ile şifreli; anahtar yalnızca `BACKUP_KEY` secret'ında. Geri yükleme: o depodaki **Geri yükle** workflow'u.
 - Cut Planı verisi (1.9.0+, biçim v2) bölünmüş durur; uygulama içinde hepsi tek `S` nesnesinde birleşir: `{t, w:[{d,kg}], sets:{tarih:{hareket:[bool]}}, kg:{hareket:sayı}, meals:{tarih:[bool]}, cfg:{...}, log, foods}`.
   - Ana belge `users/{uid}/apps/cutplan`: `{v:2, t, cfg:"<JSON>", foods:"<JSON>", kg:"<JSON>", w:{tarih:kg}, data:"<ayna>", eski?:"<geçiş öncesi JSON>"}`.
@@ -47,9 +47,10 @@ Klasör düzeni: Y çekirdeği `js/` ve `css/` altında; her alt uygulama `apps/
 ## Yeni alt uygulama eklemek
 0. Klasör aç: `apps/<ad>/` (ör. `apps/okuma-listesi/`); kodu `apps/<ad>/<ad>.js`, stilleri `apps/<ad>/<ad>.css`.
 1. `js/core.js` → `APPS` listesine `{id, doc, name, desc, open, color, icon}` ekle (`doc`: Firestore'daki `apps/{doc}` adı; hesap silme bunu kullanır. Alt koleksiyonlar varsa `subs:[ad]` (hesap silinirken silinir) ve `read:ref=>…` (Verilerimi indir için birleşik veri) ekle).
-2. Dosyaları `index.html`'e (core ile main arasına) ve `sw.js` `SHELL` listesine ekle, `C`'yi artır.
-3. Görünümlerini `#cut` gibi kendi `.screen`'i altında tut, yönlendirmeyi `route()`'a ekle. Not: `route()` ve `main.js` şu an Cut Planı'na özgü birkaç çağrı içeriyor (`CUT_VIEWS`, `renderAll`); ikinci alt uygulama eklenirken bunları genel bir kayıt yapısına çevir.
-4. Testlerini `tests/` altına yaz.
+2. `firestore.rules`'a yeni belgelerin yazma kuralını ekle (yoksa yazma reddedilir), `tests/kurallar/`'a test ekle; Recep konsola yükler.
+3. Dosyaları `index.html`'e (core ile main arasına) ve `sw.js` `SHELL` listesine ekle, `C`'yi artır.
+4. Görünümlerini `#cut` gibi kendi `.screen`'i altında tut, yönlendirmeyi `route()`'a ekle. Not: `route()` ve `main.js` şu an Cut Planı'na özgü birkaç çağrı içeriyor (`CUT_VIEWS`, `renderAll`); ikinci alt uygulama eklenirken bunları genel bir kayıt yapısına çevir.
+5. Testlerini `tests/` altına yaz.
 
 ## Güvenlik — kesin kurallar
 - Gizli bilgi (servis hesabı JSON'u, token, şifre) **asla** bu depoya girmez. Bu depo herkese açık.
