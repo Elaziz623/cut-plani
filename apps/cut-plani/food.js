@@ -245,8 +245,8 @@ function barShow(p){
       <label class="fld" style="margin-top:8px">Ne kadar? (${u})<input id="barAmt" inputmode="decimal" autocomplete="off" value="${esc(nk(amt))}"></label>
       <p id="barCalc" class="fcalc num"></p>
       ${p.src==='mine'?'':`<label class="ck2"><input type="checkbox" id="barSave"${ai?' checked':''}> Bu miktarı yemeklerime kaydet (barkod tanınsın)</label>`}
-      <p id="barErr" class="ferr"></p>
-      <button class="btn" type="button" id="barAdd">Ekle</button></div>`;
+      <p id="barErr" class="ferr" role="status"></p>
+      ${p.src==='mine'?'<button class="btn" type="button" id="barAdd">Ekle</button>':'<div class="f2"><button class="ghost" type="button" id="barFav">Yemeklerime kaydet</button><button class="btn" type="button" id="barAdd">Ekle</button></div>'}</div>`;
   barCalc();
 }
 function barVals(){const a=pnum($('barAmt').value);if(!barProd||isNaN(barProd.kcal)||isNaN(barProd.p)||isNaN(a)||a<=0||a>5000)return null;const k=a/100;return {a,kcal:barProd.kcal*k,p:barProd.p*k,c:barProd.c==null||isNaN(barProd.c)?null:barProd.c*k,f:barProd.f==null||isNaN(barProd.f)?null:barProd.f*k}}
@@ -280,11 +280,14 @@ $('fPanel').addEventListener('click',async e=>{
     const q=+$('barQ').value||1;
     addEntries([{n:f.n,q,kcal:f.kcal*q,p:f.p*q,c:f.c==null?null:f.c*q,f:f.f==null?null:f.f*q}],'bar');openPanel('');return;
   }
-  if(id==='barAdd'){
-    const v=barVals();if(!v){$('barErr').textContent=barProd&&(isNaN(barProd.kcal)||isNaN(barProd.p))?'Kalori ve proteini sayı olarak yaz.':'Miktarı 1–5000 arasında yaz.';return}
+  if(id==='barAdd'||id==='barFav'){
+    const v=barVals();if(!v){$('barErr').className='ferr';$('barErr').textContent=barProd&&(isNaN(barProd.kcal)||isNaN(barProd.p))?'Kalori ve proteini sayı olarak yaz.':'Miktarı 1–5000 arasında yaz.';return}
     if($('barN'))barProd.name=$('barN').value.trim()||'Ürün';
     const n=(baseName(barProd.name).slice(0,48)+' ('+nk(Math.round(v.a))+' '+(barProd.unit==='ml'?'ml':'g')+')');
-    if($('barSave')&&$('barSave').checked)saveFood({n,kcal:v.kcal,p:v.p,c:v.c,f:v.f,b:barCodeCur,a:v.a});
+    const fav=()=>saveFood({n,kcal:v.kcal,p:v.p,c:v.c,f:v.f,b:barCodeCur,a:v.a});
+    /* Sadece Yemeklerime kaydet: günlüğe eklemez, panel açık kalır; istenirse ardından Ekle'ye basılır */
+    if(id==='barFav'){fav();save();$('barErr').className='mute fsm';$('barErr').textContent='Yemeklerime kaydedildi: '+n;if($('barSave'))$('barSave').checked=false;return}
+    if($('barSave')&&$('barSave').checked)fav();
     addEntries([{n,q:1,kcal:v.kcal,p:v.p,c:v.c,f:v.f}],'bar');openPanel('');return;
   }
   if(id==='barStop'){stopCam();return}
