@@ -41,3 +41,21 @@ test.describe('Doğrulanmamış hesaptan çıkış', () => {
     expect(await page.evaluate(() => window.__fb.calls.cleared)).toBe(1);
   });
 });
+
+test.describe('İçerik güvenlik politikası (CSP)', () => {
+  test('izin verilmeyen adrese bağlantı engellenir, izinliler açık', async ({ page }) => {
+    await page.goto('/');
+    expect(await page.locator('meta[http-equiv="Content-Security-Policy"]').count()).toBe(1);
+    const r = await page.evaluate(async () => {
+      const v = [];
+      document.addEventListener('securitypolicyviolation', e => v.push(e.blockedURI));
+      let bad = 'izin verildi';
+      try { await fetch('https://example.com/x'); } catch (e) { bad = 'engellendi'; }
+      await new Promise(res => setTimeout(res, 100));
+      return { bad, v };
+    });
+    expect(r.bad).toBe('engellendi');
+    expect(r.v).toEqual(['https://example.com/x']);
+    page.errors.length = 0; // beklenen CSP uyarısı
+  });
+});
