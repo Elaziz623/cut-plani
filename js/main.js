@@ -7,7 +7,7 @@ if(auth){
   auth.onAuthStateChanged(u=>{
     user=u;ready=true;
     if(u){$('hMail').textContent=u.email;$('accMail').textContent=u.email;if(u.emailVerified)start(u)}
-    else{if(unsub)unsub();unsub=null;ref=null;S=blank();renderAll()}
+    else{if(unsub)unsub();unsub=null;ref=null;cpWait(false);S=blank();renderAll()}
     route();
   });
 }else{
@@ -23,6 +23,7 @@ function checkDay(){
   curDay=d;
   if(sel===prevDow)sel=new Date().getDay();
   if(fDate===prev)fDate=null;
+  if($('wDate').value===prev)$('wDate').value=d;
   $('todayLbl').textContent=new Date().toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long'});
   renderAll();
 }

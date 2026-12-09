@@ -21,7 +21,8 @@ const DEF={goalLo:72,goalHi:74,kcalLo:2200,kcalHi:2400,protLo:150,protHi:170,los
  days:{0:'',1:'',2:'UA',3:'LA',4:'',5:'UB',6:'LB'},times:{2:'16:00–17:15',3:'11:00–12:15',5:'11:00–12:15',6:''},
  meals:[['Kahvaltı','3 yumurta, 2 dilim ekmek, 30 g peynir, domates-salatalık',460,31],['Öğle','Izgara tavuk (~150 g), salata, küçük porsiyon pilav',650,50],['Ara öğün','250 g süzme yoğurt, 1 muz',250,26],['Akşam','Izgara köfte, bol salata, yarım ekmek',650,32],['Gece','1 kutu ton balığı (suda), 1 dilim ekmek',250,27]]};
 const C=()=>{const c=S.cfg||{};return Object.assign({},DEF,c,{days:Object.assign({},DEF.days,c.days||{}),times:Object.assign({},c.days?{}:DEF.times,c.times||{}),meals:Array.isArray(c.meals)?c.meals:DEF.meals})};
-const WK=()=>(S.cfg&&S.cfg.workouts&&Object.keys(S.cfg.workouts).length)?S.cfg.workouts:W;
+/* Kaydedilmiş antrenman listesi boş olabilir (kullanıcı hepsini sildiyse); örnek antrenmanlar sadece hiç liste yoksa kullanılır */
+const WK=()=>(S.cfg&&S.cfg.workouts&&typeof S.cfg.workouts==='object'&&(S.cfg.saved||Object.keys(S.cfg.workouts).length))?S.cfg.workouts:W;
 const PLAN_OF=d=>{const id=C().days[d];return id&&WK()[id]?id:null};
 const shortN=n=>{n=String(n).replace(/\s+/g,'');return n.length>8?n.slice(0,7)+'…':n};
 const nk=n=>Number(n).toLocaleString('tr-TR');
@@ -110,9 +111,12 @@ function cpSend(w){
   for(const [id,o] of Object.entries(w.mon))b.set(mref.doc(id),o,{merge:true});
   return b.commit();
 }
+/* Veri yüklenene kadar ekran dokunuşa kapalı (cpwait); yüklenmeden yapılan değişiklik kaybolurdu. */
+const cpWait=on=>document.body.classList.toggle('cpwait',on);
 function save(){
+  if(ref&&(cpMain===undefined||cpMon===undefined)){st('Yükleniyor…');return}
   S.t=Date.now();renderAll();
-  if(!ref||cpMain===undefined||cpMon===undefined)return;
+  if(!ref)return;
   const next=cpFlat(S);
   const w=cpLegacy(cpMain)?cpFull(S,cpMain):cpWrites(cpBase,next,S,firebase.firestore.FieldValue.delete());
   cpBase=next;
@@ -123,10 +127,11 @@ function save(){
 function listen(uid){
   if(unsub)unsub();
   ref=db.collection('users').doc(uid).collection('apps').doc('cutplan');mref=ref.collection('ay');
-  cpMain=undefined;cpMon=undefined;cpBase={};
+  cpMain=undefined;cpMon=undefined;cpBase={};cpWait(true);
   let srvMain=false,srvMon=false,lsDone=false,migrating=false;
   const upd=()=>{
     if(cpMain===undefined||cpMon===undefined)return;
+    cpWait(false);
     S=cpJoin(cpMain,Object.values(cpMon));cpBase=cpFlat(S);
     const both=srvMain&&srvMon;
     if(both&&!lsDone){
@@ -164,18 +169,33 @@ function renderWorkout(){
   $('dayName').textContent=FULL[sel]+(sel===new Date().getDay()?' · bugün':'');
   if(!k){
     $('wName').textContent='Dinlenme';$('wTime').textContent='';$('prog').textContent='';$('barI').style.width='0';
-    $('exList').innerHTML=`<div class="card rest"><h2>Bugün dinlen</h2><p class="mute" style="margin:0">Dinlenme günü. 8–10 bin adım at.</p></div>`;
+    $('exList').dataset.key='';$('exList').innerHTML=`<div class="card rest"><h2>Bugün dinlen</h2><p class="mute" style="margin:0">Dinlenme günü. 8–10 bin adım at.</p></div>`;
     return;
   }
   const w=WK()[k];const done=(S.sets[date]||{});
   $('wName').textContent=w.n;$('wTime').innerHTML=esc(w.s)+'<br><span class="num">'+esc(C().times[sel]||'Saat ayarlanmadı')+'</span>';
   let tot=0,ok=0;
-  $('exList').innerHTML=w.x.map(([n,s,r],i)=>{
+  /* Aynı antrenman ve gün zaten ekrandaysa liste yeniden çizilmez, sadece güncellenir:
+     böylece yazılmakta olan kg silinmez ve kg yazdıktan hemen sonra basılan set butonu kaybolmaz. */
+  const key=JSON.stringify([k,date,w.x]),L=$('exList');
+  if(L.dataset.key===key){
+    for(const b of L.querySelectorAll('button[data-ex]')){
+      const n=w.x[+b.dataset.ex][0],on=!!(done[n]||[])[+b.dataset.s];
+      tot++;if(on)ok++;b.classList.toggle('done',on);b.setAttribute('aria-pressed',on);
+    }
+    for(const i of L.querySelectorAll('input[data-kg]')){
+      if(i===document.activeElement)continue;
+      const n=w.x[+i.dataset.kg][0],kv=S.kg[n]!=null?String(S.kg[n]):'';if(i.value!==kv)i.value=kv;
+    }
+  }else{
+  L.dataset.key=key;
+  L.innerHTML=w.x.map(([n,s,r],i)=>{
     const a=done[n]||[];tot+=s;
     let b='';for(let j=0;j<s;j++){if(a[j])ok++;b+=`<button class="${a[j]?'done':''}" data-ex="${i}" data-s="${j}" aria-label="${esc(n)} set ${j+1}" aria-pressed="${!!a[j]}">${j+1}</button>`}
     const kv=S.kg[n]!=null?S.kg[n]:'';
     return `<div class="card ex"><div class="exh"><h3>${esc(n)}</h3><span class="num">${s} × ${esc(r)}</span></div><div class="exr"><label class="kg"><input type="text" inputmode="decimal" autocomplete="off" data-kg="${i}" value="${esc(kv)}" aria-label="${esc(n)} kg">kg</label><div class="sets">${b}</div></div></div>`;
   }).join('');
+  }
   $('prog').textContent=`${ok} / ${tot} set tamamlandı`;
   $('barI').style.width=(tot?ok/tot*100:0)+'%';
 }
@@ -224,12 +244,19 @@ function drawChart(){
 const ro=new ResizeObserver(drawChart);ro.observe($('fig'));
 $('wForm').addEventListener('submit',e=>{
   e.preventDefault();const v=parseFloat(String($('wIn').value).replace(',','.'));
-  if(isNaN(v)||v<40||v>200)return;
+  if(isNaN(v)){$('wErr').textContent='Kilonu sayı olarak yaz (örn. 78,4).';return}
+  if(v<40||v>200){$('wErr').textContent='Kilo 40–200 kg arasında olmalı.';return}
+  $('wErr').textContent='';
   syncWDate();const d=$('wDate').value;
   S.w=S.w.filter(p=>p.d!==d);S.w.push({d,kg:Math.round(v*10)/10});
   $('wIn').value='';$('wDate').value=today();save();
 });
-$('wList').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;S.w=S.w.filter(p=>p.d!==b.dataset.del);save()});
+$('wList').addEventListener('click',e=>{
+  const b=e.target.closest('[data-del]');if(!b)return;
+  const p=S.w.find(x=>x.d===b.dataset.del);if(!p)return;
+  S.w=S.w.filter(x=>x!==p);save();
+  undoBar(pretty(p.d)+' tartısı silindi.',()=>{S.w=S.w.filter(x=>x.d!==p.d);S.w.push(p);save()});
+});
 
 function renderLabels(){
   const c=C(),r=(a,b)=>a===b?nk(a):nk(a)+'–'+nk(b);

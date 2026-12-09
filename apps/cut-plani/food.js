@@ -77,7 +77,9 @@ $('fPrev').addEventListener('click',()=>{const [y,m,d]=(fDate||today()).split('-
 $('fNext').addEventListener('click',()=>{const [y,m,d]=(fDate||today()).split('-').map(Number);const n=fmt(new Date(y,m-1,d+1));if(n<=today()){fDate=n;renderFood()}});
 $('fList').addEventListener('click',e=>{
   const b=e.target.closest('[data-fdel]');if(!b)return;
-  setDay(fDate,dayLog(fDate).filter(x=>x.id!==b.dataset.fdel));
+  const d=fDate,arr=dayLog(d),i=arr.findIndex(x=>x.id===b.dataset.fdel);if(i<0)return;
+  const gone=arr[i];setDay(d,arr.filter(x=>x!==gone));
+  undoBar(gone.n+' silindi.',()=>{const a=dayLog(d).slice();a.splice(Math.min(i,a.length),0,gone);setDay(d,a)});
 });
 
 /* ---------- Paneller ---------- */
@@ -113,7 +115,7 @@ function openPanel(kind,opt={}){
   }else if(kind==='ai'){
     P.innerHTML=`<div class="card fpan">${panelHead('Yapay zeka ile ekle')}
       <label class="fld">Ne yedin? Ne kadar?<textarea id="aiT" rows="3" maxlength="500" placeholder="Örn. 5'li ćevapi, yarım somun, çoban salata, 1 ayran"></textarea></label>
-      <div class="f2" style="align-items:center"><label class="ghost ffile">Fotoğraf ekle<input type="file" id="aiF" accept="image/*" capture="environment"></label><span id="aiFn" class="mute fsm"></span></div>
+      <div class="f2" style="align-items:center"><label class="ghost ffile">Fotoğraf ekle<input type="file" id="aiF" accept="image/*"></label><span id="aiFn" class="mute fsm"></span></div>
       <img id="aiImg" class="faimg" alt="Eklenen fotoğraf" hidden>
       <button class="btn" type="button" id="aiGo" style="margin-top:10px">Tahmin et</button>
       <p class="mute fsm" style="margin:8px 0 0">Yazdığın metin ve fotoğraf, tahmin için Google'ın Gemini servisine gönderilir. Sonuçlar tahmindir, kaydetmeden önce kontrol et.</p>

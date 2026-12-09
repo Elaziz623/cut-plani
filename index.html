@@ -114,6 +114,7 @@
 <section id="v-kilo" class="view" aria-label="Kilo takibi">
   <h2 style="font-size:36px;margin:4px 0 10px">Kilo takibi</h2>
   <form class="wform" id="wForm"><input id="wDate" type="date" aria-label="Tarih"><input id="wIn" type="text" inputmode="decimal" autocomplete="off" placeholder="kg" aria-label="Kilo"><button class="btn" type="submit">Kaydet</button></form>
+  <p id="wErr" class="ferr" role="alert"></p>
   <div class="stats"><div><b class="num" id="stLast">–</b><span>Son tartı</span></div><div><b class="num" id="stAvg">–</b><span>7 gün ort.</span></div><div><b class="num" id="stLeft">–</b><span id="stLeftL">Hedefe</span></div></div>
   <div class="card"><div class="fig" id="fig"><svg id="chart" role="img" aria-label="Kilo grafiği"></svg></div><p class="mute" style="font-size:13px;margin:8px 0 0">Mor çizgi 7 günlük ortalama, açık bant <span id="bandL"></span> hedef.</p></div>
   <ul class="wl" id="wList"></ul>
@@ -205,6 +206,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<div id="undo" class="undo" role="status" hidden><span id="undoT"></span><button type="button" id="undoB">Geri al</button></div>
 <script src="js/core.js"></script>
 <script src="js/ai.js"></script>
 <!-- Alt uygulamalar -->
