@@ -122,10 +122,17 @@ test.describe('Düzeltmeler', () => {
     expect(wide).toEqual([]);
   });
 
-  test('yapay zeka fotoğrafı galeriden de seçilebilir', async ({ page }) => {
+  test('yapay zeka fotoğrafı: kamerayla çek ya da galeriden seç', async ({ page }) => {
     await page.goto('/#menu');
     await page.click('[data-add="ai"]');
+    expect(await page.getAttribute('#aiC', 'capture')).toBe('environment');
     expect(await page.getAttribute('#aiF', 'capture')).toBeNull();
+    await expect(page.locator('label:has(#aiC)')).toHaveText('Fotoğraf çek');
+    await expect(page.locator('label:has(#aiF)')).toHaveText('Galeriden seç');
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+    await page.setInputFiles('#aiC', { name: 'kamera.png', mimeType: 'image/png', buffer: png });
+    await expect(page.locator('#aiFn')).toHaveText('Fotoğraf eklendi');
+    await expect(page.locator('#aiImg')).toBeVisible();
   });
 });
 

@@ -132,7 +132,7 @@ function openPanel(kind,opt={}){
   }else if(kind==='ai'){
     P.innerHTML=`<div class="card fpan">${panelHead('Yapay zeka ile ekle')}
       <label class="fld">Ne yedin? Ne kadar?<textarea id="aiT" rows="3" maxlength="500" placeholder="Örn. 5'li ćevapi, yarım somun, çoban salata, 1 ayran"></textarea></label>
-      <div class="f2" style="align-items:center"><label class="ghost ffile">Fotoğraf ekle<input type="file" id="aiF" accept="image/*"></label><span id="aiFn" class="mute fsm"></span></div>
+      <div class="f2 fphoto"><label class="ghost ffile">Fotoğraf çek<input type="file" id="aiC" accept="image/*" capture="environment"></label><label class="ghost ffile">Galeriden seç<input type="file" id="aiF" accept="image/*"></label></div><span id="aiFn" class="mute fsm"></span>
       <img id="aiImg" class="faimg" alt="Eklenen fotoğraf" hidden>
       <button class="btn" type="button" id="aiGo" style="margin-top:10px">Tahmin et</button>
       <p class="mute fsm" style="margin:8px 0 0">Yazdığın metin ve fotoğraf, tahmin için Google'ın Gemini servisine gönderilir. Sonuçlar tahmindir, kaydetmeden önce kontrol et.</p>
@@ -228,7 +228,8 @@ async function barSearch(code){
 function barMissing(head,name){
   barProd={name};
   $('barRes').innerHTML=`${head}<p class="mute fsm">Paketin arkasındaki besin tablosunun fotoğrafını çek, yapay zeka değerleri okusun. Ya da elle gir. Kaydedince bu barkod bir dahakine tanınır.</p>
-    <div class="f2" style="align-items:center"><label class="btn ffile" style="justify-content:center">Etiketi fotoğrafla<input type="file" id="barLblF" accept="image/*"></label><button class="ghost" type="button" id="barMan">Elle gir</button></div>
+    <div class="f2 fphoto"><label class="btn ffile">Etiketi fotoğrafla<input type="file" id="barLblC" accept="image/*" capture="environment"></label><label class="ghost ffile">Galeriden seç<input type="file" id="barLblF" accept="image/*"></label></div>
+    <button class="ghost" type="button" id="barMan" style="margin-top:8px">Elle gir</button>
     <p id="barMsg" class="ferr" role="status"></p>
     <p class="mute fsm" style="margin:4px 0 0">Fotoğraf, okumak için Google'ın Gemini servisine gönderilir.</p>`;
 }
@@ -257,7 +258,7 @@ $('fPanel').addEventListener('input',e=>{
 });
 $('fPanel').addEventListener('submit',e=>{if(e.target.id!=='barF')return;e.preventDefault();stopCam();barSearch($('barCode').value)});
 $('fPanel').addEventListener('change',async e=>{
-  if(e.target.id!=='barLblF'||barBusy)return;
+  if((e.target.id!=='barLblF'&&e.target.id!=='barLblC')||barBusy)return;
   const file=e.target.files&&e.target.files[0];if(!file)return;
   const code=barCodeCur,msg=t=>{if($('barMsg'))$('barMsg').textContent=t};
   if(!navigator.onLine){msg('İnternet bağlantısı yok. Bağlanınca tekrar dene ya da elle gir.');return}
@@ -269,7 +270,7 @@ $('fPanel').addEventListener('change',async e=>{
     if(r.kcal==null){msg('Besin tablosu okunamadı. Tabloyu yakından, net ve düz çekip tekrar dene ya da elle gir.'+(r.not?' ('+r.not+')':''));return}
     barShow({name:r.ad||(barProd&&barProd.name)||'Ürün',kcal:r.kcal,p:r.p,c:r.c,f:r.f,serving:r.paket||null,unit:r.birim,src:'ai',note:r.not});
   }catch(x){msg(/Fotoğraf okunamadı/.test(String(x&&x.message))?'Fotoğraf okunamadı. Başka bir fotoğraf dene.':aiErrMsg(x))}
-  finally{barBusy=false;if($('barLblF'))$('barLblF').value=''}
+  finally{barBusy=false;e.target.value=''}
 });
 $('fPanel').addEventListener('click',async e=>{
   const id=e.target.id;
@@ -308,8 +309,8 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState!==
 /* ---------- Yapay zeka ---------- */
 let aiImgB64=null,aiItems=[],aiBusy=false;
 $('fPanel').addEventListener('change',async e=>{
-  if(e.target.id!=='aiF')return;
-  const file=e.target.files&&e.target.files[0];if(!file)return;
+  if(e.target.id!=='aiF'&&e.target.id!=='aiC')return;
+  const file=e.target.files&&e.target.files[0];e.target.value='';if(!file)return;
   $('aiMsg').textContent='Fotoğraf hazırlanıyor…';
   try{aiImgB64=await fileToJpegB64(file);$('aiImg').src='data:image/jpeg;base64,'+aiImgB64;$('aiImg').hidden=false;$('aiFn').textContent='Fotoğraf eklendi';$('aiMsg').textContent=''}
   catch(x){aiImgB64=null;$('aiMsg').textContent='Fotoğraf okunamadı. Başka bir fotoğraf dene.'}

@@ -175,7 +175,9 @@ test.describe('Barkod bulunamazsa', () => {
     await page.fill('#barCode', '3870000123456');
     await page.click('#barF button');
     await expect(page.locator('#barRes')).toContainText('veritabanında yok');
-    await page.setInputFiles('#barLblF', { name: 'etiket.png', mimeType: 'image/png', buffer: png });
+    expect(await page.getAttribute('#barLblC', 'capture')).toBe('environment');
+    expect(await page.getAttribute('#barLblF', 'capture')).toBeNull();
+    await page.setInputFiles('#barLblC', { name: 'etiket.png', mimeType: 'image/png', buffer: png });
     await expect(page.locator('#barN')).toHaveValue('Protein Shake Vanilla');
     const parts = await page.evaluate(() => window.__aiCalls[0]);
     expect(parts[0].inlineData.mimeType).toBe('image/jpeg');
