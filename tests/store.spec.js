@@ -145,6 +145,7 @@ test.describe('Hesap silme ve dışa aktarma', () => {
     await page.fill('#delPass', 'dogru123');
     await page.fill('#delWord', 'SİL');
     await page.click('#delGo');
+    await expect(page.locator('#auth')).toBeVisible();
     await expect.poll(async () => Object.keys(await docs(page)).filter(k => k.startsWith('users/u-recep'))).toEqual([]);
   });
 });

@@ -87,7 +87,28 @@ $('aForgot').addEventListener('click',async()=>{
   try{await auth.sendPasswordResetEmail(mail);$('aMsg').textContent='Şifre sıfırlama bağlantısını '+mail+' adresine gönderdik. Gereksiz (spam) klasörüne de bak.'}
   catch(x){$('aErr').textContent=errMsg(x)}
 });
-$('accOut').addEventListener('click',()=>{if(auth)auth.signOut();location.hash=''});
+/* Çıkış: önce bekleyen kayıtlar gönderilir (internet yoksa ikinci dokunuşta yine de çıkılır),
+   sonra telefondaki Firestore kopyası (IndexedDB) silinir; ortak telefonda sonraki kişi eski veriyi göremez. */
+let outForce=false;
+async function signOutClean(force){
+  if(!auth)return;
+  if(db&&!force){
+    const ok=await Promise.race([db.waitForPendingWrites().then(()=>true,()=>true),new Promise(r=>setTimeout(()=>r(false),4000))]);
+    if(!ok)return false;
+  }
+  if(unsub){unsub();unsub=null}
+  try{await auth.signOut()}catch(x){}
+  try{await db.terminate();await db.clearPersistence()}catch(x){}
+  try{localStorage.removeItem('cutplan-v1');localStorage.removeItem('y-migrated');localStorage.removeItem('y-rep-last')}catch(x){}
+  location.hash='';location.reload();
+  return true;
+}
+$('accOut').addEventListener('click',async()=>{
+  $('accOut').disabled=true;$('accMsg').textContent='Çıkış yapılıyor…';
+  const r=await signOutClean(outForce);
+  if(r===false){outForce=true;$('accMsg').textContent='Bazı değişiklikler henüz gönderilmedi (internet yok). İnternete bağlanınca tekrar dene ya da yine de çıkmak için tekrar dokun; gönderilmeyenler kaybolur.'}
+  $('accOut').disabled=false;
+});
 $('accReset').addEventListener('click',async()=>{
   if(!auth||!user)return;
   try{await auth.sendPasswordResetEmail(user.email);$('accMsg').textContent='Bağlantıyı '+user.email+' adresine gönderdik.'}catch(x){$('accMsg').textContent=errMsg(x)}
@@ -105,7 +126,7 @@ $('vResend').addEventListener('click',async()=>{
   if(!user)return;
   try{await user.sendEmailVerification();$('vMsg').textContent='Bağlantıyı tekrar gönderdik.'}catch(x){$('vMsg').textContent=errMsg(x)}
 });
-$('vOut').addEventListener('click',()=>{if(auth)auth.signOut();location.hash=''});
+$('vOut').addEventListener('click',()=>signOutClean(true));
 
 /* ---------- Hesap silme ---------- */
 $('delOpen').addEventListener('click',()=>{$('delForm').hidden=false;$('delOpen').hidden=true;$('delMsg').textContent=''});
@@ -127,8 +148,7 @@ $('delForm').addEventListener('submit',async e=>{
     }
     await u.delete();
     await user.delete();
-    try{localStorage.removeItem('cutplan-v1');localStorage.removeItem('y-migrated')}catch(x){}
-    location.hash='';
+    await signOutClean(true);
   }catch(x){$('delMsg').textContent=errMsg(x)}
   $('delGo').disabled=false;
 });

@@ -2,10 +2,14 @@
 // Durum: window.__TEST__ = { user: {uid,email,emailVerified,password}, docs: {path: data} }
 (function () {
   const T = window.__TEST__ || {};
-  const docs = Object.assign({}, T.docs || {});
+  // Çıkışta uygulama önbelleği silip sayfayı yeniler; yenilemeden sonra durum sessionStorage'dan geri gelir.
+  let after = null;
+  try { after = JSON.parse(sessionStorage.getItem('__fbstub') || 'null'); } catch (e) {}
+  const docs = after ? after.docs : Object.assign({}, T.docs || {});
   const listeners = {};           // path -> [cb]
   const authCbs = [];
-  const calls = { resetMails: [], verifyMails: 0, deleted: [] };
+  const calls = after ? after.calls : { resetMails: [], verifyMails: 0, deleted: [] };
+  if (after) calls.reloaded = (calls.reloaded || 0) + 1;
   window.__fb = { docs, calls };
 
   const known = { 'recep@test.com': { password: 'dogru123', uid: 'u-recep', emailVerified: true } };
@@ -25,7 +29,7 @@
   }
   function setUser(u) { current = u; authApi.currentUser = u; setTimeout(() => authCbs.forEach(cb => cb(u)), 0); }
 
-  if (T.user) {
+  if (T.user && !(after && after.out)) {
     known[T.user.email] = { password: T.user.password || 'dogru123', uid: T.user.uid, emailVerified: !!T.user.emailVerified };
     current = makeUser(Object.assign({}, T.user));
   }
@@ -130,7 +134,17 @@
     };
   }
 
-  const fsApi = { enablePersistence: async () => {}, collection: name => colRef(name), batch };
+  let terminated = false;
+  const fsApi = {
+    enablePersistence: async () => {}, collection: name => colRef(name), batch,
+    async waitForPendingWrites() { if (T.pendingForever) await new Promise(() => {}); },
+    async terminate() { terminated = true; calls.terminated = true; },
+    async clearPersistence() {
+      if (!terminated) throw { code: 'failed-precondition' };
+      calls.cleared = (calls.cleared || 0) + 1;
+      sessionStorage.setItem('__fbstub', JSON.stringify({ docs, calls, out: !current }));
+    }
+  };
   const auth = () => authApi;
   auth.EmailAuthProvider = { credential: (email, password) => ({ email, password }) };
   const firestore = () => fsApi;
