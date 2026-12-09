@@ -2,7 +2,7 @@
 /* Yapay zeka: yemek tahmini (Firebase AI Logic + Gemini Developer API, ücretsiz katman).
    Modüler Firebase SDK'sı yalnızca ilk kullanımda yüklenir; giriş/veri için kullanılan compat SDK'dan bağımsızdır.
    Model adı değişirse sadece AI_MODEL'i güncelle. */
-const AI_SDK='https://www.gstatic.com/firebasejs/13.3.0/';
+const AI_SDK='https://www.gstatic.com/firebasejs/13.4.0/';
 /* App Check (Fraud Defense / reCAPTCHA Enterprise) site anahtarı: herkese açık, gizli değildir.
    Yapay zeka isteklerinin yalnızca bu siteden gelmesini sağlar. Google Cloud → Security → Fraud Defense → Keys → Y. */
 const APPCHECK_SITE_KEY='6LcskUIuAAAAAJBFA1sJ-b5L3XG8YoHSxCsJdpWp';
