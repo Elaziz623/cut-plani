@@ -61,7 +61,7 @@ Klasör düzeni: Y çekirdeği `js/` ve `css/` altında; her alt uygulama `apps/
 ## Çalışma şekli
 1. Her değişiklik ayrı bir dalda yapılır ve pull request ile `main`'e girer. `main`'e doğrudan push yapma.
 2. Değişiklikten sonra `npm test` çalıştır; hepsi geçmeden PR açma. Yeni davranışa test ekle.
-3. Arayüzü değiştirdiysen telefon boyutunda (390 px) ekran görüntüsü alıp kendin bak.
+3. Arayüzü değiştirdiysen telefon boyutunda (390 px) ekran görüntüsü alıp kendin bak. `tests/smoke.spec.js` her PR'da ana ekranları 390 px'te açık/koyu temada gezer (eksik dosya, JS hatası, taşan öğe arar) ve görüntüleri CI'da `ekran-goruntuleri` olarak yükler.
 4. `APP_VERSION`'a ve `CHANGELOG.md`'ye **dokunma**. Bunun yerine `degisiklikler/<dal-adı>.md` not dosyası ekle (ilk satır `tür: büyük|özellik|düzeltme`, sonra `- ` ile Türkçe satırlar; bkz. `degisiklikler/README.md`). PR birleşince **Sürüm ver** işi (`.github/workflows/surum.yml`) sürümü artırır, CHANGELOG'a yazar, notu siler ve `main`'e "Sürüm x.y.z" commit'i atar (main koruması test ister: commit önce `surum/x.y.z` dalında Testler'den geçer, sonra main'e alınır; dal silinir). Böylece paralel PR'lar sürüm numarasında çakışmaz. Dosya listesi değiştiyse `sw.js`'teki `C`'yi yine elle artır.
 5. PR açıklamasında: ne değişti, neden, nasıl test edildi, kullanıcının yapması gereken bir şey var mı.
 6. Büyük ya da geri dönüşü zor değişikliklerden önce (veri biçimi, giriş sistemi) kullanıcıya sor ve yedek dal aç.
