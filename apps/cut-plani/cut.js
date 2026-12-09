@@ -1,7 +1,7 @@
 'use strict';
-/* Cut Planı — Y'nin alt uygulaması: veri, antrenman, kilo, plan, plan ayarları.
+/* Y Fit — Y'nin alt uygulaması: veri, antrenman, kilo, plan, plan ayarları.
    Ortak araçlar (core.js): $, esc, user, db, route. Firestore: users/{uid}/apps/cutplan (+ alt koleksiyon ay/). */
-/* ---------- Cut Planı ---------- */
+/* ---------- Y Fit ---------- */
 const FULL=['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
 const SHORT=['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'];
 const W={

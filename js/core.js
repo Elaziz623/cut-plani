@@ -17,7 +17,7 @@ const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 
 /* ---------- Uygulama rafı: yeni uygulamalar buraya eklenir ---------- */
 const APPS=[
- {id:'cut',doc:'cutplan',subs:['ay'],read:r=>cutRead(r),name:'Cut Planı',desc:'Antrenman, kilo ve menü',open:'#bugun',color:'#7c3aed',icon:'<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/>'}
+ {id:'cut',doc:'cutplan',subs:['ay'],read:r=>cutRead(r),name:'Y Fit',desc:'Antrenman, kilo ve menü',open:'#bugun',color:'#7c3aed',icon:'<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/>'}
 ];
 $('apps').innerHTML=APPS.map(a=>`<a class="tile" href="${a.open}"><span class="ic" style="background:${a.color}"><svg viewBox="0 0 24 24" width="30" height="30">${a.icon}</svg></span><b>${esc(a.name)}</b><span>${esc(a.desc)}</span></a>`).join('')+'<div class="tile soon" aria-disabled="true"><span class="ic"></span><b>Yeni uygulama</b><span>Yakında</span></div>';
 

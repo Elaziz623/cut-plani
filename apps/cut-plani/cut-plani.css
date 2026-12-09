@@ -1,4 +1,4 @@
-/* Cut Planı (Y alt uygulaması) stilleri: antrenman, kilo, plan, ayarlar, alt menü, Beslenme. Ortak değişkenler ve bileşenler css/app.css içinde. */
+/* Y Fit (Y alt uygulaması) stilleri: antrenman, kilo, plan, ayarlar, alt menü, Beslenme. Ortak değişkenler ve bileşenler css/app.css içinde. */
 #cut{padding-bottom:84px}
 #cut header{padding:calc(14px + env(safe-area-inset-top)) 16px 12px}
 #cut header .top{display:flex;align-items:center;gap:6px}

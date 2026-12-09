@@ -66,16 +66,16 @@ test.describe('Giriş yapılmamışken', () => {
 test.describe('Giriş yapılmışken', () => {
   test.use({ state: { user: RECEP } });
 
-  test('ana menüde Cut Planı kartı var ve açılıyor', async ({ page }) => {
+  test('ana menüde Y Fit kartı var ve açılıyor', async ({ page }) => {
     await page.goto('/#ana');
     await expect(page.locator('#home')).toBeVisible();
-    await page.click('.tile >> text=Cut Planı');
+    await page.click('.tile >> text=Y Fit');
     await expect(page.locator('#cut')).toBeVisible();
     await expect(page.locator('#v-bugun')).toBeVisible();
     await expect(page.locator('#days button')).toHaveCount(7);
   });
 
-  test('Cut Planı sekmeleri açılıyor', async ({ page }) => {
+  test('Y Fit sekmeleri açılıyor', async ({ page }) => {
     for (const v of ['bugun', 'kilo', 'menu', 'plan', 'ayarlar']) {
       await page.goto('/#' + v);
       await expect(page.locator('#v-' + v)).toBeVisible();
