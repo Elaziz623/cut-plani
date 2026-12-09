@@ -39,8 +39,27 @@ const AI_PROG_SYS='Sen deneyimli ve dikkatli bir kişisel antrenörsün. Sana ku
   'Hareket adlarını Türkiye\'deki spor salonlarında yaygın kullanılan şekilde yaz (örn. Squat, Leg press, Lat pulldown, Şınav, Plank). '+
   'Set 1 ile 6 arasında olsun. Antrenman adları, odak ve not Türkçe olsun. Antrenmanla ilgisi olmayan bir istek gelirse programı değiştirmeden döndür ve not alanında kısaca açıkla.';
 
+/* Besin etiketi okuma (Cut Planı › Barkod: ürün veritabanında yoksa) */
+const AI_LABEL_SCHEMA={type:'object',properties:{
+  bulundu:{type:'boolean',description:'Fotoğrafta okunabilir bir besin değerleri tablosu var mı'},
+  ad:{type:'string',description:'Paketteki ürün adı ve marka, kısa; okunamıyorsa boş'},
+  birim:{type:'string',enum:['g','ml'],description:'Değerler 100 g için mi 100 ml için mi'},
+  kcal:{type:'number',description:'100 g/ml başına enerji, kcal'},
+  p:{type:'number',description:'100 g/ml başına protein, gram'},
+  c:{type:'number',description:'100 g/ml başına karbonhidrat, gram'},
+  f:{type:'number',description:'100 g/ml başına yağ, gram'},
+  paket:{type:'number',description:'Paketin ya da 1 porsiyonun miktarı (g ya da ml); yazmıyorsa 0'},
+  not:{type:'string',description:'Okumada emin olunmayan nokta, tek kısa Türkçe cümle; yoksa boş'}
+},required:['bulundu','ad','birim','kcal','p','c','f','paket','not']};
+const AI_LABEL_SYS='Sen gıda paketlerindeki besin değerleri tablosunu okuyan bir asistansın. Tahmin etme, tablodaki sayıları oku. '+
+  'Etiket Boşnakça, Hırvatça, Sırpça, Slovence, İngilizce, Almanca, Türkçe ya da başka bir dilde olabilir: '+
+  'Energija/Energie/Energy/Enerji, Bjelančevine/Proteini/Eiweiß/Protein, Ugljikohidrati/Kohlenhydrate/Carbohydrate/Karbonhidrat, Masti/Fett/Fat/Yağ. '+
+  'Değerleri 100 g ya da 100 ml için ver. Tablo yalnızca porsiyon başına değer veriyorsa porsiyon miktarını kullanarak 100 g/ml\'ye çevir. '+
+  'Sadece kJ yazıyorsa 4,184\'e bölerek kcal\'ye çevir. Virgüllü ondalıkları doğru oku (ör. 5,2 = 5.2). '+
+  'Fotoğrafta besin tablosu yoksa ya da okunamıyorsa bulundu=false yap, sayıları 0 ver ve not alanında kısaca açıkla.';
+
 let aiModelP={},aiModelIx=0;
-/* kind: 'food' (yemek tahmini) ya da 'prog' (antrenman programı). Her tür kendi sistem talimatı ve şemasıyla önbelleğe alınır. */
+/* kind: 'food' (yemek tahmini), 'label' (besin etiketi) ya da 'prog' (antrenman programı). Her tür kendi sistem talimatı ve şemasıyla önbelleğe alınır. */
 function aiModel(kind='food'){
   if(!aiModelP[kind])aiModelP[kind]=(async()=>{
     const [fbApp,fbAi,fbAc]=await Promise.all([import(AI_SDK+'firebase-app.js'),import(AI_SDK+'firebase-ai.js'),import(AI_SDK+'firebase-app-check.js')]);
@@ -49,7 +68,7 @@ function aiModel(kind='food'){
       app=fbApp.initializeApp(FIREBASE_CONFIG,'y-ai');
       fbAc.initializeAppCheck(app,{provider:new fbAc.ReCaptchaEnterpriseProvider(APPCHECK_SITE_KEY),isTokenAutoRefreshEnabled:true});
     }
-    const k=kind==='prog'?{sys:AI_PROG_SYS,schema:AI_PROG_SCHEMA,temp:0.4}:{sys:AI_SYS,schema:AI_SCHEMA,temp:0.2};
+    const k=kind==='prog'?{sys:AI_PROG_SYS,schema:AI_PROG_SCHEMA,temp:0.4}:kind==='label'?{sys:AI_LABEL_SYS,schema:AI_LABEL_SCHEMA,temp:0}:{sys:AI_SYS,schema:AI_SCHEMA,temp:0.2};
     return fbAi.getGenerativeModel(fbAi.getAI(app,{backend:new fbAi.GoogleAIBackend()}),{
       model:AI_MODELS[aiModelIx],systemInstruction:k.sys,
       generationConfig:{responseMimeType:'application/json',responseJsonSchema:k.schema,temperature:k.temp}
@@ -81,6 +100,16 @@ async function aiEstimate(text,imageB64){
     not:String(j.not||'').slice(0,300),
     items:(Array.isArray(j.items)?j.items:[]).slice(0,15).map(i=>({n:String(i.n||'Yiyecek').slice(0,60),miktar:String(i.miktar||'').slice(0,40),kcal:num(i.kcal),p:num(i.p),c:num(i.c),f:num(i.f)}))
   };
+}
+
+/* Besin etiketi fotoğrafından 100 g/ml değerleri: {ad, birim, kcal, p, c, f, paket, not} ya da okunamazsa {not} */
+async function aiLabel(imageB64){
+  const r=await aiGen('label',[{inlineData:{mimeType:'image/jpeg',data:imageB64}},{text:'Bu paketin besin değerleri tablosunu oku.'}]);
+  const j=JSON.parse(r.response.text());
+  const num=(v,max)=>{const n=Number(v);return isNaN(n)?0:Math.min(max,Math.max(0,Math.round(n*10)/10))};
+  const o={not:String(j.not||'').slice(0,200)};
+  if(!j.bulundu||!(Number(j.kcal)>0||Number(j.p)>0))return o;
+  return Object.assign(o,{ad:String(j.ad||'').trim().slice(0,50),birim:j.birim==='ml'?'ml':'g',kcal:num(j.kcal,900),p:num(j.p,100),c:num(j.c,100),f:num(j.f,100),paket:num(j.paket,5000)});
 }
 
 function aiStatus(e){const m=String(e&&e.message||'').match(/\[(\d{3})/);return m?+m[1]:0}
