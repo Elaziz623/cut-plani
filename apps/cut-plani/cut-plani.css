@@ -132,6 +132,7 @@
 .fres{margin-top:10px}
 .fcalc{font-weight:600;margin:4px 0 8px}
 .ffile{position:relative;display:inline-flex;align-items:center;cursor:pointer}
+.fphoto{align-items:stretch}.fphoto .ffile{flex:1;justify-content:center;text-align:center}
 .ffile input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .faimg[hidden]{display:none}
 .faimg{display:block;max-width:100%;max-height:200px;border-radius:12px;margin-top:10px}
