@@ -1,6 +1,6 @@
 # Değişiklik listesi
 
-Her yayında `js/core.js` içindeki `APP_VERSION` artırılır ve buraya bir satır eklenir.
+Bu dosyayı elle düzenleme: PR'lar `degisiklikler/` klasörüne not ekler, `main`'e birleşince **Sürüm ver** işi `APP_VERSION`'ı artırıp buraya yazar.
 Sürüm numarası: `büyük.orta.küçük` — büyük: veriyi ya da girişi etkileyen köklü değişiklik, orta: yeni özellik, küçük: düzeltme.
 
 ## 1.10.0 — 2026-12-09

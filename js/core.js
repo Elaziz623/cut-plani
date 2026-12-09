@@ -1,5 +1,5 @@
 'use strict';
-/* Sürüm: her yayında artır ve CHANGELOG.md'ye yaz. */
+/* Sürüm: elle değiştirme; main'e birleşince .github/workflows/surum.yml artırır (bkz. degisiklikler/README.md). */
 const APP_VERSION='1.10.0';
 /* Y çekirdeği: ayarlar, yardımcılar, uygulama rafı, yönlendirme, Firebase, giriş/kayıt, doğrulama, hesap silme. Yüklenme sırası: core.js → ai.js → alt uygulamalar (apps/*) → main.js */
 /* Firebase web ayarları: Firebase konsolu → Project settings → Your apps → firebaseConfig */
