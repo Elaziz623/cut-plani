@@ -3,6 +3,17 @@
 Bu dosyayı elle düzenleme: PR'lar `degisiklikler/` klasörüne not ekler; birleştirmeden sonra `npm run surum` ile açılan "Sürüm x.y.z" PR'ı `APP_VERSION`'ı artırıp buraya yazar.
 Sürüm numarası: `büyük.orta.küçük` — büyük: veriyi ya da girişi etkileyen köklü değişiklik, orta: yeni özellik, küçük: düzeltme.
 
+## 1.10.2 — 2026-12-09
+- Uygulama gece açık kalırsa sabah girilen kilo artık dünün değil bugünün tarihine kaydediliyor.
+- Antrenmanda kg yazıp hemen set butonuna basınca set artık işaretleniyor.
+- kg yazarken kayıt tamamlanınca ya da başka cihazdan veri gelince yazılan değer silinmiyor.
+- Kilo 40–200 kg dışında ya da sayı değilse mesaj gösteriliyor.
+- Günlükten yemek ya da tartı silince birkaç saniye "Geri al" çıkıyor.
+- Ayarlarda bütün antrenmanlar silinirse örnek antrenmanlar geri gelmiyor.
+- Çok uzun antrenman ve hareket adları ekranı taşırmıyor.
+- Veri yüklenirken ekran dokunuşa kapalı; yüklenmeden yapılan değişiklik kaybolmuyor.
+- Yapay zekâya fotoğraf eklerken galeriden de seçilebiliyor.
+
 ## 1.10.1 — 2026-12-09
 - Geliştirme: değişiklik notları ayrı dosyalarda tutuluyor, sürüm numarası birleştirmeden sonra veriliyor; aynı anda açılan değişiklikler birbirini bozmaz. Görünüm değişmedi.
 - Geliştirme: her değişiklikte uygulama telefonda açık ve koyu temada otomatik geziliyor; eksik dosya ve taşan öğeler yakalanıyor. Görünüm değişmedi.
