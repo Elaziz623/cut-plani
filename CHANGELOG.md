@@ -1,7 +1,11 @@
 # Değişiklik listesi
 
-Bu dosyayı elle düzenleme: PR'lar `degisiklikler/` klasörüne not ekler, `main`'e birleşince **Sürüm ver** işi `APP_VERSION`'ı artırıp buraya yazar.
+Bu dosyayı elle düzenleme: PR'lar `degisiklikler/` klasörüne not ekler; birleştirmeden sonra `npm run surum` ile açılan "Sürüm x.y.z" PR'ı `APP_VERSION`'ı artırıp buraya yazar.
 Sürüm numarası: `büyük.orta.küçük` — büyük: veriyi ya da girişi etkileyen köklü değişiklik, orta: yeni özellik, küçük: düzeltme.
+
+## 1.10.1 — 2026-12-09
+- Geliştirme: değişiklik notları ayrı dosyalarda tutuluyor, sürüm numarası birleştirmeden sonra veriliyor; aynı anda açılan değişiklikler birbirini bozmaz. Görünüm değişmedi.
+- Geliştirme: her değişiklikte uygulama telefonda açık ve koyu temada otomatik geziliyor; eksik dosya ve taşan öğeler yakalanıyor. Görünüm değişmedi.
 
 ## 1.10.0 — 2026-12-09
 - Kilo sekmesinde tarih seçici: geçmiş bir güne de tartı girilebiliyor (ileri tarih seçilemez, o günde kayıt varsa üzerine yazılır).

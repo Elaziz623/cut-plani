@@ -4,7 +4,6 @@ on:
   push:
     branches: [main]
   pull_request:
-  workflow_dispatch: # Sürüm ver işi, sürüm commit'ini main'e almadan önce bununla test eder
 
 permissions:
   contents: read

@@ -3,7 +3,8 @@
   "private": true,
   "description": "Y: kişisel uygulama rafı (PWA). Testler için geliştirme bağımlılıkları.",
   "scripts": {
-    "test": "playwright test"
+    "test": "playwright test",
+    "surum": "node scripts/surum.js"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0"
