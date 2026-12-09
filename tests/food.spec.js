@@ -158,6 +158,81 @@ test.describe('Barkod', () => {
   });
 });
 
+test.describe('Barkod bulunamazsa', () => {
+  test.use({ state: { user: RECEP } });
+  const stubAi = async page => {
+    const dir = path.join(__dirname, 'stubs');
+    for (const m of ['app', 'app-check', 'ai']) await page.route(`**/firebasejs/13.3.0/firebase-${m}.js`, r => r.fulfill({ contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(path.join(dir, `firebase-${m}-mod.js`), 'utf8') }));
+  };
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQVR4nGP8z8DwnwEJMDEgAUYGBgYAN+UD/fN1JYEAAAAASUVORK5CYII=', 'base64');
+
+  test('etiket fotoğrafı okunur, barkodla kaydedilir ve bir dahakine internetsiz tanınır', async ({ page }) => {
+    await stubAi(page);
+    let offCalls = 0;
+    await page.route('https://world.openfoodfacts.org/**', r => { offCalls++; return r.fulfill({ status: 404, json: { status: 0 } }); });
+    await page.goto('/#menu');
+    await page.click('[data-add="bar"]');
+    await page.fill('#barCode', '3870000123456');
+    await page.click('#barF button');
+    await expect(page.locator('#barRes')).toContainText('veritabanında yok');
+    await page.setInputFiles('#barLblF', { name: 'etiket.png', mimeType: 'image/png', buffer: png });
+    await expect(page.locator('#barN')).toHaveValue('Protein Shake Vanilla');
+    const parts = await page.evaluate(() => window.__aiCalls[0]);
+    expect(parts[0].inlineData.mimeType).toBe('image/jpeg');
+    await expect(page.locator('#barAmt')).toHaveValue('500');
+    await expect(page.locator('#barCalc')).toHaveText('300 kcal · 50 g protein');
+    await expect(page.locator('#barSave')).toBeChecked();
+    await page.fill('#b1p', '11');
+    await expect(page.locator('#barCalc')).toHaveText('300 kcal · 55 g protein');
+    await page.click('#barAdd');
+    await expect(page.locator('#fK')).toHaveText('300 / 2.400 kcal');
+    await expect(page.locator('#fList')).toContainText('Protein Shake Vanilla (500 ml)');
+    const d = await readCut(page);
+    expect(d.foods.find(f => f.b === '3870000123456')).toMatchObject({ n: 'Protein Shake Vanilla (500 ml)', kcal: 300, p: 55, a: 500 });
+    // ikinci okutma: Yemeklerim'den, veritabanına sorulmadan
+    const before = offCalls;
+    await page.click('[data-add="bar"]');
+    await page.fill('#barCode', '3870000123456');
+    await page.click('#barF button');
+    await expect(page.locator('#barRes')).toContainText('Yemeklerimde kayıtlı');
+    await expect(page.locator('#barCalc')).toHaveText('300 kcal · 55 g protein');
+    await page.fill('#barAmt', '250');
+    await expect(page.locator('#barCalc')).toHaveText('150 kcal · 28 g protein');
+    await page.click('#barAdd');
+    await expect(page.locator('#fK')).toHaveText('450 / 2.400 kcal');
+    await expect(page.locator('#fList')).toContainText('Protein Shake Vanilla (250 ml)');
+    expect(offCalls).toBe(before);
+    expect((await readCut(page)).foods.filter(f => f.b).length).toBe(1);
+  });
+
+  test('etiket okunamazsa mesaj; elle girilen barkodla kaydedilir', async ({ page }) => {
+    await stubAi(page);
+    await page.addInitScript(() => { window.__aiLabel = { bulundu: false, ad: '', birim: 'g', kcal: 0, p: 0, c: 0, f: 0, paket: 0, not: 'Tablo bulanık.' }; });
+    await page.route('https://world.openfoodfacts.org/**', r => r.fulfill({ status: 404, json: { status: 0 } }));
+    await page.goto('/#menu');
+    await page.click('[data-add="bar"]');
+    await page.fill('#barCode', '3870000999999');
+    await page.click('#barF button');
+    await page.setInputFiles('#barLblF', { name: 'etiket.png', mimeType: 'image/png', buffer: png });
+    await expect(page.locator('#barMsg')).toContainText('okunamadı');
+    await expect(page.locator('#barMsg')).toContainText('Tablo bulanık.');
+    await page.click('#barMan');
+    await expect(page.locator('#mS')).toBeChecked();
+    await page.fill('#mN', 'Bar');
+    await page.fill('#mK', '200');
+    await page.fill('#mP', '20');
+    await page.click('#manF button[type=submit]');
+    await expect(page.locator('#fK')).toHaveText('200 / 2.400 kcal');
+    await page.click('[data-add="bar"]');
+    await page.fill('#barCode', '3870000999999');
+    await page.click('#barF button');
+    await expect(page.locator('#barRes')).toContainText('Yemeklerimde kayıtlı');
+    await page.locator('#barQ').selectOption('2');
+    await page.click('#barAddQ');
+    await expect(page.locator('#fK')).toHaveText('600 / 2.400 kcal');
+  });
+});
+
 test.describe('Yapay zeka', () => {
   test.use({ state: { user: RECEP } });
   const stubAi = async page => {

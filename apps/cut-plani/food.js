@@ -34,11 +34,17 @@ function addEntries(list,src){
   for(const e of list)arr.push({id:newId(),n:String(e.n).slice(0,60),q:e.q||1,kcal:r0(e.kcal),p:r0(e.p),c:e.c==null||isNaN(e.c)?null:r0(e.c),f:e.f==null||isNaN(e.f)?null:r0(e.f),src,t});
   setDay(d,arr);
 }
+/* b: barkod (isteğe bağlı), a: 1 porsiyonun g/ml miktarı (isteğe bağlı). Aynı barkodlu eski kayıt yenisiyle değişir. */
 function saveFood(f){
-  const list=foodsList().slice();
-  list.push({id:newId(),n:String(f.n).slice(0,60),d:String(f.d||'').slice(0,120),kcal:r0(f.kcal),p:r0(f.p),c:f.c==null||isNaN(f.c)?null:r0(f.c),f:f.f==null||isNaN(f.f)?null:r0(f.f)});
+  const b=f.b?String(f.b).replace(/\D/g,'').slice(0,14):'';
+  const list=foodsList().filter(x=>!b||x.b!==b);
+  const o={id:newId(),n:String(f.n).slice(0,60),d:String(f.d||'').slice(0,120),kcal:r0(f.kcal),p:r0(f.p),c:f.c==null||isNaN(f.c)?null:r0(f.c),f:f.f==null||isNaN(f.f)?null:r0(f.f)};
+  if(b)o.b=b;
+  if(f.a>0)o.a=Math.round(f.a*10)/10;
+  list.push(o);
   setFoods(list);
 }
+function foodByCode(code){return foodsList().find(x=>x.b&&x.b===code)||null}
 
 /* ---------- Özet, liste, hafta ---------- */
 function sums(arr){return arr.reduce((a,e)=>({kcal:a.kcal+(e.kcal||0),p:a.p+(e.p||0),c:a.c+(e.c||0),f:a.f+(e.f||0),cf:a.cf||e.c!=null||e.f!=null}),{kcal:0,p:0,c:0,f:0,cf:false})}
@@ -111,11 +117,11 @@ function openPanel(kind,opt={}){
       <div class="f2"><label class="fld">Kalori (kcal)<input id="mK" inputmode="decimal" autocomplete="off"></label><label class="fld">Protein (g)<input id="mP" inputmode="decimal" autocomplete="off"></label></div>
       <div class="f2"><label class="fld">Karbonhidrat (g) <span class="mute">isteğe bağlı</span><input id="mC" inputmode="decimal" autocomplete="off"></label><label class="fld">Yağ (g) <span class="mute">isteğe bağlı</span><input id="mF" inputmode="decimal" autocomplete="off"></label></div>
       <p class="mute fsm" style="margin:0 0 8px">Değerleri 1 porsiyon için yaz.</p>
-      ${opt.saveOnly?'':`<div class="f2" style="align-items:center">${qSelect('mQ')}<label class="ck2"><input type="checkbox" id="mS"> Yemeklerime de kaydet</label></div>`}
+      ${opt.saveOnly?'':`<div class="f2" style="align-items:center">${qSelect('mQ')}<label class="ck2"><input type="checkbox" id="mS"${opt.b?' checked':''}> ${opt.b?'Yemeklerime kaydet (barkod tanınsın)':'Yemeklerime de kaydet'}</label></div>`}
       <p id="mErr" class="ferr" role="alert"></p>
       <button class="btn" type="submit">${opt.saveOnly?'Listeme kaydet':'Ekle'}</button>
      </form></div>`;
-    $('manF').dataset.saveOnly=opt.saveOnly?'1':'';
+    $('manF').dataset.saveOnly=opt.saveOnly?'1':'';$('manF').dataset.b=opt.b||'';
     $('mN').focus();
   }else if(kind==='bar'){
     const can='BarcodeDetector' in window&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia;
@@ -141,7 +147,7 @@ $('fPanel').addEventListener('click',e=>{if(e.target.closest('[data-close]'))ope
 function favRows(){
   const q=($('favQ')&&$('favQ').value||'').toLocaleLowerCase('tr-TR').trim();
   const list=foodsList().filter(f=>!q||f.n.toLocaleLowerCase('tr-TR').includes(q));
-  $('favL').innerHTML=list.length?list.map(f=>`<li data-fid="${esc(f.id)}"><div class="fl"><b>${esc(f.n)}</b><div class="mute fsm">1 porsiyon · ${nk(f.kcal)} kcal · ${nk(f.p)} g protein${f.d?' · '+esc(f.d):''}</div></div><div class="favc">${qSelect('q-'+esc(f.id))}<button class="btn" type="button" data-fav-add>Ekle</button><button class="x" type="button" data-fav-del aria-label="${esc(f.n)} yemeğini listeden sil">×</button></div></li>`).join('')
+  $('favL').innerHTML=list.length?list.map(f=>`<li data-fid="${esc(f.id)}"><div class="fl"><b>${esc(f.n)}</b><div class="mute fsm">${f.b?'Barkodlu · ':''}1 porsiyon · ${nk(f.kcal)} kcal · ${nk(f.p)} g protein${f.d?' · '+esc(f.d):''}</div></div><div class="favc">${qSelect('q-'+esc(f.id))}<button class="btn" type="button" data-fav-add>Ekle</button><button class="x" type="button" data-fav-del aria-label="${esc(f.n)} yemeğini listeden sil">×</button></div></li>`).join('')
     :`<li class="mute fempty">${q?'Bulunamadı.':'Listen boş. Sık yediklerini kaydet, tek dokunuşla ekle.'}</li>`;
 }
 $('fPanel').addEventListener('input',e=>{if(e.target.id==='favQ')favRows()});
@@ -167,7 +173,7 @@ $('fPanel').addEventListener('submit',e=>{
   if(!n){$('mErr').textContent='Yemeğin adını yaz.';return}
   if(isNaN(k)||k<0||k>5000){$('mErr').textContent='Kaloriyi 0–5000 arasında bir sayı olarak yaz.';return}
   if(isNaN(p)||p<0||p>500){$('mErr').textContent='Proteini 0–500 g arasında bir sayı olarak yaz.';return}
-  const base={n,kcal:k,p,c:isNaN(c)?null:c,f:isNaN(f)?null:f};
+  const base={n,kcal:k,p,c:isNaN(c)?null:c,f:isNaN(f)?null:f,b:e.target.dataset.b||''};
   if(e.target.dataset.saveOnly){saveFood(base);save();openPanel('fav');return}
   const q=+$('mQ').value||1;
   if($('mS').checked)saveFood(base);
@@ -194,38 +200,90 @@ async function offLookup(code){
   if(kcal==null)return {name:String(P.product_name||'Ürün'),missing:true};
   return {name:[P.product_name,P.brands].filter(Boolean).join(' · ').slice(0,60)||'Ürün',kcal,p:g('proteins_100g')||0,c:g('carbohydrates_100g'),f:g('fat_100g'),serving:Number(P.serving_quantity)||null,servingText:String(P.serving_size||'')};
 }
+let barCodeCur='',barBusy=false;
+const baseName=n=>String(n||'').replace(/\s*\(\d+(?:[.,]\d+)?\s*(?:g|ml)\)$/,'').trim();
 async function barSearch(code){
   code=String(code).replace(/\D/g,'');
   const R=$('barRes');if(!R)return;
   if(code.length<8){R.innerHTML='<p class="ferr">Barkod en az 8 rakam olmalı.</p>';return}
-  $('barCode').value=code;R.innerHTML='<p class="mute">Aranıyor…</p>';
+  $('barCode').value=code;barCodeCur=code;barProd=null;
+  /* Önce Yemeklerim: daha önce kaydedilen barkod internetsiz de tanınır */
+  const mine=foodByCode(code);
+  if(mine){
+    if(mine.a>0){barShow({name:baseName(mine.n),kcal:mine.kcal/mine.a*100,p:mine.p/mine.a*100,c:mine.c==null?null:mine.c/mine.a*100,f:mine.f==null?null:mine.f/mine.a*100,serving:mine.a,unit:/\bml\)$/.test(mine.n)?'ml':'g',src:'mine'});return}
+    R.innerHTML=`<div class="fres" data-fid="${esc(mine.id)}"><b>${esc(mine.n)}</b><div class="mute fsm">Yemeklerimde kayıtlı · 1 porsiyon · ${nk(mine.kcal)} kcal · ${nk(mine.p)} g protein</div>
+      <div class="f2" style="align-items:center;margin-top:8px">${qSelect('barQ')}<button class="btn" type="button" id="barAddQ">Ekle</button></div></div>`;
+    return;
+  }
+  R.innerHTML='<p class="mute">Aranıyor…</p>';
   try{
     const p=await offLookup(code);
-    if(!$('barRes'))return;
-    if(!p){R.innerHTML=`<p>Bu ürün veritabanında yok.</p><button class="ghost" type="button" id="barMan">Elle gir</button>`;barProd=null;return}
-    if(p.missing){R.innerHTML=`<p><b>${esc(p.name)}</b> bulundu ama besin değerleri eksik.</p><button class="ghost" type="button" id="barMan">Elle gir</button>`;barProd={name:p.name};return}
-    barProd=p;
-    const amt=p.serving||100;
-    R.innerHTML=`<div class="fres"><b>${esc(p.name)}</b><div class="mute fsm">100 g/ml: ${nk(r0(p.kcal))} kcal · ${nk(Math.round(p.p*10)/10)} g protein${p.servingText?' · Porsiyon: '+esc(p.servingText):''}</div>
-      <label class="fld" style="margin-top:8px">Ne kadar? (g ya da ml)<input id="barAmt" inputmode="decimal" autocomplete="off" value="${esc(nk(amt))}"></label>
+    if(!$('barRes')||barCodeCur!==code)return;
+    if(!p){barMissing('<p>Bu ürün veritabanında yok.</p>','');return}
+    if(p.missing){barMissing(`<p><b>${esc(p.name)}</b> bulundu ama besin değerleri eksik.</p>`,p.name);return}
+    barShow(Object.assign(p,{src:'off'}));
+  }catch(x){if($('barRes'))barMissing('<p class="ferr">Ürün veritabanına ulaşılamadı. İnternet bağlantını kontrol et.</p>','')}
+}
+/* Ürün bulunamadı: etiket fotoğrafı (yapay zeka) ya da elle giriş; ikisi de barkodla kaydedilir */
+function barMissing(head,name){
+  barProd={name};
+  $('barRes').innerHTML=`${head}<p class="mute fsm">Paketin arkasındaki besin tablosunun fotoğrafını çek, yapay zeka değerleri okusun. Ya da elle gir. Kaydedince bu barkod bir dahakine tanınır.</p>
+    <div class="f2" style="align-items:center"><label class="btn ffile" style="justify-content:center">Etiketi fotoğrafla<input type="file" id="barLblF" accept="image/*"></label><button class="ghost" type="button" id="barMan">Elle gir</button></div>
+    <p id="barMsg" class="ferr" role="status"></p>
+    <p class="mute fsm" style="margin:4px 0 0">Fotoğraf, okumak için Google'ın Gemini servisine gönderilir.</p>`;
+}
+function barShow(p){
+  barProd=p;
+  const amt=p.serving||100,u=p.unit==='ml'?'ml':'g',ai=p.src==='ai';
+  const per=ai?`<label class="fld" style="margin-top:8px">Ürün adı<input id="barN" autocomplete="off" maxlength="50" value="${esc(p.name)}"></label>
+      <p class="mute fsm" style="margin:0 0 4px">Etiketten okunan değerler (100 ${u} için). Kontrol et, gerekirse düzelt.</p>
+      <div class="ai4"><label>kcal<input id="b1k" inputmode="decimal" value="${esc(nk(p.kcal))}"></label><label>Protein<input id="b1p" inputmode="decimal" value="${esc(nk(p.p))}"></label><label>Karb.<input id="b1c" inputmode="decimal" value="${esc(p.c==null?'':nk(p.c))}"></label><label>Yağ<input id="b1f" inputmode="decimal" value="${esc(p.f==null?'':nk(p.f))}"></label></div>
+      ${p.note?`<p class="mute fsm">${esc(p.note)}</p>`:''}`
+    :`<b>${esc(p.name)}</b><div class="mute fsm">${p.src==='mine'?'Yemeklerimde kayıtlı · ':''}100 ${u}: ${nk(r0(p.kcal))} kcal · ${nk(Math.round(p.p*10)/10)} g protein${p.servingText?' · Porsiyon: '+esc(p.servingText):''}</div>`;
+  $('barRes').innerHTML=`<div class="fres">${per}
+      <label class="fld" style="margin-top:8px">Ne kadar? (${u})<input id="barAmt" inputmode="decimal" autocomplete="off" value="${esc(nk(amt))}"></label>
       <p id="barCalc" class="fcalc num"></p>
-      <label class="ck2"><input type="checkbox" id="barSave"> Bu miktarı yemeklerime kaydet</label>
+      ${p.src==='mine'?'':`<label class="ck2"><input type="checkbox" id="barSave"${ai?' checked':''}> Bu miktarı yemeklerime kaydet (barkod tanınsın)</label>`}
       <p id="barErr" class="ferr"></p>
       <button class="btn" type="button" id="barAdd">Ekle</button></div>`;
-    barCalc();
-  }catch(x){if($('barRes'))R.innerHTML='<p class="ferr">Ürün veritabanına ulaşılamadı. İnternet bağlantını kontrol et.</p>'}
+  barCalc();
 }
-function barVals(){const a=pnum($('barAmt').value);if(!barProd||isNaN(a)||a<=0||a>5000)return null;const k=a/100;return {a,kcal:barProd.kcal*k,p:barProd.p*k,c:barProd.c==null?null:barProd.c*k,f:barProd.f==null?null:barProd.f*k}}
+function barVals(){const a=pnum($('barAmt').value);if(!barProd||isNaN(barProd.kcal)||isNaN(barProd.p)||isNaN(a)||a<=0||a>5000)return null;const k=a/100;return {a,kcal:barProd.kcal*k,p:barProd.p*k,c:barProd.c==null||isNaN(barProd.c)?null:barProd.c*k,f:barProd.f==null||isNaN(barProd.f)?null:barProd.f*k}}
 function barCalc(){const v=barVals();$('barCalc').textContent=v?nk(r0(v.kcal))+' kcal · '+nk(r0(v.p))+' g protein':'Miktarı yaz.'}
-$('fPanel').addEventListener('input',e=>{if(e.target.id==='barAmt')barCalc()});
+const B1={b1k:'kcal',b1p:'p',b1c:'c',b1f:'f'};
+$('fPanel').addEventListener('input',e=>{
+  if(e.target.id==='barAmt')barCalc();
+  else if(B1[e.target.id]&&barProd){const v=e.target.value.trim(),k=B1[e.target.id];barProd[k]=v===''&&(k==='c'||k==='f')?null:pnum(v);barCalc()}
+});
 $('fPanel').addEventListener('submit',e=>{if(e.target.id!=='barF')return;e.preventDefault();stopCam();barSearch($('barCode').value)});
+$('fPanel').addEventListener('change',async e=>{
+  if(e.target.id!=='barLblF'||barBusy)return;
+  const file=e.target.files&&e.target.files[0];if(!file)return;
+  const code=barCodeCur,msg=t=>{if($('barMsg'))$('barMsg').textContent=t};
+  if(!navigator.onLine){msg('İnternet bağlantısı yok. Bağlanınca tekrar dene ya da elle gir.');return}
+  barBusy=true;msg('Etiket okunuyor…');
+  try{
+    const b64=await fileToJpegB64(file,1600);
+    const r=await aiLabel(b64);
+    if(!$('barRes')||barCodeCur!==code)return;
+    if(r.kcal==null){msg('Besin tablosu okunamadı. Tabloyu yakından, net ve düz çekip tekrar dene ya da elle gir.'+(r.not?' ('+r.not+')':''));return}
+    barShow({name:r.ad||(barProd&&barProd.name)||'Ürün',kcal:r.kcal,p:r.p,c:r.c,f:r.f,serving:r.paket||null,unit:r.birim,src:'ai',note:r.not});
+  }catch(x){msg(/Fotoğraf okunamadı/.test(String(x&&x.message))?'Fotoğraf okunamadı. Başka bir fotoğraf dene.':aiErrMsg(x))}
+  finally{barBusy=false;if($('barLblF'))$('barLblF').value=''}
+});
 $('fPanel').addEventListener('click',async e=>{
   const id=e.target.id;
-  if(id==='barMan'){openPanel('man',{n:barProd&&barProd.name||''});return}
+  if(id==='barMan'){openPanel('man',{n:barProd&&barProd.name||'',b:barCodeCur});return}
+  if(id==='barAddQ'){
+    const f=foodByCode(barCodeCur);if(!f)return;
+    const q=+$('barQ').value||1;
+    addEntries([{n:f.n,q,kcal:f.kcal*q,p:f.p*q,c:f.c==null?null:f.c*q,f:f.f==null?null:f.f*q}],'bar');openPanel('');return;
+  }
   if(id==='barAdd'){
-    const v=barVals();if(!v){$('barErr').textContent='Miktarı 1–5000 arasında yaz.';return}
-    const n=(barProd.name+' ('+nk(Math.round(v.a))+' g)').slice(0,60);
-    if($('barSave').checked)saveFood({n,kcal:v.kcal,p:v.p,c:v.c,f:v.f});
+    const v=barVals();if(!v){$('barErr').textContent=barProd&&(isNaN(barProd.kcal)||isNaN(barProd.p))?'Kalori ve proteini sayı olarak yaz.':'Miktarı 1–5000 arasında yaz.';return}
+    if($('barN'))barProd.name=$('barN').value.trim()||'Ürün';
+    const n=(baseName(barProd.name).slice(0,48)+' ('+nk(Math.round(v.a))+' '+(barProd.unit==='ml'?'ml':'g')+')');
+    if($('barSave')&&$('barSave').checked)saveFood({n,kcal:v.kcal,p:v.p,c:v.c,f:v.f,b:barCodeCur,a:v.a});
     addEntries([{n,q:1,kcal:v.kcal,p:v.p,c:v.c,f:v.f}],'bar');openPanel('');return;
   }
   if(id==='barStop'){stopCam();return}

@@ -10,6 +10,7 @@ export function getGenerativeModel(ai,opts){
     if(m==='nomodel'&&opts.model==='gemini-3.6-flash')throw Object.assign(new Error('AI: Error fetching from https://x/v1beta/models/gemini-3.6-flash:generateContent: [404 ] models/gemini-3.6-flash is not found'),{code:'AI/fetch-error'});
     if(m==='bad')throw Object.assign(new Error('AI: Error fetching from https://x: [400 ] Invalid JSON payload'),{code:'AI/fetch-error'});
     window.__aiUsedModel=opts.model;
+    if(/besin değerleri tablosunu okuyan/.test(opts.systemInstruction||''))return {response:{text:()=>JSON.stringify(window.__aiLabel||{bulundu:true,ad:'Protein Shake Vanilla',birim:'ml',kcal:60,p:10,c:4.5,f:0.4,paket:500,not:''})}};
     return {response:{text:()=>JSON.stringify({items:[{n:'Ćevapi',miktar:'5 adet',kcal:420,p:28,c:4,f:32},{n:'Somun',miktar:'yarım',kcal:300,p:9,c:60,f:2}],not:'Somun boyutu belirsiz.'})}};
   }};
 }
