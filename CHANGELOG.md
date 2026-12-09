@@ -3,6 +3,11 @@
 Bu dosyayı elle düzenleme: PR'lar `degisiklikler/` klasörüne not ekler; birleştirmeden sonra `npm run surum` ile açılan "Sürüm x.y.z" PR'ı `APP_VERSION`'ı artırıp buraya yazar.
 Sürüm numarası: `büyük.orta.küçük` — büyük: veriyi ya da girişi etkileyen köklü değişiklik, orta: yeni özellik, küçük: düzeltme.
 
+## 1.12.0 — 2026-12-09
+- Yeni "Program oluştur" ekranı: 7 hazır program ya da 6 kısa soruyla (hedef, seviye, gün sayısı, ekipman, süre, ağrı/sakatlık) sana özel antrenman programı. İnternetsiz hazırlanır; istersen yapay zekaya not yazıp düzenletebilirsin. Kaydedince "Geri al" çıkar.
+- Plan sekmesinden, Planımı ayarla ekranından ve örnek plan uyarısından açılır.
+- Planımı ayarla sadeleşti: antrenmanlar kapalı kart (ad, hareket sayısı, günler), dokununca açılır; set sayısı için −/+ düğmeleri; hareket adı ve tekrar yazarken hazır öneriler.
+
 ## 1.11.0 — 2026-12-09
 - Zayıf internette (ör. spor salonu) uygulama 3 saniye içinde telefondaki kopyadan açılıyor.
 - İnternet gidince başlıkta kırmızı "Çevrimdışı" yazıyor; bağlantı gelince kalkıyor.
