@@ -1,6 +1,6 @@
 'use strict';
 /* Cut Planı — Y'nin alt uygulaması: veri, antrenman, kilo, plan, plan ayarları.
-   Ortak araçlar (core.js): $, esc, user, db, route. Firestore: users/{uid}/apps/cutplan. */
+   Ortak araçlar (core.js): $, esc, user, db, route. Firestore: users/{uid}/apps/cutplan (+ alt koleksiyon ay/). */
 /* ---------- Cut Planı ---------- */
 const FULL=['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
 const SHORT=['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'];
@@ -25,29 +25,133 @@ const WK=()=>(S.cfg&&S.cfg.workouts&&Object.keys(S.cfg.workouts).length)?S.cfg.w
 const PLAN_OF=d=>{const id=C().days[d];return id&&WK()[id]?id:null};
 const shortN=n=>{n=String(n).replace(/\s+/g,'');return n.length>8?n.slice(0,7)+'…':n};
 const nk=n=>Number(n).toLocaleString('tr-TR');
-let S=blank(),sel=new Date().getDay(),ref=null,unsub=null;
+let S=blank(),sel=new Date().getDay(),ref=null,unsub=null,mref=null;
 const st=t=>{$('saveSt').textContent=t};
 
+/* ---------- Kayıt biçimi (v2) ----------
+   Ana belge  users/{uid}/apps/cutplan : {v:2, t, cfg:"json", foods:"json", kg:"json", w:{gün:kg}, data:"ayna"}
+   Ay belgesi users/{uid}/apps/cutplan/ay/{YYYY-AA} : {t, log:{gün:"json"}, sets:{gün:"json"}, meals:{gün:"json"}}
+   Kaydederken sadece değişen parçalar merge ile yazılır: iki cihaz farklı parçaları değiştirirse ikisi de kalır,
+   büyüyen günlük veri aylara bölündüğü için hiçbir belge 1 MB sınırına yaklaşmaz.
+   "data": eski sürümler için ayna (ayarlar, yemeklerim, kilo); yeni sürüm okumaz. v:2 yoksa belge eski biçimdedir
+   (tek JSON metni) ve ilk fırsatta yeni biçime çevrilir. Köprü (y-data/bridge/cutplan.js) aynı kuralları uygular. */
+const DAYK=['log','sets','meals'],ISO=/^\d{4}-\d{2}-\d{2}$/;
+const jp=x=>{try{return JSON.parse(x)}catch(e){return null}};
+const cpLegacy=m=>!!m&&m.v!==2&&typeof m.data==='string';
+/* S → düz parça listesi {anahtar: değer}; karşılaştırma için */
+function cpFlat(s){
+  const f={};
+  if(s.cfg)f.cfg=JSON.stringify(s.cfg);
+  if(Array.isArray(s.foods))f.foods=JSON.stringify(s.foods);
+  if(s.kg&&Object.keys(s.kg).length)f.kg=JSON.stringify(s.kg);
+  for(const p of s.w||[])if(ISO.test(p.d)&&typeof p.kg==='number')f['w/'+p.d]=p.kg;
+  for(const k of DAYK)for(const [d,v] of Object.entries(s[k]||{}))if(v!=null&&ISO.test(d))f[k+'/'+d]=JSON.stringify(v);
+  return f;
+}
+/* Ana belge + ay belgeleri → S. Eski biçimdeki ana belge ile ay belgeleri birlikte varsa (eski bir uygulama
+   ana belgeyi baştan yazdıysa) ikisi birleştirilir: yemek kayıtları id'ye göre, setler hareket hareket. */
+function cpJoin(main,months){
+  let s=blank();
+  if(cpLegacy(main)){const o=jp(main.data);if(o&&typeof o==='object')s=Object.assign(blank(),o)}
+  else if(main){
+    s.t=main.t||0;
+    const c=jp(main.cfg),fo=jp(main.foods),k=jp(main.kg);
+    if(c&&typeof c==='object')s.cfg=c;
+    if(Array.isArray(fo))s.foods=fo;
+    if(k&&typeof k==='object')s.kg=k;
+    s.w=Object.entries(main.w||{}).filter(([,kg])=>typeof kg==='number').map(([d,kg])=>({d,kg})).sort((a,b)=>a.d<b.d?-1:1);
+  }
+  for(const m of months||[]){
+    s.t=Math.max(s.t||0,m.t||0);
+    for(const k of DAYK)for(const [d,x] of Object.entries(m[k]||{})){
+      const v=jp(x);if(v==null)continue;
+      s[k]=s[k]||{};const cur=s[k][d];
+      if(cur==null)s[k][d]=v;
+      else if(k==='log'&&Array.isArray(cur)&&Array.isArray(v)){const ids=new Set(cur.map(e=>e&&e.id));s[k][d]=v.filter(e=>e&&!ids.has(e.id)).concat(cur).sort((a,b)=>(a.t||0)-(b.t||0))}
+      else if(k==='sets'&&typeof cur==='object'&&typeof v==='object')s[k][d]=Object.assign({},v,cur);
+    }
+  }
+  return s;
+}
+const cpMirror=s=>{const o={t:s.t,w:s.w||[],sets:{},kg:s.kg||{},meals:{},log:{}};if(s.cfg)o.cfg=s.cfg;if(Array.isArray(s.foods))o.foods=s.foods;return JSON.stringify(o)};
+/* İki düz liste arasındaki farkı yazılacak belgelere çevirir. DEL: alan silme işareti (FieldValue.delete()). */
+function cpWrites(a,b,s,DEL){
+  const main={},mon={};let mc=false;
+  for(const key of new Set([...Object.keys(a),...Object.keys(b)])){
+    if(a[key]===b[key])continue;
+    const val=key in b?b[key]:DEL,i=key.indexOf('/');
+    if(i<0){main[key]=val;mc=true;continue}
+    const k=key.slice(0,i),d=key.slice(i+1);
+    if(k==='w'){(main.w=main.w||{})[d]=val;mc=true;continue}
+    const id=d.slice(0,7),m=mon[id]=mon[id]||{t:s.t};
+    (m[k]=m[k]||{})[d]=val;
+  }
+  if(mc)Object.assign(main,{v:2,t:s.t,data:cpMirror(s)});
+  return {main:mc?main:null,mon};
+}
+/* Eski biçimden tam geçiş: ana belge baştan (merge'siz) yazılır, tüm günler aylara eklenir.
+   Eski JSON metni bir sürüm boyunca "eski" alanında saklanır. */
+function cpFull(s,legacyMain){
+  const w=cpWrites({},cpFlat(s),s,null);
+  w.main=Object.assign({w:{}},w.main||{},{v:2,t:s.t,data:cpMirror(s)});
+  if(legacyMain&&typeof legacyMain.data==='string')w.main.eski=legacyMain.data;
+  w.full=true;return w;
+}
+async function cutRead(r){
+  const [m,q]=await Promise.all([r.get(),r.collection('ay').get()]);
+  const mons=[];q.forEach(d=>mons.push(d.data()));
+  return m.exists||mons.length?cpJoin(m.exists?m.data():null,mons):null;
+}
+
+let cpMain,cpMon,cpBase={},cpMeta={main:{},mon:{}};
+function cpSend(w){
+  const b=db.batch();
+  if(w.main){if(w.full)b.set(ref,w.main);else b.set(ref,w.main,{merge:true})}
+  for(const [id,o] of Object.entries(w.mon))b.set(mref.doc(id),o,{merge:true});
+  return b.commit();
+}
 function save(){
   S.t=Date.now();renderAll();
-  if(!ref)return;
+  if(!ref||cpMain===undefined||cpMon===undefined)return;
+  const next=cpFlat(S);
+  const w=cpLegacy(cpMain)?cpFull(S,cpMain):cpWrites(cpBase,next,S,firebase.firestore.FieldValue.delete());
+  cpBase=next;
+  if(!w.main&&!Object.keys(w.mon).length)return;
   st(navigator.onLine?'Kaydediliyor…':'Çevrimdışı · sonra gönderilecek');
-  ref.set({data:JSON.stringify(S),t:S.t}).catch(()=>st('Kaydedilemedi'));
+  cpSend(w).catch(()=>st('Kaydedilemedi'));
 }
 function listen(uid){
   if(unsub)unsub();
-  ref=db.collection('users').doc(uid).collection('apps').doc('cutplan');
-  let first=true;
-  unsub=ref.onSnapshot({includeMetadataChanges:true},snap=>{
-    if(snap.exists){try{S=Object.assign(blank(),JSON.parse(snap.data().data))}catch(e){}}
-    else if(first&&!snap.metadata.fromCache){
+  ref=db.collection('users').doc(uid).collection('apps').doc('cutplan');mref=ref.collection('ay');
+  cpMain=undefined;cpMon=undefined;cpBase={};
+  let srvMain=false,srvMon=false,lsDone=false,migrating=false;
+  const upd=()=>{
+    if(cpMain===undefined||cpMon===undefined)return;
+    S=cpJoin(cpMain,Object.values(cpMon));cpBase=cpFlat(S);
+    const both=srvMain&&srvMon;
+    if(both&&!lsDone){
+      lsDone=true;
       /* Eski sürümden (bu cihazda kalan) kayıtları bir kez taşı */
-      try{const old=JSON.parse(localStorage.getItem('cutplan-v1')||'null');if(old&&old.t&&!localStorage.getItem('y-migrated')){localStorage.setItem('y-migrated','1');S=Object.assign(blank(),old);save()}}catch(e){}
+      if(cpMain===null&&!Object.keys(cpMon).length){
+        try{const old=JSON.parse(localStorage.getItem('cutplan-v1')||'null');if(old&&old.t&&!localStorage.getItem('y-migrated')){localStorage.setItem('y-migrated','1');S=Object.assign(blank(),old);save();return}}catch(e){}
+      }
     }
-    first=false;
-    st(snap.metadata.hasPendingWrites?(navigator.onLine?'Kaydediliyor…':'Çevrimdışı · sonra gönderilecek'):(snap.metadata.fromCache&&!navigator.onLine?'Çevrimdışı':'Kaydedildi'));
+    if(both&&cpLegacy(cpMain)&&!migrating){
+      migrating=true;
+      cpSend(cpFull(S,cpMain)).catch(()=>{}).then(()=>{migrating=false});
+    }
+    const pend=cpMeta.main.hasPendingWrites||cpMeta.mon.hasPendingWrites,cache=cpMeta.main.fromCache||cpMeta.mon.fromCache;
+    st(pend?(navigator.onLine?'Kaydediliyor…':'Çevrimdışı · sonra gönderilecek'):(cache&&!navigator.onLine?'Çevrimdışı':'Kaydedildi'));
     renderAll();
-  },()=>st('Veriler okunamadı'));
+  };
+  const err=()=>st('Veriler okunamadı');
+  const u1=ref.onSnapshot({includeMetadataChanges:true},snap=>{
+    cpMain=snap.exists?snap.data():null;cpMeta.main=snap.metadata;if(!snap.metadata.fromCache)srvMain=true;upd();
+  },err);
+  const u2=mref.onSnapshot({includeMetadataChanges:true},qs=>{
+    const m={};qs.forEach(d=>{m[d.id]=d.data()});cpMon=m;cpMeta.mon=qs.metadata;if(!qs.metadata.fromCache)srvMon=true;upd();
+  },err);
+  unsub=()=>{u1();u2()};
 }
 
 function renderDays(){

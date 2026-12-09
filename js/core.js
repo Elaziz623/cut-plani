@@ -1,6 +1,6 @@
 'use strict';
 /* Sürüm: her yayında artır ve CHANGELOG.md'ye yaz. */
-const APP_VERSION='1.9.0';
+const APP_VERSION='1.10.0';
 /* Y çekirdeği: ayarlar, yardımcılar, uygulama rafı, yönlendirme, Firebase, giriş/kayıt, doğrulama, hesap silme. Yüklenme sırası: core.js → ai.js → alt uygulamalar (apps/*) → main.js */
 /* Firebase web ayarları: Firebase konsolu → Project settings → Your apps → firebaseConfig */
 const FIREBASE_CONFIG={
@@ -17,7 +17,7 @@ const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 
 /* ---------- Uygulama rafı: yeni uygulamalar buraya eklenir ---------- */
 const APPS=[
- {id:'cut',doc:'cutplan',name:'Cut Planı',desc:'Antrenman, kilo ve menü',open:'#bugun',color:'#7c3aed',icon:'<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/>'}
+ {id:'cut',doc:'cutplan',subs:['ay'],read:r=>cutRead(r),name:'Cut Planı',desc:'Antrenman, kilo ve menü',open:'#bugun',color:'#7c3aed',icon:'<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/>'}
 ];
 $('apps').innerHTML=APPS.map(a=>`<a class="tile" href="${a.open}"><span class="ic" style="background:${a.color}"><svg viewBox="0 0 24 24" width="30" height="30">${a.icon}</svg></span><b>${esc(a.name)}</b><span>${esc(a.desc)}</span></a>`).join('')+'<div class="tile soon" aria-disabled="true"><span class="ic"></span><b>Yeni uygulama</b><span>Yakında</span></div>';
 
@@ -118,7 +118,12 @@ $('delForm').addEventListener('submit',async e=>{
     await user.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(user.email,$('delPass').value));
     if(unsub){unsub();unsub=null}
     const u=db.collection('users').doc(user.uid);
-    for(const a of APPS)if(a.doc)await u.collection('apps').doc(a.doc).delete();
+    for(const a of APPS){
+      if(!a.doc)continue;
+      const d=u.collection('apps').doc(a.doc);
+      for(const c of a.subs||[]){const q=await d.collection(c).get();for(const x of q.docs)await x.ref.delete()}
+      await d.delete();
+    }
     await u.delete();
     await user.delete();
     try{localStorage.removeItem('cutplan-v1');localStorage.removeItem('y-migrated')}catch(x){}
@@ -136,7 +141,9 @@ $('expBtn').addEventListener('click',async()=>{
     const u=db.collection('users').doc(user.uid),veriler={};
     for(const a of APPS){
       if(!a.doc)continue;
-      const s=await u.collection('apps').doc(a.doc).get();
+      const r=u.collection('apps').doc(a.doc);
+      if(a.read){const v=await a.read(r);if(v)veriler[a.doc]=v;continue}
+      const s=await r.get();
       if(s.exists){const d=s.data();try{veriler[a.doc]=JSON.parse(d.data)}catch(x){veriler[a.doc]=d}}
     }
     const out={uygulama:'Y',surum:APP_VERSION,indirilme:new Date().toISOString(),eposta:user.email,veriler};

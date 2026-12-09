@@ -4,7 +4,11 @@ const path = require('path');
 
 const RECEP = { uid: 'u-recep', email: 'recep@test.com', emailVerified: true, password: 'dogru123' };
 const DOC = 'users/u-recep/apps/cutplan';
-const readCut = page => page.evaluate(p => { const d = window.__fb.docs[p]; return d ? JSON.parse(d.data) : null; }, DOC);
+const readCut = page => page.evaluate(p => {
+  // Ana belge + ay belgeleri, uygulamanın kendi birleştirme kuralıyla okunur
+  const docs = window.__fb.docs, mons = Object.keys(docs).filter(k => k.startsWith(p + '/ay/')).map(k => docs[k]);
+  return docs[p] || mons.length ? cpJoin(docs[p] || null, mons) : null;
+}, DOC);
 const todayOf = page => page.evaluate(() => today());
 
 test.afterEach(async ({ page }) => { expect(page.errors, 'sayfada JavaScript hatası olmamalı').toEqual([]); });
