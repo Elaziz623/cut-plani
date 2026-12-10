@@ -125,13 +125,15 @@ async function cutRead(r){
   return m.exists||mons.length?cpJoin(m.exists?m.data():null,mons):null;
 }
 
-let cpMain,cpMon,cpBase={},cpMeta={main:{},mon:{}};
+let cpMain,cpMon,cpBase={},cpMeta={main:{},mon:{}},cpFail=false;
 /* Kayıt durumu: bekleyen yazma ve internet durumuna göre. Çevrimdışıyken başlık yanında her zaman görünür. */
 function stNow(){
   if(!ref)return;
   if(cpMain===undefined||cpMon===undefined){st(navigator.onLine?'Yükleniyor…':'Çevrimdışı · yükleniyor…');return}
   const pend=cpMeta.main.hasPendingWrites||cpMeta.mon.hasPendingWrites;
-  if(!navigator.onLine)st(pend?'Çevrimdışı · sonra gönderilecek':'Çevrimdışı');
+  /* Sunucu yazmayı reddettiyse (değişiklik geri alınır) bir sonraki başarılı kayda kadar uyarı kalır */
+  if(cpFail)st('Kaydedilemedi');
+  else if(!navigator.onLine)st(pend?'Çevrimdışı · sonra gönderilecek':'Çevrimdışı');
   else st(pend?'Kaydediliyor…':'Kaydedildi');
   $('saveSt').classList.toggle('off',!navigator.onLine);
 }
@@ -152,12 +154,12 @@ function save(){
   cpBase=next;
   if(!w.main&&!Object.keys(w.mon).length)return;
   st(navigator.onLine?'Kaydediliyor…':'Çevrimdışı · sonra gönderilecek');
-  cpSend(w).catch(()=>st('Kaydedilemedi'));
+  cpSend(w).then(()=>{if(cpFail){cpFail=false;stNow()}},()=>{cpFail=true;stNow()});
 }
 function listen(uid){
   if(unsub)unsub();
   ref=db.collection('users').doc(uid).collection('apps').doc('cutplan');mref=ref.collection('ay');
-  cpMain=undefined;cpMon=undefined;cpBase={};cpWait(true);
+  cpMain=undefined;cpMon=undefined;cpBase={};cpFail=false;cpWait(true);
   let srvMain=false,srvMon=false,lsDone=false,migrating=false;
   const upd=()=>{
     if(cpMain===undefined||cpMon===undefined)return;
@@ -454,6 +456,6 @@ $('cfgForm').addEventListener('submit',e=>{
   /* Bilinmeyen alanlar korunur; boş bırakılan isteğe bağlı hedefler silinir */
   const keep=Object.assign({},S.cfg||{});for(const k of ['fatLo','fatHi','carbLo','carbHi','gainLo','gainHi'])delete keep[k];
   S.cfg=Object.assign(keep,v,{days,times,meals,workouts,saved:true});
-  save();location.hash='bugun';
+  save();navDone('bugun');
 });
 $('todayLbl').textContent=new Date().toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long'});

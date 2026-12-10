@@ -20,10 +20,12 @@ const TK_EVERY={g:'Her gün',h:'Her hafta',a:'Her ay',y:'Her yıl'};
 const TK_DAYS=['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
 const TK_DS=['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'];
 const TK_MAX=2000,TK_ISO=/^\d{4}-\d{2}-\d{2}$/,TK_HM=/^([01]\d|2[0-3]):[0-5]\d$/;
+/* Firestore belgesi en fazla 1 MB olabilir: etkinliklerin toplamı bu sınırın altında tutulur */
+const TK_BYTES=900000;
 /* Hatırlatma seçenekleri: [dakika, saatli etkinlik metni, tüm gün etkinlik metni (varsa tüm günde de gösterilir)] */
 const TK_REM=[[0,'Başladığında','O gün 09:00'],[5,'5 dk önce'],[10,'10 dk önce'],[15,'15 dk önce'],[30,'30 dk önce'],[60,'1 saat önce'],[1440,'1 gün önce','1 gün önce 09:00'],[10080,'1 hafta önce','1 hafta önce 09:00']];
 const TK_TZ={'Europe/Sarajevo':'BA','Europe/Istanbul':'TR'};
-let TK={},tkCfg={},tkRef=null,tkUnsub=null,tkMeta=null,tkLoaded=false;
+let TK={},tkCfg={},tkRef=null,tkUnsub=null,tkMeta=null,tkLoaded=false,tkFail=false;
 let tkMon=null,tkSel=null,tkEdit=null,tkCol=0,tkPend=null;
 
 /* ---------- Tarih yardımcıları ---------- */
@@ -31,6 +33,8 @@ const tkDate=d=>{const [y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,d
 const tkN=d=>{const [y,m,dd]=d.split('-').map(Number);return Math.round(Date.UTC(y,m-1,dd)/864e5)};
 const tkS=n=>new Date(n*864e5).toISOString().slice(0,10);
 const tkAdd=(d,k)=>tkS(tkN(d)+k);
+/* Gerçek bir gün mü (ör. 2026-02-31 değil) */
+const tkOk=d=>typeof d==='string'&&TK_ISO.test(d)&&tkS(tkN(d))===d;
 const tkDim=dt=>new Date(dt.getFullYear(),dt.getMonth()+1,0).getDate();
 const tkMin=t=>+t.slice(0,2)*60+ +t.slice(3);
 const tkHM=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
@@ -43,19 +47,19 @@ const tkNth=d=>Math.ceil(tkDate(d).getDate()/7);
 
 /* Veritabanından gelen etkinliği temizle: bilinmeyen/bozuk alanlar atılır */
 function tkClean(e){
-  if(!e||typeof e!=='object'||typeof e.n!=='string'||!TK_ISO.test(e.d||''))return null;
+  if(!e||typeof e!=='object'||typeof e.n!=='string'||!tkOk(e.d))return null;
   const o={n:e.n.slice(0,80),d:e.d};
   if(TK_HM.test(e.s||''))o.s=e.s;
-  if(TK_ISO.test(e.de||'')&&e.de>e.d&&tkN(e.de)-tkN(e.d)<=366)o.de=e.de;
+  if(tkOk(e.de)&&e.de>e.d&&tkN(e.de)-tkN(e.d)<=366)o.de=e.de;
   if(o.s&&TK_HM.test(e.b||'')&&(o.de||e.b>o.s))o.b=e.b;
   if(TK_FREQ[e.r]){
     o.r=e.r;
     if(Number.isInteger(e.i)&&e.i>1&&e.i<100)o.i=e.i;
     if(e.r==='h'&&Array.isArray(e.w)){const w=[...new Set(e.w.filter(x=>Number.isInteger(x)&&x>=0&&x<7))].sort();if(w.length)o.w=w}
     if(e.r==='a'&&(e.m==='n'||e.m==='s'))o.m=e.m;
-    if(TK_ISO.test(e.u||'')&&e.u>=e.d)o.u=e.u;
+    if(tkOk(e.u)&&e.u>=e.d)o.u=e.u;
     if(Number.isInteger(e.k)&&e.k>0&&e.k<1000)o.k=e.k;
-    if(Array.isArray(e.x)){const x=e.x.filter(x=>TK_ISO.test(x));if(x.length)o.x=x}
+    if(Array.isArray(e.x)){const x=[...new Set(e.x.filter(tkOk))].sort().slice(-500);if(x.length)o.x=x}
   }
   if(Number.isInteger(e.c)&&e.c>0&&e.c<TK_COL.length)o.c=e.c;
   if(Number.isInteger(e.h)&&TK_REM.some(r=>r[0]===e.h))o.h=e.h;
@@ -161,12 +165,20 @@ function tkSt(){
   const el=$('tkSt');if(!tkRef){el.textContent='';return}
   if(!tkLoaded){el.textContent=navigator.onLine?'Yükleniyor…':'Çevrimdışı · yükleniyor…';return}
   const pend=tkMeta&&tkMeta.hasPendingWrites;
+  if(tkFail){el.textContent='Kaydedilemedi';return}
   el.textContent=!navigator.onLine?(pend?'Çevrimdışı · sonra gönderilecek':'Çevrimdışı'):(pend?'Kaydediliyor…':'Kaydedildi');
 }
 function tkWrite(o){
   if(!tkRef)return;
-  tkRef.set(Object.assign({v:1,t:Date.now()},o),{merge:true}).catch(()=>{$('tkSt').textContent='Kaydedilemedi'});
+  /* Sunucu reddederse (ör. belge çok büyük) değişiklik geri alınır; "Kaydedilemedi" bir sonraki başarılı kayda kadar kalır */
+  tkRef.set(Object.assign({v:1,t:Date.now()},o),{merge:true}).then(()=>{if(tkFail){tkFail=false;tkSt()}},()=>{tkFail=true;tkSt()});
   tkSt();
+}
+/* Etkinliklerin belgede tutacağı yaklaşık bayt (değişiklikler uygulanmış hâliyle) */
+function tkBytes(ch){
+  const all=Object.assign({},TK,ch||{}),enc=new TextEncoder();let n=0;
+  for(const [id,e] of Object.entries(all))if(e)n+=id.length+enc.encode(JSON.stringify(e)).length+8;
+  return n;
 }
 /* Birden çok etkinliği tek yazmada değiştir: {id: etkinlik | null (sil)} */
 function tkPutMany(ch){
@@ -189,7 +201,7 @@ function tkStart(uid){
   },()=>{$('tkSt').textContent='Veriler okunamadı'});
   tkSt();
 }
-function tkStop(){if(tkUnsub)tkUnsub();tkUnsub=null;tkRef=null;tkMeta=null;tkLoaded=false;TK={};tkCfg={};tkSt();tkRender();if(location.hash==='#tkayar')tkFillCfg()}
+function tkStop(){if(tkUnsub)tkUnsub();tkUnsub=null;tkRef=null;tkMeta=null;tkLoaded=false;tkFail=false;TK={};tkCfg={};tkSt();tkRender();if(location.hash==='#tkayar')tkFillCfg()}
 window.addEventListener('online',tkSt);window.addEventListener('offline',tkSt);
 
 /* ---------- Y Fit özeti (sadece okunur) ---------- */
@@ -399,7 +411,7 @@ function tkFromForm(){
 function tkDone(sel,msg,undo){
   tkSel=sel;tkMon=sel.slice(0,7);tkEdit=null;tkPend=null;
   const go=()=>{if(msg)undoBar(msg,undo)};
-  if(location.hash==='#takvim'){tkRender();go()}else{window.addEventListener('hashchange',go,{once:true});location.hash='takvim'}
+  if(location.hash==='#takvim'){tkRender();go()}else{window.addEventListener('hashchange',go,{once:true});navDone('takvim',['takvim','tkliste'])}
 }
 $('tkForm').addEventListener('submit',ev=>{
   ev.preventDefault();
@@ -409,6 +421,7 @@ $('tkForm').addEventListener('submit',ev=>{
   if(e.h!=null)tkAskNotify();
   const id=tkEdit&&tkEdit.id,old=id&&TK[id];
   if(!old&&Object.keys(TK).length>=TK_MAX){$('tkErr').textContent='En fazla '+TK_MAX+' etkinlik kaydedebilirsin. Eskileri sil.';return}
+  if(tkBytes({[id||'yeni']:e})>TK_BYTES){$('tkErr').textContent='Takvim dolu: notları uzun eski etkinlikleri silip tekrar dene.';return}
   if(old&&old.r){tkPend={k:'kaydet',e};tkScopeUI('Değişiklik hangi tekrarlara uygulansın?');return}
   tkPut(old?id:tkNewId(),e);
   tkDone(e.d,old?'Etkinlik güncellendi.':null,old?()=>tkPut(id,old):null);
@@ -571,12 +584,17 @@ function tkIcsParse(text){
     if(name==='END'&&val==='VEVENT'){out.push(ev);ev=null;continue}
     if(alarm){if(name==='TRIGGER'&&ev.trig==null)ev.trig=val;continue}
     if(name==='EXDATE')(ev.EXDATE=ev.EXDATE||[]).push(...val.split(',').map(v=>tkIDt(v,par)).filter(Boolean));
-    else if(name==='DTSTART'||name==='DTEND')ev[name]=tkIDt(val,par);
+    else if(name==='DTSTART'||name==='DTEND'||name==='RECURRENCE-ID')ev[name]=tkIDt(val,par);
     else ev[name]=val;
   }
   const res=[],BD=['SU','MO','TU','WE','TH','FR','SA'];
+  /* Tekrarın tek bir günü değiştirilmiş ya da iptal edilmişse (Google/Apple takvimi böyle verir: aynı UID + RECURRENCE-ID)
+     o gün seriden çıkarılır; değiştirilmiş hâli ayrı bir etkinlik olur. Seri silinmez. */
+  const ovr={};
+  for(const v of out)if(v['RECURRENCE-ID'])(ovr[v.UID||'']=ovr[v.UID||'']||[]).push(v['RECURRENCE-ID'].d);
   for(const v of out){
-    if(!v.DTSTART||!v.SUMMARY)continue;
+    if(!v.DTSTART||!v.SUMMARY||(v.STATUS||'').toUpperCase()==='CANCELLED')continue;
+    const rid=v['RECURRENCE-ID'];
     const st=v.DTSTART,e={n:tkIU(v.SUMMARY).slice(0,80)||'Etkinlik',d:st.d};
     if(st.s)e.s=st.s;
     if(v.DTEND){
@@ -595,7 +613,7 @@ function tkIcsParse(text){
         if(f==='a'&&R.BYDAY){const n=parseInt(R.BYDAY,10);if(n)e.m=n<0?'s':'n'}
         if(R.UNTIL){const u=tkIDt(R.UNTIL,'');if(u)e.u=u.d}
         const k=parseInt(R.COUNT,10);if(k>0&&k<1000){e.k=k;const u=tkCountEnd(e,k);if(u)e.u=u}
-        if(v.EXDATE)e.x=v.EXDATE.map(x=>x.d);
+        const x=(v.EXDATE||[]).map(x=>x.d).concat(ovr[v.UID||'']||[]);if(x.length)e.x=x;
       }
     }
     if(v.trig){
@@ -605,7 +623,7 @@ function tkIcsParse(text){
         const opts=TK_REM.filter(r=>e.s||r[2]);e.h=opts.reduce((a,r)=>Math.abs(r[0]-min)<Math.abs(a[0]-min)?r:a)[0];
       }
     }
-    const c=tkClean(e);if(c)res.push([v.UID||'',c]);
+    const c=tkClean(e);if(c)res.push([v.UID?v.UID+(rid?'|'+rid.d:''):'',c]);
   }
   return res;
 }
@@ -616,15 +634,17 @@ $('tkImp').addEventListener('change',async()=>{
   if(f.size>3e6){msg.textContent='Dosya çok büyük (en fazla 3 MB).';return}
   let list=[];try{list=tkIcsParse(await f.text())}catch(e){}
   if(!list.length){msg.textContent='Dosyada etkinlik bulunamadı. .ics (iCalendar) dosyası seç.';return}
-  const ch={};let n=0,skip=0;
+  const ch={};let n=0,skip=0,size=tkBytes();const enc=new TextEncoder();
   /* Aynı dosya iki kez aktarılırsa etkinlikler çoğalmaz: kimlik dosyadaki UID'den türetilir */
   for(const [uid,e] of list){
-    const id=uid?'i'+tkHash(uid):tkNewId()+n;
-    if(!TK[id]&&!ch[id]){if(Object.keys(TK).length+n>=TK_MAX){skip++;continue}n++}
-    ch[id]=e;
+    const id=uid?'i'+tkHash(uid):tkNewId()+n,cur=ch[id]||TK[id];
+    const add=id.length+enc.encode(JSON.stringify(e)).length+8-(cur?id.length+enc.encode(JSON.stringify(cur)).length+8:0);
+    if((!cur&&Object.keys(TK).length+n>=TK_MAX)||size+add>TK_BYTES){skip++;continue}
+    if(!cur)n++;
+    size+=add;ch[id]=e;
   }
   if(Object.keys(ch).length)tkPutMany(ch);
-  msg.textContent=`${Object.keys(ch).length} etkinlik aktarıldı.`+(skip?` ${skip} etkinlik, ${TK_MAX} sınırı yüzünden alınmadı.`:'');
+  msg.textContent=`${Object.keys(ch).length} etkinlik aktarıldı.`+(skip?` ${skip} etkinlik, takvim dolduğu için alınmadı (en fazla ${TK_MAX} etkinlik).`:'');
 });
 $('tkExp').addEventListener('click',()=>{
   const msg=$('tkIoMsg');
