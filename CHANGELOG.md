@@ -3,6 +3,9 @@
 Bu dosyayı elle düzenleme: PR'lar `degisiklikler/` klasörüne not ekler; birleştirmeden sonra `npm run surum` ile açılan "Sürüm x.y.z" PR'ı `APP_VERSION`'ı artırıp buraya yazar.
 Sürüm numarası: `büyük.orta.küçük` — büyük: veriyi ya da girişi etkileyen köklü değişiklik, orta: yeni özellik, küçük: düzeltme.
 
+## 1.20.0 — 2026-12-10
+- Beslenme: "Bugün ne yesem?" butonu. Günün kalan kalori, protein (ve varsa yağ/karbonhidrat) hedefine göre Yemeklerim'den uygun yemeği ve porsiyonu önerir; tek dokunuşla eklenir. Yapay zekâ kullanmaz, internetsiz çalışır.
+
 ## 1.19.0 — 2026-12-10
 - Beslenme: yağ ve karbonhidrat hedefi varsa kalori ve protein gibi ilerleme çubuğu gösterilir (kalan, hedef aralığında ya da hedefin üstünde).
 - Hedef yoksa "Yağ ve karbonhidrat hedefi ekle" bağlantısı Hedeflerimi hesapla'yı açar. Yağ/karbonhidrat bilgisi olmayan kayıt sayısı belirtilir.
