@@ -42,7 +42,7 @@ test.describe('Bugün ne yesem?', () => {
     await page.evaluate(() => { S.cfg = Object.assign({}, S.cfg || {}, { fatLo: 60, fatHi: 80, carbLo: 200, carbHi: 250 }); setDay(today(), [{ id: 'x', n: 'Gün', q: 1, kcal: 2000, p: 120, c: null, f: null, src: 'man', t: 1 }]); });
     await page.click('#fOner');
     await expect(page.locator('#fOner')).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.locator('#onerRem')).toHaveText('Kalan: 400 kcal · 30 g protein · 250 g karb. · 80 g yağ');
+    await expect(page.locator('#onerRem')).toHaveText('Kalan: 400 kcal · 30 g protein · karb. en çok 250 g · yağ en çok 80 g');
     const fits = await page.evaluate(() => [...document.querySelectorAll('#fPanel *')].every(el => el.getBoundingClientRect().right <= document.documentElement.clientWidth + 1));
     expect(fits, 'öneri paneli ekrandan taşmamalı').toBe(true);
     const rows = page.locator('#onerL li');
@@ -55,7 +55,7 @@ test.describe('Bugün ne yesem?', () => {
     expect(log[1]).toMatchObject({ n: first, src: 'fav' });
     expect(log[1].kcal).toBeLessThanOrEqual(430);
     // Panel açık kalır, kalan güncellenir
-    await expect(page.locator('#onerRem')).not.toHaveText('Kalan: 400 kcal · 30 g protein · 250 g karb. · 80 g yağ');
+    await expect(page.locator('#onerRem')).not.toHaveText('Kalan: 400 kcal · 30 g protein · karb. en çok 250 g · yağ en çok 80 g');
     await page.click('#fOner');
     await expect(page.locator('#onerB')).toHaveCount(0);
   });

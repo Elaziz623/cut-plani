@@ -410,7 +410,7 @@ function onerRows(){
   const B=$('onerB');if(!B)return;
   const c=C(),s=sums(dayLog(today())),rem=onerRem(c,s),foods=foodsList(),n=mealsLeft(new Date().getHours());
   const g=v=>nk(Math.max(0,r0(v)));
-  const head=`<p class="fcalc num" id="onerRem">Kalan: ${g(rem.kcal)} kcal · ${rem.p>0?g(rem.p)+' g protein':'protein tamam'}${rem.cHi!=null?' · '+g(rem.cHi)+' g karb.':''}${rem.fHi!=null?' · '+g(rem.fHi)+' g yağ':''}</p>`;
+  const head=`<p class="fcalc num" id="onerRem">Kalan: ${g(rem.kcal)} kcal · ${rem.p>0?g(rem.p)+' g protein':'protein tamam'}${rem.cHi!=null?' · karb. en çok '+g(rem.cHi)+' g':''}${rem.fHi!=null?' · yağ en çok '+g(rem.fHi)+' g':''}</p>`;
   const msg=onerMsg?`<p class="mute fsm" id="onerOk">${esc(onerMsg)}</p>`:'';
   /* Haftalık plan varsa bugünkü (henüz eklenmemiş) öğünleri önce gösterilir */
   const pl=typeof hpTodayLeft==='function'?hpTodayLeft():[];

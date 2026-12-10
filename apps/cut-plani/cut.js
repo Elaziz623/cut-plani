@@ -184,7 +184,7 @@ function renderWorkout(){
   $('dayName').textContent=FULL[sel]+(sel===new Date().getDay()?' · bugün':'');
   if(!k){
     $('wName').textContent='Dinlenme';$('wTime').textContent='';$('prog').textContent='';$('barI').style.width='0';
-    $('exList').dataset.key='';$('exList').innerHTML=`<div class="card rest"><h2>Bugün dinlen</h2><p class="mute" style="margin:0">Dinlenme günü. 8–10 bin adım at.</p></div>`;
+    $('exList').dataset.key='';$('exList').innerHTML=`<div class="card rest"><h2>${sel===new Date().getDay()?'Bugün dinlen':'Dinlenme günü'}</h2><p class="mute" style="margin:0">Dinlenme günü. ${MODE(C())==='cut'?'8–10':'7–10'} bin adım at.</p></div>`;
     return;
   }
   const w=WK()[k];const done=(S.sets[date]||{});
@@ -248,7 +248,7 @@ function drawChart(){
   if(L.length<2){s.innerHTML=`<text x="${Wd/2}" y="${H/2}" text-anchor="middle" fill="currentColor" style="font-size:15px;opacity:.6">Grafik için en az 2 tartı gir</text>`;return}
   const pl=34,pr=10,pt=10,pb=24;
   const t0=+new Date(L[0].d),t1=+new Date(L[L.length-1].d);
-  const ks=L.map(p=>p.kg);const lo=Math.floor(Math.min(...ks,C().goalLo)-1),hi=Math.ceil(Math.max(...ks)+1);
+  const ks=L.map(p=>p.kg);const lo=Math.floor(Math.min(...ks,C().goalLo)-1),hi=Math.ceil(Math.max(...ks,C().goalHi)+1);
   const X=d=>pl+(new Date(d)-t0)/((t1-t0)||1)*(Wd-pl-pr),Y=v=>pt+(hi-v)/(hi-lo)*(H-pt-pb);
   const cg=C();let g=`<rect x="${pl}" y="${Y(cg.goalHi)}" width="${Wd-pl-pr}" height="${Math.max(0,Y(cg.goalLo)-Y(cg.goalHi))}" fill="var(--acc)" opacity=".14"/>`;
   const step=hi-lo>8?2:1;
@@ -280,7 +280,8 @@ $('wList').addEventListener('click',e=>{
 function renderLabels(){
   const c=C(),r=(a,b)=>a===b?nk(a):nk(a)+'–'+nk(b);
   const m=MODE(c),gr=hasRange(c,'gain');
-  $('stLeftL').textContent='Hedefe ('+nk(m==='bulk'?c.goalLo:c.goalHi)+' kg)';$('bandL').textContent=r(c.goalLo,c.goalHi)+' kg';
+  const L=sortedW(),avg=L.length?avg7(L,L.length-1):null;
+  $('stLeftL').textContent='Hedefe ('+nk(m==='bulk'||(m==='koru'&&avg!=null&&avg<c.goalLo)?c.goalLo:c.goalHi)+' kg)';$('bandL').textContent=r(c.goalLo,c.goalHi)+' kg';
   $('planLead').textContent=m==='koru'?'Hedef: kilonu '+r(c.goalLo,c.goalHi)+' kg arasında korumak.'
     :m==='bulk'?'Hedef: '+r(c.goalLo,c.goalHi)+' kg, kas kazanarak'+(gr?' haftada '+r(c.gainLo,c.gainHi)+' kg artış.':' yavaşça kilo almak.')
     :'Hedef: '+r(c.goalLo,c.goalHi)+' kg'+(c.lossHi>0?', haftada '+r(c.lossLo,c.lossHi)+' kg kayıp.':'.');
@@ -295,6 +296,12 @@ function renderLabels(){
    :m==='bulk'?['2 hafta üst üste ortalama artmazsa: günde 100–150 kcal artır.','Haftada '+nk(gr?c.gainHi:0.3)+' kg\'dan hızlı artıyorsan ya da bel çevren hızla büyüyorsa: günde 100–150 kcal azalt.','Her antrenmanda ağırlığı ya da tekrarı biraz artırmaya çalış; kas büyümesinin ana sinyali bu.','Hedefe ulaşınca ya da bel çevren belirgin artınca 1–2 hafta koruma kalorisinde kal, sonra karar ver.','Ayda bir bel çevreni ölç ve aynı ışıkta fotoğraf çek.']
    :['2 hafta üst üste ortalama düşmezse: günde 150–200 kcal azalt ya da haftada 2–3 kez 20–30 dk tempolu kardiyo ekle.','Haftada '+nk(Math.max(1,c.lossHi))+' kg\'dan hızlı düşüyorsan ya da gücün belirgin azalıyorsa: günde 150–200 kcal artır.',nk(c.kcalLo)+' kcal\'nin altına inmeden önce adım ve kardiyoyu artır.','Hedefe ulaşınca 1–2 hafta koruma kalorisinde ara ver, sonra devam et ya da yavaşça kilo al.','Ayda bir bel çevreni ölç ve aynı ışıkta fotoğraf çek.'];
   $('planR').innerHTML=rules.map(t=>`<li>${esc(t)}</li>`).join('');
+  /* Beslenme › Seçim kuralları ve antrenman notu hedef türüne göre */
+  const fr=m==='bulk'?['Her öğünde bir protein olsun: tavuk, köfte, balık, yumurta, yoğurt, baklagil.','Ekmek, pilav, makarna, yulaf ve patatesi azaltma; antrenman günlerinde biraz artırabilirsin.','Doymakta zorlanıyorsan kuruyemiş, fıstık ezmesi, süt ya da kefir gibi yoğun kalorili şeyler ekle.','Hamur işi, kızartma ve tatlı haftada 1–2 kez; kaloriyi temiz yemeklerden almaya çalış.']
+   :m==='koru'?['Önce protein seç: ızgara tavuk, köfte, balık, yumurta, baklagil.','Ekmek, pilav ve makarnada normal porsiyon, salata ve sebze serbest.','Hamur işi, kızartma ve tatlı haftada 1–2 kez.','Kola ve meyve suyu yerine su, maden suyu, ayran, şekersiz çay.']
+   :['Önce protein seç: ızgara tavuk, köfte, balık, yumurta, baklagil.','Hamur işi, kızartma ve tatlı haftada en fazla 1–2 kez.','Ekmek, pilav ve makarnada yarım porsiyon, salata ve sebze serbest.','Kola ve meyve suyu yerine su, maden suyu, ayran, şekersiz çay.'];
+  if($('fRules'))$('fRules').innerHTML=fr.map(t=>`<li>${esc(t)}</li>`).join('');
+  if($('wNote'))$('wNote').textContent=m==='cut'?'Yağ verirken ağırlığı düşürme; tekrar düşerse set sayısını 1 azalt.':'Ağırlığı ya da tekrarı her hafta biraz artırmaya çalış.';
 }
 function renderAll(){renderLabels();renderWorkout();renderWeight();if(typeof renderFood==='function')renderFood();if(typeof renderHafta==='function')renderHafta()}
 

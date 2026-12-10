@@ -181,7 +181,7 @@ async function signOutClean(force){
   if(unsub){unsub();unsub=null}
   try{await auth.signOut()}catch(x){}
   try{await db.terminate();await db.clearPersistence()}catch(x){}
-  try{localStorage.removeItem('cutplan-v1');localStorage.removeItem('y-migrated');localStorage.removeItem('y-rep-last')}catch(x){}
+  try{localStorage.removeItem('cutplan-v1');localStorage.removeItem('y-migrated');localStorage.removeItem('y-rep-last');for(const k of Object.keys(localStorage))if(k.startsWith('y-hedef-'))localStorage.removeItem(k)}catch(x){}
   location.hash='';location.reload();
   return true;
 }
