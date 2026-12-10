@@ -3,6 +3,10 @@
 Bu dosyayı elle düzenleme: PR'lar `degisiklikler/` klasörüne not ekler; birleştirmeden sonra `npm run surum` ile açılan "Sürüm x.y.z" PR'ı `APP_VERSION`'ı artırıp buraya yazar.
 Sürüm numarası: `büyük.orta.küçük` — büyük: veriyi ya da girişi etkileyen köklü değişiklik, orta: yeni özellik, küçük: düzeltme.
 
+## 1.25.0 — 2026-12-10
+- Yeni alt uygulama: Y Takvim. Ay görünümü, etkinlik ekleme/düzenleme/silme (saat, tekrar, renk, not), tekrarlanan etkinlikte tek günü silme.
+- Takvimde o günün Y Fit özeti: yapılan antrenman, planlı antrenman, kilo ve beslenme; dokununca Y Fit'te o gün açılır.
+
 ## 1.24.0 — 2026-12-10
 - Haftalık plan: yaşam koşulları soruluyor: mutfak (tam / sadece mikrodalga-su ısıtıcısı / yok), buzdolabı, dışarıda yenen öğünler (yemekhane, kantin), bütçe, hazırlık süresi, yenmeyenler ve alerjiler. Plan ve market listesi bunlara uyuyor; mutfak yoksa pişirme gerektiren ürün önerilmiyor, dışarıda yenen öğünlerin malzemeleri listeye girmiyor. Cevaplar saklanıyor, bir dahaki sefere hazır geliyor.
 - Haftalık plan: "Ekle / Bugüne ekle" karışıklığı giderildi. Öğünler yalnızca kendi gününde "Günlüğe ekle" ile günlüğe yazılıyor.
