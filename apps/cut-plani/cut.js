@@ -30,6 +30,20 @@ const nk=n=>Number(n).toLocaleString('tr-TR');
    Yağ/karbonhidrat hedefleri (cfg.fatLo/fatHi, carbLo/carbHi, g/gün) ve kas kazanmada haftalık artış (cfg.gainLo/gainHi, kg) de isteğe bağlıdır. */
 const MODE=c=>c.mode==='koru'||c.mode==='bulk'?c.mode:'cut';
 const hasRange=(c,k)=>typeof c[k+'Lo']==='number'&&typeof c[k+'Hi']==='number'&&c[k+'Hi']>0;
+/* Y Fit ekranı ve görünümleri (yönlendirme core.js route() → SUBS) */
+const CUT_VIEWS=['bugun','kilo','menu','plan','ayarlar','program','hedef','hafta'];
+SUBS.push({screen:'cut',views:CUT_VIEWS,
+  open(h){
+    for(const a of document.querySelectorAll('#cut nav a'))a.classList.toggle('on',a.dataset.v===(h==='hafta'?'menu':h));
+    if(h==='kilo')requestAnimationFrame(drawChart);
+    if(h==='ayarlar')fillCfg();
+    if(h==='program')openProgram();
+    if(h==='hedef')openHedef();
+    if(h==='hafta')openHafta();
+  },
+  start(uid){listen(uid)},
+  stop(){if(unsub)unsub();unsub=null}
+});
 let S=blank(),sel=new Date().getDay(),ref=null,unsub=null,mref=null;
 const st=t=>{$('saveSt').textContent=t};
 
@@ -327,7 +341,7 @@ function renderLabels(){
   if($('fRules'))$('fRules').innerHTML=fr.map(t=>`<li>${esc(t)}</li>`).join('');
   if($('wNote'))$('wNote').textContent=m==='cut'?'Yağ verirken ağırlığı düşürme; tekrar düşerse set sayısını 1 azalt.':'Ağırlığı ya da tekrarı her hafta biraz artırmaya çalış.';
 }
-function renderAll(){renderLabels();renderWorkout();renderWeight();if(typeof renderFood==='function')renderFood();if(typeof renderHafta==='function')renderHafta()}
+function renderAll(){renderLabels();renderWorkout();renderWeight();if(typeof renderFood==='function')renderFood();if(typeof renderHafta==='function')renderHafta();if(typeof tkRender==='function')tkRender()}
 
 /* ---------- Plan ayarları ---------- */
 let draftW={};

@@ -17,12 +17,17 @@ const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 
 /* ---------- Uygulama rafı: yeni uygulamalar buraya eklenir ---------- */
 const APPS=[
- {id:'cut',doc:'cutplan',subs:['ay'],read:r=>cutRead(r),name:'Y Fit',desc:'Antrenman, kilo ve menü',open:'#bugun',color:'#7c3aed',icon:'<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/>'}
+ {id:'cut',doc:'cutplan',subs:['ay'],read:r=>cutRead(r),name:'Y Fit',desc:'Antrenman, kilo ve menü',open:'#bugun',color:'#7c3aed',icon:'<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/>'},
+ {id:'takvim',doc:'takvim',read:r=>tkRead(r),name:'Y Takvim',desc:'Etkinlikler ve Y Fit günlerin',open:'#takvim',color:'#0e7490',icon:'<rect x="4" y="5" width="16" height="15" rx="2.5" stroke="#fff" stroke-width="2" fill="none"/><path d="M4 10h16M9 3v4M15 3v4" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>'}
 ];
 $('apps').innerHTML=APPS.map(a=>`<a class="tile" href="${a.open}"><span class="ic" style="background:${a.color}"><svg viewBox="0 0 24 24" width="30" height="30">${a.icon}</svg></span><b>${esc(a.name)}</b><span>${esc(a.desc)}</span></a>`).join('')+'<div class="tile soon" aria-disabled="true"><span class="ic"></span><b>Yeni uygulama</b><span>Yakında</span></div>';
 
-/* ---------- Ekranlar ve yönlendirme ---------- */
-const CUT_VIEWS=['bugun','kilo','menu','plan','ayarlar','program','hedef','hafta'];
+/* ---------- Ekranlar ve yönlendirme ----------
+   Her alt uygulama kendi dosyasında SUBS.push({screen, views, open(h), start(uid), stop()}) ile kaydolur:
+   screen = .screen kimliği, views = adres (#görünüm) listesi; görünüm öğeleri #v-<ad>. start/stop oturum açılınca/kapanınca çağrılır. */
+const SUBS=[];
+const subOf=h=>SUBS.find(s=>s.views.includes(h));
+const subsStop=()=>{for(const s of SUBS)if(s.stop)s.stop()};
 let user=null,ready=false;
 function show(id){for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id)}
 let lastView='ana';
@@ -32,15 +37,11 @@ function route(){
   if(!user.emailVerified&&!user.isAnonymous){$('vMail').textContent=user.email;show('verify');return}
   const h=location.hash.slice(1);
   if(h!=='hesap')lastView=h||'ana';
-  if(CUT_VIEWS.includes(h)){
-    show('cut');
-    for(const id of CUT_VIEWS)$('v-'+id).classList.toggle('on',id===h);
-    for(const a of document.querySelectorAll('#cut nav a'))a.classList.toggle('on',a.dataset.v===(h==='hafta'?'menu':h));
-    if(h==='kilo')requestAnimationFrame(drawChart);
-    if(h==='ayarlar')fillCfg();
-    if(h==='program')openProgram();
-    if(h==='hedef')openHedef();
-    if(h==='hafta')openHafta();
+  const sub=subOf(h);
+  if(sub){
+    show(sub.screen);
+    for(const id of sub.views)$('v-'+id).classList.toggle('on',id===h);
+    sub.open(h);
   }else if(h==='hesap')show('s-hesap');
   else show('home');
   window.scrollTo(0,0);requestAnimationFrame(()=>window.scrollTo(0,0));
@@ -119,7 +120,7 @@ $('aForm').addEventListener('submit',async e=>{
     if(mode==='in')await auth.signInWithEmailAndPassword(mail,pw);
     else{const c=await auth.createUserWithEmailAndPassword(mail,pw);await c.user.sendEmailVerification().catch(()=>{})}
     $('aPass').value='';$('aPass2').value='';
-    if(!CUT_VIEWS.includes(location.hash.slice(1)))location.hash='ana';
+    if(!subOf(location.hash.slice(1)))location.hash='ana';
   }catch(x){$('aErr').textContent=errMsg(x)}
   $('aBtn').disabled=false;
 });
@@ -140,7 +141,7 @@ $('aGuest').addEventListener('click',async()=>{
   $('aGErr').textContent='';
   if(!auth){$('aGErr').textContent='Uygulama henüz hesap servisine bağlanmadı.';return}
   $('aGuest').disabled=true;
-  try{await auth.signInAnonymously();if(!CUT_VIEWS.includes(location.hash.slice(1)))location.hash='ana'}
+  try{await auth.signInAnonymously();if(!subOf(location.hash.slice(1)))location.hash='ana'}
   catch(x){$('aGErr').textContent=errMsg(x)}
   $('aGuest').disabled=false;
 });
@@ -178,7 +179,7 @@ async function signOutClean(force){
     const ok=await Promise.race([db.waitForPendingWrites().then(()=>true,()=>true),new Promise(r=>setTimeout(()=>r(false),4000))]);
     if(!ok)return false;
   }
-  if(unsub){unsub();unsub=null}
+  subsStop();
   try{await auth.signOut()}catch(x){}
   try{await db.terminate();await db.clearPersistence()}catch(x){}
   try{localStorage.removeItem('cutplan-v1');localStorage.removeItem('y-migrated');localStorage.removeItem('y-rep-last');for(const k of Object.keys(localStorage))if(k.startsWith('y-hedef-'))localStorage.removeItem(k)}catch(x){}
@@ -221,7 +222,7 @@ $('vOut').addEventListener('click',()=>signOutClean(true));
 /* ---------- Hesap silme ---------- */
 /* Tüm uygulama verisini ve Firebase hesabını siler (misafir oturumu kapatılırken de kullanılır). */
 async function wipeAccount(){
-  if(unsub){unsub();unsub=null}
+  subsStop();
   const u=db.collection('users').doc(user.uid);
   for(const a of APPS){
     if(!a.doc)continue;

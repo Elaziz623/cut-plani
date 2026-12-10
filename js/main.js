@@ -2,12 +2,12 @@
 /* Başlatma: oturum dinleyicisi ve service worker. */
 /* ---------- Oturum ---------- */
 renderAll();
-function start(u){listen(u.uid)}
+function start(u){for(const s of SUBS)if(s.start)s.start(u.uid)}
 if(auth){
   auth.onAuthStateChanged(u=>{
     user=u;ready=true;
     if(u){accUI();if(u.emailVerified||u.isAnonymous)start(u)}
-    else{if(unsub)unsub();unsub=null;ref=null;cpWait(false);S=blank();renderAll()}
+    else{subsStop();ref=null;cpWait(false);S=blank();renderAll()}
     route();
   });
 }else{
@@ -26,6 +26,7 @@ function checkDay(){
   if($('wDate').value===prev)$('wDate').value=d;
   $('todayLbl').textContent=new Date().toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long'});
   renderAll();
+  for(const s of SUBS)if(s.day)s.day(prev,d);
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkDay()});
 window.addEventListener('focus',checkDay);
