@@ -3,6 +3,11 @@
 Bu dosyayı elle düzenleme: PR'lar `degisiklikler/` klasörüne not ekler; birleştirmeden sonra `npm run surum` ile açılan "Sürüm x.y.z" PR'ı `APP_VERSION`'ı artırıp buraya yazar.
 Sürüm numarası: `büyük.orta.küçük` — büyük: veriyi ya da girişi etkileyen köklü değişiklik, orta: yeni özellik, küçük: düzeltme.
 
+## 1.21.0 — 2026-12-10
+- Beslenme › Haftalık plan: yapay zekâ hedeflerine (kalori, protein, varsa yağ/karbonhidrat, hedef türü) göre 7 günlük menü ve market listesi hazırlıyor. Ürünler Bosna marketlerinde bulunanlardan seçiliyor, listede Boşnakça adları da yazıyor.
+- Plan 7 gün saklanıyor ve tekrar gösteriliyor (ücretsiz kota için); bu sürede 1 kez yeniden hazırlanabiliyor. Misafirler kullanamıyor.
+- Plandaki öğün tek dokunuşla günlüğe ekleniyor; "Bugün ne yesem?" de planın bugünkü öğünlerini gösteriyor. Market listesi işaretlenip paylaşılabiliyor.
+
 ## 1.20.0 — 2026-12-10
 - Beslenme: "Bugün ne yesem?" butonu. Günün kalan kalori, protein (ve varsa yağ/karbonhidrat) hedefine göre Yemeklerim'den uygun yemeği ve porsiyonu önerir; tek dokunuşla eklenir. Yapay zekâ kullanmaz, internetsiz çalışır.
 
