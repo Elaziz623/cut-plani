@@ -16,6 +16,27 @@ test.afterEach(async ({ page }) => { expect(page.errors, 'sayfada JavaScript hat
 test.describe('Beslenme günlüğü', () => {
   test.use({ state: { user: RECEP } });
 
+  test('yağ/karbonhidrat hedefi varsa çubuklar gösterilir; yoksa hedef ekleme bağlantısı', async ({ page }) => {
+    await page.goto('/#menu');
+    await expect(page.locator('#fMac .bar')).toHaveCount(0);
+    await expect(page.locator('#fMacGo')).toBeVisible();
+    await page.evaluate(() => {
+      S.cfg = Object.assign({}, S.cfg || {}, { carbLo: 200, carbHi: 250, fatLo: 60, fatHi: 80 });
+      setDay(today(), [
+        { id: 'a', n: 'Makarna', q: 1, kcal: 900, p: 30, c: 220, f: 20, src: 'man', t: 1 },
+        { id: 'b', n: 'Fıstık ezmesi', q: 1, kcal: 600, p: 25, c: 20, f: 70, src: 'man', t: 2 },
+        { id: 'c', n: 'Protein tozu', q: 1, kcal: 120, p: 24, c: null, f: null, src: 'fav', t: 3 }
+      ]);
+    });
+    await expect(page.locator('#fMacGo')).toBeHidden();
+    await expect(page.locator('[data-mac="carb"]')).toHaveText('240 / 200–250 g');
+    await expect(page.locator('[data-macr="carb"]')).toHaveText('Hedef aralığındasın.');
+    await expect(page.locator('[data-mac="fat"]')).toHaveText('90 / 60–80 g');
+    await expect(page.locator('[data-macr="fat"]')).toHaveText('Hedefin 10 g üstündesin.');
+    await expect(page.locator('#fMac .bar i.over')).toHaveCount(1);
+    await expect(page.locator('#fCF')).toHaveText('1 kayıtta yağ/karbonhidrat bilgisi yok.');
+  });
+
   test('yemeklerimden porsiyonla eklenir, kalan kalori ve protein hesaplanır', async ({ page }) => {
     await page.goto('/#menu');
     await expect(page.locator('#fDay')).toHaveText('Bugün');
