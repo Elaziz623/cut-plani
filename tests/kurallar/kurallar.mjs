@@ -22,6 +22,16 @@ await t('doğrulanmamış yazamaz', assertFails(setDoc(doc(U, 'users/u/apps/cutp
 await t('rastgele belge yazılamaz', assertFails(setDoc(doc(A, 'users/a/apps/cop'), { x: 1 })));
 await t('rastgele alt koleksiyon yazılamaz', assertFails(setDoc(doc(A, 'users/a/apps/cutplan/cop/1'), { x: 1 })));
 await t('yanlış ay adı yazılamaz', assertFails(setDoc(doc(A, 'users/a/apps/cutplan/ay/abc'), { t: 1 })));
+const yil = new Date().getFullYear();
+await t('gelecek yılın ayı yazılır', assertSucceeds(setDoc(doc(A, `users/a/apps/cutplan/ay/${yil + 1}-12`), { t: 1 }, { merge: true })));
+await t('2 yıl sonrasının ayı yazılamaz', assertFails(setDoc(doc(A, `users/a/apps/cutplan/ay/${yil + 2}-01`), { t: 1 })));
+await t('2099 yazılamaz', assertFails(setDoc(doc(A, 'users/a/apps/cutplan/ay/2099-01'), { t: 1 })));
+await t('2020 ayı yazılır', assertSucceeds(setDoc(doc(A, 'users/a/apps/cutplan/ay/2020-01'), { t: 1 }, { merge: true })));
+const gun = {}; for (let i = 1; i <= 32; i++) gun['g' + i] = '[]';
+await t('ayda 32 günlük kayıt yazılamaz', assertFails(setDoc(doc(A, 'users/a/apps/cutplan/ay/2026-11'), { t: 1, log: gun })));
+await t('sets liste olamaz', assertFails(setDoc(doc(A, 'users/a/apps/cutplan/ay/2026-11'), { t: 1, sets: [] })));
+const ayTam = {}; for (let i = 1; i <= 31; i++) ayTam['2026-12-' + String(i).padStart(2, '0')] = '[]';
+await t('31 günlük tam ay yazılır', assertSucceeds(setDoc(doc(A, 'users/a/apps/cutplan/ay/2026-12'), { t: 1, log: ayTam, sets: ayTam, meals: ayTam }, { merge: true })));
 const many = {}; for (let i = 0; i < 25; i++) many['k' + i] = i;
 await t('çok alanlı ana belge yazılamaz', assertFails(setDoc(doc(A, 'users/a/apps/cutplan'), many)));
 await t('kendi ay belgesini siler', assertSucceeds(deleteDoc(doc(A, 'users/a/apps/cutplan/ay/2026-12'))));
