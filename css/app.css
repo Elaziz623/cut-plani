@@ -56,3 +56,9 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 .undo[hidden]{display:none}
 .undo span{flex:1;font-size:15px;overflow-wrap:anywhere}
 .undo button{min-height:44px;border:0;border-radius:10px;background:transparent;color:var(--bg);font-weight:700;padding:0 12px;text-decoration:underline}
+/* Uygulamayı yükle ve paylaş */
+.inst{margin-top:14px}
+.inst ol{margin:4px 0 0;padding-left:22px;font-size:15px}
+.inst ol li{margin:4px 0}
+.inst .instAlt{font-size:15px;margin:4px 0 0}
+.qr{display:block;width:180px;height:180px;background:#fff;border-radius:12px;padding:8px;image-rendering:pixelated}

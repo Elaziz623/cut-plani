@@ -37,6 +37,14 @@
    <p class="mute" style="font-size:13px;margin:10px 0 0">Hemen misafir olarak başla. Verilerin sadece bu cihazda açılır; istediğin zaman Hesap ekranından hesaba dönüştürebilirsin.</p>
    <div id="aGErr" role="alert"></div>
   </div>
+  <div class="card inst" hidden>
+   <h3 style="font-size:22px">Uygulamayı yükle</h3>
+   <p class="mute" style="margin:6px 0 10px;font-size:15px">Y'yi ana ekranına ekle; uygulama gibi tam ekran açılır.</p>
+   <button class="btn instGo" type="button">Uygulamayı yükle</button>
+   <ol class="instIos" hidden><li>Safari'de alttaki <b>Paylaş</b> düğmesine dokun (yukarı oklu kare).</li><li>Listeyi kaydırıp <b>Ana Ekrana Ekle</b>'ye dokun.</li><li>Sağ üstte <b>Ekle</b>'ye dokun.</li></ol>
+   <p class="instAlt mute" hidden>Tarayıcının menüsünü (⋮) aç, <b>Ana ekrana ekle</b> ya da <b>Uygulamayı yükle</b>'yi seç. Zaten yüklediysen ana ekrandaki Y simgesinden aç.</p>
+   <button class="link instOff" type="button">Şimdi değil</button>
+  </div>
  </div>
 </section>
 
@@ -44,6 +52,14 @@
  <div class="wrap">
   <div class="htop"><div class="who"><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#7c3aed"/><path d="M13 11l11 14 11-14M24 25v13" stroke="#000" stroke-width="6" fill="none" stroke-linecap="square"/></svg><div><h1>Merhaba</h1><div class="mute" id="hMail" style="font-size:14px"></div></div></div><a class="round" href="#hesap" aria-label="Hesap"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></a></div>
   <div class="grid" id="apps"></div>
+  <div class="card inst" hidden>
+   <h3 style="font-size:22px">Uygulamayı yükle</h3>
+   <p class="mute" style="margin:6px 0 10px;font-size:15px">Y'yi ana ekranına ekle; uygulama gibi tam ekran açılır.</p>
+   <button class="btn instGo" type="button">Uygulamayı yükle</button>
+   <ol class="instIos" hidden><li>Safari'de alttaki <b>Paylaş</b> düğmesine dokun (yukarı oklu kare).</li><li>Listeyi kaydırıp <b>Ana Ekrana Ekle</b>'ye dokun.</li><li>Sağ üstte <b>Ekle</b>'ye dokun.</li></ol>
+   <p class="instAlt mute" hidden>Tarayıcının menüsünü (⋮) aç, <b>Ana ekrana ekle</b> ya da <b>Uygulamayı yükle</b>'yi seç. Zaten yüklediysen ana ekrandaki Y simgesinden aç.</p>
+   <button class="link instOff" type="button">Şimdi değil</button>
+  </div>
  </div>
 </section>
 
@@ -81,6 +97,21 @@
    <div id="accMail" style="font-weight:600;margin-bottom:14px;overflow-wrap:anywhere"></div>
    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ghost" id="accReset" type="button">Şifre sıfırlama e-postası gönder</button><button class="btn" id="accOut" type="button">Çıkış yap</button></div>
    <p id="accMsg" class="mute" style="font-size:14px;margin:12px 0 0"></p>
+  </div>
+  <div class="card inst" hidden>
+   <h3 style="font-size:22px">Uygulamayı yükle</h3>
+   <p class="mute" style="margin:6px 0 10px;font-size:15px">Y'yi ana ekranına ekle; uygulama gibi tam ekran açılır.</p>
+   <button class="btn instGo" type="button">Uygulamayı yükle</button>
+   <ol class="instIos" hidden><li>Safari'de alttaki <b>Paylaş</b> düğmesine dokun (yukarı oklu kare).</li><li>Listeyi kaydırıp <b>Ana Ekrana Ekle</b>'ye dokun.</li><li>Sağ üstte <b>Ekle</b>'ye dokun.</li></ol>
+   <p class="instAlt mute" hidden>Tarayıcının menüsünü (⋮) aç, <b>Ana ekrana ekle</b> ya da <b>Uygulamayı yükle</b>'yi seç. Zaten yüklediysen ana ekrandaki Y simgesinden aç.</p>
+  </div>
+  <div class="card" id="shareCard" style="margin-top:14px">
+   <h3 style="font-size:22px">Paylaş</h3>
+   <p style="margin:6px 0 10px;font-size:15px">Arkadaşın telefon kamerasıyla bu kodu okutsun ya da bağlantıyı gönder.</p>
+   <img class="qr" src="qr.svg" width="180" height="180" alt="Y uygulamasının adresine giden QR kod">
+   <div class="mute" style="font-size:14px;margin:8px 0 10px">elaziz623.github.io/y</div>
+   <button class="ghost" id="shareBtn" type="button">Bağlantıyı paylaş</button>
+   <p id="shareMsg" class="mute" style="font-size:14px;margin:10px 0 0" role="status"></p>
   </div>
   <div class="card" style="margin-top:14px">
    <h3 style="font-size:22px">Verilerim</h3>

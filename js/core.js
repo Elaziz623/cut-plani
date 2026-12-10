@@ -45,6 +45,45 @@ function route(){
 }
 window.addEventListener('hashchange',route);
 
+/* ---------- Uygulamayı yükle ve paylaş ----------
+   Android/Chrome: tarayıcı kurulabilir sayfada beforeinstallprompt verir; saklayıp düğmeye basınca tek dokunuşla kurulum açılır.
+   iPhone/iPad: bu olay yok; "Paylaş → Ana Ekrana Ekle" adımları gösterilir. Uygulama zaten kuruluysa (standalone) kartlar gizli.
+   "Şimdi değil" giriş ve ana ekrandaki kartları kapatır; Hesap ekranındaki kart hep kalır. */
+const SITE_URL='https://elaziz623.github.io/y/';
+let instEvt=null,instDone=false;
+const isStandalone=()=>instDone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const instOff=()=>{try{return localStorage.getItem('y-inst-off')==='1'}catch(e){return false}};
+function instUI(){
+  const sa=isStandalone(),ios=!sa&&isIOS(),can=!sa&&!!instEvt;
+  for(const c of document.querySelectorAll('.inst')){
+    const banner=!!c.querySelector('.instOff');
+    c.hidden=sa||(banner&&(instOff()||!(can||ios)));
+    c.querySelector('.instGo').hidden=!can;
+    c.querySelector('.instIos').hidden=!ios;
+    c.querySelector('.instAlt').hidden=can||ios;
+  }
+}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;instUI()});
+window.addEventListener('appinstalled',()=>{instEvt=null;instDone=true;instUI()});
+for(const b of document.querySelectorAll('.instGo'))b.addEventListener('click',async()=>{
+  const e=instEvt;if(!e)return;
+  instEvt=null;
+  try{await e.prompt();const r=await e.userChoice;if(r&&r.outcome==='accepted')instDone=true}catch(x){}
+  instUI();
+});
+for(const b of document.querySelectorAll('.instOff'))b.addEventListener('click',()=>{try{localStorage.setItem('y-inst-off','1')}catch(e){}instUI()});
+instUI();
+$('shareBtn').addEventListener('click',async()=>{
+  const m=$('shareMsg');m.textContent='';
+  if(navigator.share){
+    try{await navigator.share({title:'Y',text:'Y uygulaması: antrenman, kilo ve beslenme takibi.',url:SITE_URL});return}
+    catch(x){if(x&&x.name==='AbortError')return}
+  }
+  try{await navigator.clipboard.writeText(SITE_URL);m.textContent='Bağlantı kopyalandı.'}
+  catch(x){m.textContent='Bağlantı: '+SITE_URL}
+});
+
 /* ---------- Firebase ---------- */
 let auth=null,db=null;
 const hasCfg=FIREBASE_CONFIG&&FIREBASE_CONFIG.apiKey;
