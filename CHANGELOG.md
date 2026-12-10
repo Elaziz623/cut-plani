@@ -3,6 +3,11 @@
 Bu dosyayı elle düzenleme: PR'lar `degisiklikler/` klasörüne not ekler; birleştirmeden sonra `npm run surum` ile açılan "Sürüm x.y.z" PR'ı `APP_VERSION`'ı artırıp buraya yazar.
 Sürüm numarası: `büyük.orta.küçük` — büyük: veriyi ya da girişi etkileyen köklü değişiklik, orta: yeni özellik, küçük: düzeltme.
 
+## 1.27.0 — 2026-12-11
+- Y Takvim: konum artık haritadan seçilebiliyor (OpenStreetMap): yer/adres arama, haritaya dokunarak seçme, "Konumum". Seçilen nokta etkinliğe kaydedilir; "Yol tarifi" tam o noktayı açar ve telefon takvimine aktarırken de gider.
+- Tekrardaki "Bitiş" seçeneğinin adı "Tekrar ne zaman bitsin?" oldu (üstteki etkinlik bitişiyle karışmasın diye).
+- Haftalık tekrarda başlangıç günü işaretli görünüyor.
+
 ## 1.26.2 — 2026-12-11
 - Güvenlik (Firestore kuralları): Y Fit ay belgeleri artık sadece 2020'den gelecek yıla kadar yazılabiliyor ve bir ay belgesinde en fazla 31 gün olabiliyor. Önceden tek bir hesap 2099'a kadar yüzlerce boş ay belgesiyle ücretsiz depolama kotasını doldurabiliyordu.
 
