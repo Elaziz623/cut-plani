@@ -78,6 +78,8 @@ function renderFood(){
   $('fList').innerHTML=arr.length?arr.map(e=>`<li><div class="fl" data-fedit="${esc(e.id)}" role="button" tabindex="0" aria-label="${esc(e.n)}: porsiyonu değiştir"><b>${esc(e.n)}</b>${e.q&&e.q!==1?` <span class="mute">×${esc(nk(e.q))}</span>`:''}<div class="mute fsm">${nk(e.kcal)} kcal · ${nk(e.p)} g protein${e.c!=null?' · '+nk(e.c)+' g karb.':''}${e.f!=null?' · '+nk(e.f)+' g yağ':''} · ${esc(SRC[e.src]||'')}</div></div><button class="x" type="button" data-fdel="${esc(e.id)}" aria-label="${esc(e.n)} kaydını sil">×</button>${fEdit===e.id?`<div class="fedit">${qSelect('fQ',e.q||1)}<button class="btn" type="button" data-fq="${esc(e.id)}">Kaydet</button></div>`:''}</li>`).join('')
     :'<li class="mute fempty">Henüz bir şey eklemedin. Yukarıdaki butonlarla ekleyebilirsin.</li>';
   $('fHint').hidden=!arr.length;
+  $('fOner').hidden=fDate!==today();
+  if(fPanel==='oner'){if(fDate===today())onerRows();else openPanel('')}
   renderWeek();
 }
 function renderWeek(){
@@ -115,8 +117,13 @@ function panelHead(t){return `<div class="fph"><h3>${t}</h3><button class="x" ty
 function openPanel(kind,opt={}){
   stopCam();fPanel=kind;const P=$('fPanel');
   for(const b of document.querySelectorAll('.fadd button'))b.classList.toggle('on',b.dataset.add===kind);
+  $('fOner').classList.toggle('on',kind==='oner');$('fOner').setAttribute('aria-expanded',String(kind==='oner'));
+  if(kind!=='oner')onerMsg='';
   if(!kind){P.innerHTML='';return}
-  if(kind==='fav'){
+  if(kind==='oner'){
+    P.innerHTML=`<div class="card fpan">${panelHead('Bugün ne yesem?')}<div id="onerB" aria-live="polite"></div></div>`;
+    onerRows();
+  }else if(kind==='fav'){
     P.innerHTML=`<div class="card fpan">${panelHead('Yemeklerim')}<input class="fin" id="favQ" type="search" placeholder="Ara" aria-label="Yemeklerimde ara"><ul class="favl" id="favL"></ul><button class="ghost" type="button" id="favNew" style="margin-top:8px">+ Yeni yemek kaydet</button></div>`;
     favRows();
   }else if(kind==='man'){
@@ -149,6 +156,7 @@ function openPanel(kind,opt={}){
   }
   P.scrollIntoView({block:'nearest'});
 }
+$('fOner').addEventListener('click',()=>openPanel(fPanel==='oner'?'':'oner'));
 document.querySelector('.fadd').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(!b)return;openPanel(fPanel===b.dataset.add?'':b.dataset.add)});
 $('fPanel').addEventListener('click',e=>{if(e.target.closest('[data-close]'))openPanel('')});
 
@@ -360,4 +368,77 @@ $('fPanel').addEventListener('click',async e=>{
     aiRows(r.not);
   }catch(x){if($('aiMsg'))$('aiMsg').textContent=aiErrMsg(x)}
   finally{aiBusy=false;if($('aiGo'))$('aiGo').disabled=false}
+});
+
+/* ---------- Bugün ne yesem? ----------
+   Yapay zekâ yok, internet gerekmez: günün kalan kalori/protein (ve varsa yağ/karbonhidrat) hedefine göre
+   Yemeklerim'deki her yemek için en uygun porsiyon bulunur, puanlanır, en iyileri önerilir. */
+const ONER_Q=[0.5,1,1.5,2];
+let onerList=[],onerMsg='';
+/* Kalan öğün sayısı saate göre tahmin edilir; kalan hedef bu sayıya bölünür (sabah tek yemekle günü doldurmasın) */
+function mealsLeft(h){return h<11?3:h<16?2:1}
+/* Kalanlar: kcal = üst sınıra kadar, kt = hedef türüne göre ulaşılmak istenen (yağ verme/koruma: aralığın ortası, kas kazanma: üst sınır),
+   p = protein alt sınırına kadar, pHi = üst sınıra kadar; fHi/cHi sadece hedef varsa */
+function onerRem(c,s){
+  const m=MODE(c),r={mode:m,kcal:c.kcalHi-s.kcal,kt:(m==='bulk'?c.kcalHi:(c.kcalLo+c.kcalHi)/2)-s.kcal,p:c.protLo-s.p,pHi:c.protHi-s.p};
+  if(hasRange(c,'fat'))r.fHi=c.fatHi-s.f;
+  if(hasRange(c,'carb'))r.cHi=c.carbHi-s.c;
+  return r;
+}
+function suggestFoods(rem,foods,n){
+  n=Math.max(1,n||1);
+  if(rem.kcal<80)return [];
+  const T=Math.min(rem.kcal,Math.max(150,rem.kt/n)),Pm=Math.max(0,rem.p)/n,pw=rem.mode==='cut'?1.5:1;
+  const out=[];
+  for(const f of foods){
+    if(!(f.kcal>0))continue;
+    let best=null;
+    for(const q of ONER_Q){
+      const k=f.kcal*q,p=(f.p||0)*q;
+      if(k>rem.kcal+30)continue;
+      let sc=Math.abs(k-T)/T+(q===1?0:0.05);
+      if(Pm>0)sc+=pw*Math.max(0,Pm-p)/Pm;
+      if(p>Math.max(0,rem.pHi)+10)sc+=(p-Math.max(0,rem.pHi))/60;
+      for(const [x,h] of [['f','fHi'],['c','cHi']])if(rem[h]!=null&&f[x]!=null){const over=f[x]*q-Math.max(0,rem[h]);if(over>0)sc+=over/15}
+      if(!best||sc<best.sc)best={food:f,q,sc,kcal:r0(k),p:r0(p),c:f.c==null?null:r0(f.c*q),f:f.f==null?null:r0(f.f*q)};
+    }
+    if(best)out.push(best);
+  }
+  return out.sort((a,b)=>a.sc-b.sc).slice(0,4);
+}
+function onerRows(){
+  const B=$('onerB');if(!B)return;
+  const c=C(),s=sums(dayLog(today())),rem=onerRem(c,s),foods=foodsList(),n=mealsLeft(new Date().getHours());
+  const g=v=>nk(Math.max(0,r0(v)));
+  const head=`<p class="fcalc num" id="onerRem">Kalan: ${g(rem.kcal)} kcal · ${rem.p>0?g(rem.p)+' g protein':'protein tamam'}${rem.cHi!=null?' · '+g(rem.cHi)+' g karb.':''}${rem.fHi!=null?' · '+g(rem.fHi)+' g yağ':''}</p>`;
+  const msg=onerMsg?`<p class="mute fsm" id="onerOk">${esc(onerMsg)}</p>`:'';
+  if(rem.kcal<80){
+    onerList=[];
+    B.innerHTML=head+msg+`<p id="onerNone">Bugünkü kalori hedefini doldurdun. Acıkırsan salata, sebze, su ya da şekersiz çay iyi gelir.${rem.p>0?' Proteinin '+g(rem.p)+' g eksik; az kalorili bir protein (süzme yoğurt, ton balığı, yumurta akı) seçebilirsin.':''}</p>`;
+    return;
+  }
+  if(!foods.length){
+    onerList=[];
+    B.innerHTML=head+msg+'<p id="onerNone">Yemeklerim listen boş. Sık yediklerini kaydet, sana onlardan öneri yapayım.</p><button class="ghost" type="button" id="onerFav">Yemeklerime git</button>';
+    return;
+  }
+  onerList=suggestFoods(rem,foods,n);
+  if(!onerList.length){
+    B.innerHTML=head+msg+`<p id="onerNone">Yemeklerindeki hiçbir şey kalan ${g(rem.kcal)} kcal'ye sığmıyor. Salata, sebze ya da hafif bir protein ile tamamla.</p>`;
+    return;
+  }
+  const why=n>1?`<p class="mute fsm" style="margin:0">Günün kalan ${n} öğününe bölerek, bu öğün için yaklaşık ${nk(r0(Math.min(rem.kcal,Math.max(150,rem.kt/n))))} kcal${rem.p>0?' ve '+g(rem.p/n)+' g protein':''} hedefledim.</p>`:'';
+  B.innerHTML=head+why+msg+`<ul class="favl onl" id="onerL">${onerList.map((o,i)=>{
+    const ak=rem.kcal-o.kcal,ap=rem.p-o.p;
+    return `<li data-oner="${i}"><div class="fl"><b>${esc(o.food.n)}</b>${o.q!==1?` <span class="mute">×${esc(nk(o.q))}</span>`:''}<div class="mute fsm">${nk(o.kcal)} kcal · ${nk(o.p)} g protein${o.c!=null?' · '+nk(o.c)+' g karb.':''}${o.f!=null?' · '+nk(o.f)+' g yağ':''}</div></div><div class="favc"><span class="mute fsm">Sonra kalan: ${g(ak)} kcal · ${ap>0?g(ap)+' g protein':'protein tamam'}</span><button class="btn" type="button" data-oner-add>Ekle</button></div></li>`}).join('')}</ul>
+    <p class="mute fsm" style="margin:8px 0 0">Öneriler Yemeklerim listenden, internetsiz hesaplanır.</p>`;
+}
+$('fPanel').addEventListener('click',e=>{
+  if(e.target.id==='onerFav'){openPanel('fav');return}
+  const b=e.target.closest('[data-oner-add]');if(!b)return;
+  const o=onerList[+b.closest('[data-oner]').dataset.oner];if(!o)return;
+  const f=o.food,q=o.q;
+  onerMsg='Eklendi: '+f.n+(q!==1?' ×'+nk(q):'');
+  fDate=today();
+  addEntries([{n:f.n,q,kcal:f.kcal*q,p:f.p*q,c:f.c==null?null:f.c*q,f:f.f==null?null:f.f*q}],'fav');
 });
