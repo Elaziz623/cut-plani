@@ -2,9 +2,20 @@
 /* Y Fit › Beslenme › Haftalık plan (#v-hafta): yapay zekâ (Gemini) hedeflere göre 7 günlük menü ve market listesi hazırlar.
    Ücretsiz kotayı korumak için plan saklanır ve 7 gün boyunca tekrar gösterilir; bu sürede en fazla 1 kez yeniden hazırlanabilir.
    Misafirler kullanamaz (aiGen reddeder). Planın bugünkü öğünleri "Bugün ne yesem?" panelinde de çıkar.
-   Veri: S.hplan = {d:"YYYY-AA-GG" başlangıç, t, n:1|2 (bu dönemde kaçıncı plan), og:3|4|5, fav:bool, nt:not,
+   Veri: S.hplan = {d:"YYYY-AA-GG" başlangıç, t, n:1|2 (bu dönemde kaçıncı plan), u:ülke (BA, TR… ya da yazılan ad), og:3|4|5, fav:bool, nt:not,
                     g:[[{o,n,i,kcal,p,c,f}] ×7], l:[{n,bs,m,g,a?}], not}. Ana belgede "hplan" alanında JSON olarak durur. */
 
+/* Ülke: market listesi ve ürünler buna göre seçilir. Varsayılan telefonun saat diliminden/dilinden tahmin edilir. */
+const HP_UL=[['BA','Bosna-Hersek','Bingo, Konzum, Amko','Boşnakça'],['TR','Türkiye','BİM, A101, Şok, Migros',''],['DE','Almanya','Aldi, Lidl, Rewe, Edeka','Almanca'],
+  ['AT','Avusturya','Billa, Spar, Hofer, Lidl','Almanca'],['NL','Hollanda','Albert Heijn, Jumbo, Lidl','Hollandaca'],['FR','Fransa','Carrefour, Leclerc, Lidl','Fransızca'],
+  ['GB','Birleşik Krallık','Tesco, Sainsbury\'s, Aldi, Lidl','İngilizce'],['US','ABD','Walmart, Costco, Kroger','İngilizce']];
+const HP_TZ={'Europe/Sarajevo':'BA','Europe/Istanbul':'TR','Europe/Berlin':'DE','Europe/Vienna':'AT','Europe/Amsterdam':'NL','Europe/Paris':'FR','Europe/London':'GB'};
+function hpGuessUl(){
+  try{const tz=Intl.DateTimeFormat().resolvedOptions().timeZone;if(HP_TZ[tz])return HP_TZ[tz];if(/^America\//.test(tz))return 'US'}catch(e){}
+  const r=String(navigator.language||'').split('-')[1];
+  return HP_UL.some(u=>u[0]===r)?r:'TR';
+}
+const hpUlName=u=>{const x=HP_UL.find(k=>k[0]===u);return x?x[1]:String(u||'')};
 const HP_OG=[[3,'3 öğün'],[4,'3 öğün + 1 ara öğün'],[5,'3 öğün + 2 ara öğün']];
 let hpSel=0,hpForm=false,hpBusy=false,hpMsg='',hpDraft=null;
 
@@ -34,12 +45,14 @@ function hpGoals(c){
   return [r(c.kcalLo,c.kcalHi)+' kcal',r(c.protLo,c.protHi)+' g protein'].concat(hasRange(c,'carb')?[r(c.carbLo,c.carbHi)+' g karb.']:[],hasRange(c,'fat')?[r(c.fatLo,c.fatHi)+' g yağ']:[]).join(' · ');
 }
 /* Yapay zekâya gidecek bilgi: hedefler, günler (antrenman günü mü), öğün sayısı, isteğe bağlı sevdiği yemekler ve not */
-function hpInfo(c,start,og,fav,note){
+function hpInfo(c,start,og,fav,note,ul){
   const m=MODE(c);
   const o={hedef:{cut:'yağ vermek (kalori açığı)',koru:'kilosunu korumak',bulk:'kas kazanmak (az kalori fazlası)'}[m],
     gunluk_kalori:nk(c.kcalLo)+'–'+nk(c.kcalHi)+' kcal',gunluk_protein:nk(c.protLo)+'–'+nk(c.protHi)+' g'};
   if(hasRange(c,'carb'))o.gunluk_karbonhidrat=nk(c.carbLo)+'–'+nk(c.carbHi)+' g';
   if(hasRange(c,'fat'))o.gunluk_yag=nk(c.fatLo)+'–'+nk(c.fatHi)+' g';
+  const x=HP_UL.find(k=>k[0]===ul);
+  o.ulke=x?x[1]:ul;if(x){o.yaygin_marketler=x[2];if(x[3])o.yerel_dil=x[3]}
   o.ogun_sayisi=(HP_OG.find(x=>x[0]===og)||HP_OG[1])[1];
   o.gunler=[0,1,2,3,4,5,6].map(i=>{const wd=hpWd(start,i);return {gun:FULL[wd],antrenman:!!PLAN_OF(wd)}});
   if(fav){const f=foodsList().map(x=>x.n).slice(0,25);if(f.length)o.sevdigi_yemekler=f}
@@ -51,19 +64,21 @@ function openHafta(){hpForm=false;hpMsg='';hpDraft=null;const i=hpIdx();hpSel=i<
 function renderHafta(){
   const el=$('hpBody');if(!el||!$('v-hafta').classList.contains('on'))return;
   /* Form açıkken kayıt/yenileme olursa yazılanlar kaybolmasın */
-  if($('hpNot'))hpDraft={og:+$('hpOg').value,fav:$('hpFav')?$('hpFav').checked:true,nt:$('hpNot').value};
+  if($('hpNot'))hpDraft={ul:hpUlVal(),og:+$('hpOg').value,fav:$('hpFav')?$('hpFav').checked:true,nt:$('hpNot').value};
   const c=C(),P=S.hplan,i=hpIdx(),back='<a class="ghost flink" href="#menu" style="margin-top:14px">Beslenmeye dön</a>';
   if(typeof isGuest==='function'&&isGuest()){
     el.innerHTML=`<div class="card"><p style="margin:0 0 10px" id="hpGuest">Haftalık plan yapay zekâ ile hazırlanır; bunun için hesap gerekiyor. Hesap ekranından ücretsiz hesap oluşturabilirsin, verilerin korunur.</p><a class="btn flink" href="#hesap">Hesap oluştur</a></div>`+back;
     return;
   }
   if(i<0||hpForm){
-    const redo=i>=0,d=hpDraft||{og:P&&P.og||4,fav:P?P.fav!==false:true,nt:P&&P.nt||''},hasFav=foodsList().length>0;
+    const redo=i>=0,d=hpDraft||{ul:P&&P.u||hpGuessUl(),og:P&&P.og||4,fav:P?P.fav!==false:true,nt:P&&P.nt||''},hasFav=foodsList().length>0;
     el.innerHTML=`<div class="card">
-      <p style="margin:0 0 8px">${redo?'Yeni bir plan hazırlanınca şimdiki plan ve market listesi silinir. Bu dönemde son yeniden hazırlama hakkın bu.':(P&&P.g?'Önceki planının süresi doldu. ':'')+'Hedeflerine göre 7 günlük menü ve market listesi hazırlayalım. Ürünler Bosna marketlerinde bulunanlardan seçilir.'}</p>
+      <p style="margin:0 0 8px">${redo?'Yeni bir plan hazırlanınca şimdiki plan ve market listesi silinir. Bu dönemde son yeniden hazırlama hakkın bu.':(P&&P.g?'Önceki planının süresi doldu. ':'')+'Hedeflerine göre 7 günlük menü ve market listesi hazırlayalım. Ürünler seçtiğin ülkenin marketlerinde bulunanlardan seçilir.'}</p>
       <p class="fcalc num" id="hpGoal">Hedef: ${esc(hpGoals(c))}</p>
       <a class="fsub" href="#ayarlar">Hedefleri değiştir</a>
-      <label class="fld" style="margin-top:12px">Günde kaç öğün?<select id="hpOg" class="fsel" style="display:block;width:100%;margin-top:4px">${HP_OG.map(([v,l])=>`<option value="${v}"${v===d.og?' selected':''}>${l}</option>`).join('')}</select></label>
+      <label class="fld" style="margin-top:12px">Hangi ülkede alışveriş yapıyorsun?<select id="hpUl" class="fsel" style="display:block;width:100%;margin-top:4px">${HP_UL.map(([k,l])=>`<option value="${k}"${k===d.ul?' selected':''}>${l}</option>`).join('')}<option value="x"${HP_UL.some(u=>u[0]===d.ul)?'':' selected'}>Başka ülke…</option></select></label>
+      <label class="fld" id="hpUlX"${HP_UL.some(u=>u[0]===d.ul)?' hidden':''}>Ülke adı<input id="hpUlT" maxlength="40" autocomplete="off" value="${HP_UL.some(u=>u[0]===d.ul)?'':esc(d.ul)}" placeholder="Örn. İsviçre"></label>
+      <label class="fld">Günde kaç öğün?<select id="hpOg" class="fsel" style="display:block;width:100%;margin-top:4px">${HP_OG.map(([v,l])=>`<option value="${v}"${v===d.og?' selected':''}>${l}</option>`).join('')}</select></label>
       ${hasFav?`<label class="ck2"><input type="checkbox" id="hpFav"${d.fav?' checked':''}> Yemeklerimden de kullan</label>`:''}
       <label class="fld">Not <span class="mute">isteğe bağlı</span><textarea id="hpNot" rows="3" maxlength="300" placeholder="Örn. balık sevmem, laktoz yok, öğlen işte yiyorum, bütçem kısıtlı">${esc(d.nt)}</textarea></label>
       <div class="${redo?'f2':''}"><button class="btn" type="button" style="width:100%" id="hpGo"${hpBusy?' disabled':''}>${hpBusy?'Hazırlanıyor…':'Planı hazırla'}</button>${redo?'<button class="ghost" type="button" id="hpCancel">Vazgeç</button>':''}</div>
@@ -82,7 +97,7 @@ function renderHafta(){
   const groups=HAFTA_GRUP.map(g=>[g,L.map((x,k)=>({x,k})).filter(o=>o.x.g===g)]).filter(([,a])=>a.length);
   const list=groups.map(([g,a])=>`<h4 class="hpg">${esc(g)}</h4><ul class="hpl">${a.map(({x,k})=>`<li><label class="ck2${x.a?' got':''}"><input type="checkbox" data-hpl="${k}"${x.a?' checked':''}><span><b>${esc(x.n)}</b> <span class="num">${esc(x.m)}</span>${x.bs?`<br><span class="mute fsm">${esc(x.bs)}</span>`:''}</span></label></li>`).join('')}</ul>`).join('');
   const end=hpAdd(P.d,7);
-  el.innerHTML=`<p class="mute fsm" style="margin:0 0 10px">${esc(pretty(P.d))} – ${esc(pretty(hpAdd(P.d,6)))}${P.not?' · '+esc(P.not):''}</p>
+  el.innerHTML=`<p class="mute fsm" style="margin:0 0 10px">${esc(pretty(P.d))} – ${esc(pretty(hpAdd(P.d,6)))}${P.u?' · '+esc(hpUlName(P.u)):''}${P.not?' · '+esc(P.not):''}</p>
     <div class="pdays" role="group" aria-label="Plan günleri">${chips}</div>
     <div class="card"><h3 style="font-size:22px">${FULL[wd]}${hpSel===i?' (bugün)':''}</h3>${PLAN_OF(wd)?'<p class="mute fsm" style="margin:2px 0 0">Antrenman günü</p>':''}
       <ul class="favl" id="hpMeals">${meals}</ul>
@@ -110,19 +125,24 @@ $('hpBody').addEventListener('click',async e=>{
     return;
   }
   if(t.id!=='hpGo'||hpBusy)return;
+  const ul=hpUlVal();
+  if(!ul){hpMsg='Ülke adını yaz.';renderHafta();return}
   const og=+$('hpOg').value||4,fav=$('hpFav')?$('hpFav').checked:false,nt=$('hpNot').value.trim().slice(0,300);
   const redo=hpIdx()>=0,start=today();
   hpBusy=true;hpMsg='Plan hazırlanıyor, 30 saniye kadar sürebilir…';renderHafta();
   try{
-    const r=await aiHafta(hpInfo(C(),start,og,fav,nt));
+    const r=await aiHafta(hpInfo(C(),start,og,fav,nt,ul));
     if(!r){hpMsg='Plan hazırlanamadı. Tekrar dene.';return}
-    S.hplan={d:start,t:Date.now(),n:redo?(S.hplan.n||1)+1:1,og,fav,nt,g:r.g,l:r.l,not:r.not};
+    S.hplan={d:start,t:Date.now(),n:redo?(S.hplan.n||1)+1:1,u:ul,og,fav,nt,g:r.g,l:r.l,not:r.not};
     hpForm=false;hpMsg='';hpDraft=null;hpSel=0;
     save();
   }catch(x){hpMsg=aiErrMsg(x).replace('Tahmin yapılamadı','Plan hazırlanamadı')}
   finally{hpBusy=false;renderHafta()}
 });
+/* Seçili ülke: kod (BA, TR…) ya da "Başka ülke" için yazılan ad */
+function hpUlVal(){const v=$('hpUl')?$('hpUl').value:'';return v==='x'?String($('hpUlT').value||'').trim().slice(0,40):v}
 $('hpBody').addEventListener('change',e=>{
+  if(e.target.id==='hpUl'){$('hpUlX').hidden=e.target.value!=='x';if(e.target.value==='x')$('hpUlT').focus();return}
   const c=e.target.closest('[data-hpl]');if(!c||!S.hplan||!Array.isArray(S.hplan.l))return;
   const x=S.hplan.l[+c.dataset.hpl];if(!x)return;
   if(c.checked)x.a=1;else delete x.a;
