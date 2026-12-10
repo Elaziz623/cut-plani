@@ -12,6 +12,8 @@ const FIREBASE_CONFIG={
  appId:"1:201048886516:web:d843bad6928d021c5b62a1"
 };
 
+/* Başka bir sitenin içinde (iframe) açılırsa gösterme: tıklama tuzağına (clickjacking) karşı */
+if(window.top!==window.self){document.documentElement.style.display='none';try{window.top.location.href=location.href}catch(e){}}
 const $=id=>document.getElementById(id);
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -47,6 +49,11 @@ function route(){
   window.scrollTo(0,0);requestAnimationFrame(()=>window.scrollTo(0,0));
 }
 window.addEventListener('hashchange',route);
+/* Kaydet/uygula sonrası dönüş: geldiğimiz ekran hedeflerden biriyse geri gidilir (telefonun geri tuşu formu yeniden açmasın),
+   değilse form adresi geçmişte hedefle değiştirilir. */
+let navFrom='';
+window.addEventListener('hashchange',e=>{try{navFrom=new URL(e.oldURL).hash.slice(1)}catch(x){navFrom=''}});
+function navDone(to,from){if((from||[to]).includes(navFrom)&&history.length>1)history.back();else location.replace('#'+to)}
 
 /* ---------- Uygulamayı yükle ve paylaş ----------
    Android/Chrome: tarayıcı kurulabilir sayfada beforeinstallprompt verir; saklayıp düğmeye basınca tek dokunuşla kurulum açılır.

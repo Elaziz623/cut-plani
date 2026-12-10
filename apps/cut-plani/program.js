@@ -158,7 +158,7 @@ function progApply(P){
   S.cfg=Object.assign({},old||{},base,{workouts:P.workouts,days:P.days,times,saved:true});
   sel=new Date().getDay();save();
   window.addEventListener('hashchange',()=>undoBar('Yeni programın kaydedildi.',()=>{if(old)S.cfg=old;else delete S.cfg;save()}),{once:true});
-  location.hash='bugun';
+  navDone('bugun');
 }
 $('pBody').addEventListener('click',async e=>{
   const t=e.target.closest('button');if(!t)return;

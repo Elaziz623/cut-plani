@@ -125,7 +125,7 @@ function hedefApply(){
   for(const k of ['fatLo','fatHi','carbLo','carbHi','gainLo','gainHi'])delete nc[k];
   S.cfg=Object.assign(nc,v);save();
   window.addEventListener('hashchange',()=>undoBar('Yeni hedeflerin kaydedildi.',()=>{if(old)S.cfg=old;else delete S.cfg;save()}),{once:true});
-  location.hash='ayarlar';
+  navDone('ayarlar');
 }
 $('hBody').addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
