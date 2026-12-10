@@ -3,6 +3,15 @@
 Bu dosyayı elle düzenleme: PR'lar `degisiklikler/` klasörüne not ekler; birleştirmeden sonra `npm run surum` ile açılan "Sürüm x.y.z" PR'ı `APP_VERSION`'ı artırıp buraya yazar.
 Sürüm numarası: `büyük.orta.küçük` — büyük: veriyi ya da girişi etkileyen köklü değişiklik, orta: yeni özellik, küçük: düzeltme.
 
+## 1.26.0 — 2026-12-11
+- Y Takvim: ay hücrelerinde etkinlik başlıkları, kaydırarak ay değiştirme, seçili güne tekrar dokununca yeni etkinlik.
+- Liste görünümü (önümüzdeki 4 ay) ve arama (başlık, konum, not).
+- Etkinliklerde tüm gün / saatli, çok günlü etkinlik, konum (haritada aç), kopyalama.
+- Gelişmiş tekrar: her N gün/hafta/ay/yıl, haftanın seçili günleri, ayın N. ya da son X günü, belli bir tarihte ya da belli sayıda bitiş.
+- Tekrarlanan etkinliği düzenlerken ve silerken "Sadece bu / Bu ve sonrakiler / Tümü" seçimi.
+- Hatırlatma (Y açıkken bildirim) ve "Telefon takvimine ekle" (.ics, hatırlatma dahil).
+- Takvim ayarları: haftanın ilk günü, resmi tatiller (Türkiye, Bosna-Hersek), Y Fit bilgilerini gizleme, tüm etkinlikleri .ics olarak dışa/içe aktarma.
+
 ## 1.25.0 — 2026-12-10
 - Yeni alt uygulama: Y Takvim. Ay görünümü, etkinlik ekleme/düzenleme/silme (saat, tekrar, renk, not), tekrarlanan etkinlikte tek günü silme.
 - Takvimde o günün Y Fit özeti: yapılan antrenman, planlı antrenman, kilo ve beslenme; dokununca Y Fit'te o gün açılır.
