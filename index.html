@@ -280,37 +280,81 @@
 <!-- ===== Y Takvim (apps/takvim) ===== -->
 <div id="tk" class="screen">
 <header class="wrap">
- <div class="top"><a class="round" id="tkBack" href="#ana" aria-label="Ana menü"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a><h1>Y Takvim</h1><button class="round" id="tkAdd" type="button" aria-label="Etkinlik ekle"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
+ <div class="top"><a class="round" id="tkBack" href="#ana" aria-label="Ana menü"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a><h1>Y Takvim</h1><a class="round" id="tkSet" href="#tkayar" aria-label="Takvim ayarları"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></a><button class="round" id="tkAdd" type="button" aria-label="Etkinlik ekle"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
  <div class="sub mute"><span id="tkSt"></span></div>
+ <nav class="tktabs" id="tkTabs" aria-label="Görünüm"><a href="#takvim" data-v="takvim">Ay</a><a href="#tkliste" data-v="tkliste">Liste ve arama</a></nav>
 </header>
 <main class="wrap">
 <section id="v-takvim" class="view" aria-label="Takvim">
   <div class="tkm"><button class="round" id="tkPrev" type="button" aria-label="Önceki ay"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="tkMonth" aria-live="polite"></h2><button class="round" id="tkNext" type="button" aria-label="Sonraki ay"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><button class="ghost" id="tkToday" type="button">Bugün</button></div>
-  <div class="tkwd" aria-hidden="true"><span>Pzt</span><span>Sal</span><span>Çar</span><span>Per</span><span>Cum</span><span>Cmt</span><span>Paz</span></div>
+  <div class="tkwd" id="tkWd" aria-hidden="true"></div>
   <div class="tkg" id="tkGrid"></div>
-  <p class="tkleg mute"><i></i> etkinlik <b></b> antrenman yapıldı</p>
+  <p class="tkleg mute"><b></b> antrenman yapıldı · Ay değiştirmek için kaydır</p>
   <h3 id="tkDayH" class="tkdh"></h3>
+  <p id="tkHolD" class="tkhol" hidden></p>
   <div id="tkList"></div>
   <div class="card tkfit" id="tkFit" hidden><h3>Y Fit</h3><div id="tkFitL"></div></div>
+</section>
+<section id="v-tkliste" class="view" aria-label="Liste ve arama">
+  <label class="fld tkq">Ara<input id="tkQ" type="search" autocomplete="off" placeholder="Başlık, konum ya da not"></label>
+  <p id="tkLstH" class="mute" style="font-size:14px;margin:0 0 4px"></p>
+  <div id="tkLst"></div>
 </section>
 <section id="v-etkinlik" class="view" aria-label="Etkinlik">
   <form id="tkForm" class="card" novalidate>
    <h2 id="tkFormH" style="font-size:30px;margin-bottom:12px">Yeni etkinlik</h2>
    <label class="fld">Başlık<input id="tkN" type="text" maxlength="80" autocomplete="off" required></label>
-   <label class="fld">Tarih<input id="tkD" type="date" required></label>
-   <div class="tk2"><label class="fld">Başlangıç<input id="tkS" type="time"></label><label class="fld">Bitiş<input id="tkB" type="time"></label></div>
-   <p class="mute fsm" style="margin:-6px 0 12px;font-size:13px">Saat boş kalırsa tüm gün.</p>
+   <label class="tkchk"><input id="tkAll" type="checkbox"> Tüm gün</label>
+   <div class="tk2"><label class="fld">Başlangıç<input id="tkD" type="date" required></label><label class="fld tktime">&nbsp;<input id="tkS" type="time" aria-label="Başlangıç saati"></label></div>
+   <div class="tk2"><label class="fld">Bitiş<input id="tkDE" type="date" required></label><label class="fld tktime">&nbsp;<input id="tkB" type="time" aria-label="Bitiş saati"></label></div>
    <label class="fld">Tekrar<select id="tkR"><option value="">Tekrarlanmaz</option><option value="g">Her gün</option><option value="h">Her hafta</option><option value="a">Her ay</option><option value="y">Her yıl</option></select></label>
-   <label class="fld" id="tkUW" hidden>Son gün (isteğe bağlı)<input id="tkU" type="date"></label>
+   <div id="tkRepW" class="tkrep" hidden>
+    <label class="tkinl">Her <input id="tkI" type="number" inputmode="numeric" min="1" max="99" value="1"> <span id="tkIL"></span></label>
+    <div class="tkwdays" id="tkWdays" role="group" aria-label="Haftanın günleri"></div>
+    <label class="fld" id="tkMW">Ayın hangi günü<select id="tkM"></select></label>
+    <label class="fld">Bitiş<select id="tkUE"><option value="">Hiç bitmesin</option><option value="u">Şu tarihte</option><option value="k">Belli sayıda</option></select></label>
+    <input id="tkU" type="date" class="tkin" aria-label="Tekrarın son günü">
+    <label class="tkinl" id="tkKW"><input id="tkK" type="number" inputmode="numeric" min="1" max="999" value="10"> kez</label>
+   </div>
+   <label class="fld">Hatırlatma<select id="tkH"></select></label>
+   <p id="tkRemNote" class="mute tknote" hidden>Hatırlatma, Y açıkken bildirim olarak gelir. Telefon kapalıyken de gelsin istersen kaydettikten sonra <b>Telefon takvimine ekle</b>'ye dokun.</p>
+   <div class="fld">Konum<div class="tkrow"><input id="tkYer" type="text" maxlength="120" autocomplete="off"><button class="ghost" id="tkMap" type="button" aria-label="Haritada aç">Harita</button></div></div>
    <div class="fld">Renk<div class="tkcols" id="tkCols"></div></div>
    <label class="fld">Not<textarea id="tkNot" rows="3" maxlength="500"></textarea></label>
    <p id="tkErr" role="alert"></p>
+   <div id="tkScope" class="tkscope" hidden><p id="tkScopeQ"></p><button class="ghost" type="button" data-tksc="bu">Sadece bu</button><button class="ghost" type="button" data-tksc="sonra" id="tkSc2">Bu ve sonrakiler</button><button class="ghost" type="button" data-tksc="tum">Tümü</button><button class="link" type="button" data-tksc="iptal">Vazgeç</button></div>
    <div class="tkbtns"><button class="btn" type="submit">Kaydet</button><a class="ghost" href="#takvim">Vazgeç</a></div>
-   <div id="tkDelW" class="tkbtns" hidden><button class="ghost tkdel" type="button" id="tkDelOne">Sadece bu günü sil</button><button class="ghost tkdel" type="button" id="tkDelAll">Sil</button></div>
+   <div id="tkEditW" hidden>
+    <div class="tkbtns"><button class="ghost" type="button" id="tkCopy">Kopyala</button><button class="ghost" type="button" id="tkIcs1">Telefon takvimine ekle</button></div>
+    <p id="tkIcsMsg" class="mute tknote"></p>
+    <div class="tkbtns"><button class="ghost tkdel" type="button" id="tkDel">Sil</button></div>
+   </div>
   </form>
+</section>
+<section id="v-tkayar" class="view" aria-label="Takvim ayarları">
+  <h2 style="font-size:30px;margin:4px 0 12px">Takvim ayarları</h2>
+  <div class="card">
+   <label class="fld">Haftanın ilk günü<select id="tkIlk"><option value="1">Pazartesi</option><option value="0">Pazar</option></select></label>
+   <label class="fld">Resmi tatiller<select id="tkTat"><option value="">Gösterme</option><option value="TR">Türkiye</option><option value="BA">Bosna-Hersek (Federasyon)</option></select></label>
+   <p class="mute tknote" style="margin-top:-4px">Dini bayramlar hesapla bulunur; resmi takvimle 1 gün fark olabilir.</p>
+   <label class="tkchk"><input id="tkFitOn" type="checkbox" checked> Y Fit bilgilerini göster</label>
+  </div>
+  <div class="card" style="margin-top:14px">
+   <h3>Bildirimler</h3>
+   <p id="tkNotifSt" class="tknote"></p>
+   <button class="ghost" type="button" id="tkNotifGo" hidden>Bildirimlere izin ver</button>
+   <p class="mute tknote">Hatırlatmalar Y açıkken gelir. Uygulama kapalıyken de gelmesi için etkinliği telefonunun takvimine ekle.</p>
+  </div>
+  <div class="card" style="margin-top:14px">
+   <h3>Telefon takvimiyle aktarım</h3>
+   <p class="mute tknote">Tüm etkinlikleri .ics dosyası olarak indir (Samsung, Google ve iPhone takvimi açar) ya da başka bir takvimden aldığın .ics dosyasını içe aktar.</p>
+   <div class="tkbtns"><button class="ghost" type="button" id="tkExp">Dışa aktar</button><label class="ghost tkfile">İçe aktar<input id="tkImp" type="file" accept=".ics,text/calendar"></label></div>
+   <p id="tkIoMsg" class="tknote" role="status"></p>
+  </div>
 </section>
 </main>
 </div>
+<div id="tkToast" class="undo tktoast" role="alert" hidden><span id="tkToastT"></span><button type="button" id="tkToastX">Tamam</button></div>
 
 <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth-compat.js"></script>

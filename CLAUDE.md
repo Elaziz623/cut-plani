@@ -11,7 +11,7 @@ Bu dosya, bu depoda çalışan Claude (ve insanlar) için. Değişiklik yapmadan
 ## Dosyalar
 | Dosya | Ne yapar |
 | --- | --- |
-| `index.html` | Tüm ekranların HTML'i. Ekranlar: `#splash`, `#auth`, `#verify`, `#home`, `#s-hesap`, `#cut` (içinde görünümler `#v-bugun`, `#v-kilo`, `#v-menu`, `#v-plan`, `#v-ayarlar`, `#v-program`), `#tk` (Y Takvim: `#v-takvim`, `#v-etkinlik`). |
+| `index.html` | Tüm ekranların HTML'i. Ekranlar: `#splash`, `#auth`, `#verify`, `#home`, `#s-hesap`, `#cut` (içinde görünümler `#v-bugun`, `#v-kilo`, `#v-menu`, `#v-plan`, `#v-ayarlar`, `#v-program`), `#tk` (Y Takvim: `#v-takvim`, `#v-tkliste`, `#v-etkinlik`, `#v-tkayar`). |
 | `css/app.css` | Y çekirdeğinin stilleri (giriş, ana menü, hesap, ortak bileşenler). Renkler `:root` değişkenlerinde (`--acc` mor vurgu). Açık ve koyu tema birlikte çalışmalı. |
 | `js/core.js` | `APP_VERSION`, Firebase ayarı, yardımcılar (`$`, `esc`), `APPS` uygulama rafı, `SUBS` alt uygulama ekran kaydı, yönlendirme (`route`), giriş/kayıt, e-posta doğrulama, hesap silme. |
 | `apps/cut-plani/cut.js` | Alt uygulama Y Fit: veri (`S`), varsayılan plan (`DEF`, `W`), antrenman, kilo, plan ve plan ayarları. |
@@ -20,7 +20,7 @@ Bu dosya, bu depoda çalışan Claude (ve insanlar) için. Değişiklik yapmadan
 | `apps/cut-plani/program.js` | Y Fit › Program oluştur (`#v-program`): hareket kütüphanesi (`EXL`), hazır programlar, sorular, kural tabanlı `progBuild()` (internetsiz), yapay zeka ile düzenleme (`aiProgram`). Çıktı mevcut `workouts`/`days` biçimindedir. |
 | `js/ai.js` | Yapay zeka: Firebase AI Logic modüler SDK'sını (13.4.0) ilk kullanımda yükler; `AI_MODELS` (sırayla denenir), `aiEstimate()` (yemek), `aiProgram()` (antrenman programı), `aiErrMsg()`. |
 | `apps/cut-plani/cut-plani.css` | Y Fit stilleri. |
-| `apps/takvim/takvim.js`, `takvim.css` | Alt uygulama Y Takvim: ay görünümü, etkinlikler (saat, tekrar, renk, not), o günün Y Fit özeti (sadece okur). |
+| `apps/takvim/takvim.js`, `takvim.css` | Alt uygulama Y Takvim: ay/liste/arama, etkinlikler (çok günlü, gelişmiş tekrar, "sadece bu/sonrakiler/tümü", hatırlatma, konum), resmi tatiller (TR, BA), `.ics` dışa/içe aktarma, ayarlar (`#v-tkayar`), o günün Y Fit özeti (sadece okur). |
 | `js/main.js` | Başlatma: oturum dinleyicisi, service worker. |
 | `sw.js` | Çevrimdışı önbellek. Dosya eklersen/çıkarırsan `SHELL` listesini ve `C` sürümünü güncelle. |
 | `firestore.rules` | Firestore kurallarının kopyası. Konsola elle yüklenir. Sadece bilinen yollara yazılabilir. Testleri: `npm run test:kurallar` (`tests/kurallar/`, emülatör, Java gerekir; `npm test`'e dahil değil). |
@@ -41,7 +41,7 @@ Klasör düzeni: Y çekirdeği `js/` ve `css/` altında; her alt uygulama `apps/
   - `data`: 1.8.x ve öncesi uygulamalar için ayna (ayarlar, yemeklerim, kilo; günlük yok). Yeni sürüm okumaz. `v:2` yoksa belge eski biçimdedir (`data` = tüm veri): `cpJoin` ay belgeleriyle birleştirerek okur, `cpFull` ile yeniden çevrilir.
   - `eski`: ilk geçişte eski JSON'un kopyası. Bir sonraki sürümde silinebilir.
   - Hesap silme ve "Verilerimi indir" `APPS` içindeki `subs`/`read` alanlarını kullanır.
-- Y Takvim: `users/{uid}/apps/takvim`: `{v:1, t, e:{<id>:"<JSON>"}}`. Etkinlik `{n, d:"YYYY-AA-GG", s?:"SS:DD", b?:"SS:DD", r?:"g"|"h"|"a"|"y", u?:son gün, x?:[çıkarılan günler], c?:0–5 renk, not?}`. Her etkinlik `e` içinde ayrı alan, `merge` ile yazılır/silinir; kural en fazla 2000 etkinlik. Köprü okumaz; yedekler tüm `apps/*` belgelerini zaten alır.
+- Y Takvim: `users/{uid}/apps/takvim`: `{v:1, t, e:{<id>:"<JSON>"}, cfg?:"<JSON>"}`. Etkinlik `{n, d:"YYYY-AA-GG", s?/b?:"SS:DD" (yoksa tüm gün), de?:bitiş günü (çok günlü), yer?, not?, c?:0–5 renk, h?:hatırlatma dk, r?:"g"|"h"|"a"|"y", i?:her kaç, w?:[haftanın günleri 0–6], m?:"n"|"s" (ayın N./son X günü), u?:son gün, k?:kaç kez (u ondan hesaplanır), x?:[çıkarılan günler]}`; açıklaması `apps/takvim/takvim.js` başında. `cfg`: `{ilk:0|1, tat:"TR"|"BA"|"", fit:bool}`. Her etkinlik `e` içinde ayrı alan, `merge` ile yazılır/silinir; kural en fazla 2000 etkinlik ve 5 alan. Köprü okumaz; yedekler tüm `apps/*` belgelerini zaten alır. Hatırlatmalar sadece uygulama açıkken gelir (sunucu yok); kapalıyken için `.ics` ile telefon takvimine aktarılır.
 - `log`: `{tarih: [{id, n, q, kcal, p, c, f, src, t}]}` — yemek günlüğü; değerler kaydın toplamı (porsiyon çarpılmış), `c`/`f` boş olabilir, `src`: fav|man|bar|ai|menu|plan.
 - `foods`: `[{id, n, d, kcal, p, c, f}]` — Yemeklerim (1 porsiyon). Yoksa `cfg.meals`'ten türetilir.
 - `meals` (eski): `{tarih:[bool]}` işaretleri; okunurken günlüğe çevrilir, o güne yeni kayıt yazılınca silinir.

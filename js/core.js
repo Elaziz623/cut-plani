@@ -182,7 +182,7 @@ async function signOutClean(force){
   subsStop();
   try{await auth.signOut()}catch(x){}
   try{await db.terminate();await db.clearPersistence()}catch(x){}
-  try{localStorage.removeItem('cutplan-v1');localStorage.removeItem('y-migrated');localStorage.removeItem('y-rep-last');for(const k of Object.keys(localStorage))if(k.startsWith('y-hedef-'))localStorage.removeItem(k)}catch(x){}
+  try{localStorage.removeItem('cutplan-v1');localStorage.removeItem('y-migrated');localStorage.removeItem('y-rep-last');for(const k of Object.keys(localStorage))if(k.startsWith('y-hedef-')||k.startsWith('y-tk-'))localStorage.removeItem(k)}catch(x){}
   location.hash='';location.reload();
   return true;
 }
