@@ -6,7 +6,7 @@
 #cut header .sub{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px}
 .days{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 0 12px}
 .days button{flex:1 0 46px;scroll-snap-align:start;min-height:56px;border-radius:12px;border:1px solid var(--line);background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:14px;line-height:1.15}
-.days button small{font-size:11px;color:var(--mute)}
+.days button small{font-size:11px;color:var(--mute);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px}
 .days button.tr{border-color:var(--acc)}
 .days button.sel{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .days button.sel small{color:inherit;opacity:.8}
