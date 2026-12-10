@@ -34,7 +34,8 @@ let S=blank(),sel=new Date().getDay(),ref=null,unsub=null,mref=null;
 const st=t=>{$('saveSt').textContent=t};
 
 /* ---------- Kayıt biçimi (v2) ----------
-   Ana belge  users/{uid}/apps/cutplan : {v:2, t, cfg:"json", foods:"json", kg:"json", w:{gün:kg}, data:"ayna"}
+   Ana belge  users/{uid}/apps/cutplan : {v:2, t, cfg:"json", foods:"json", kg:"json", w:{gün:kg}, data:"ayna", hplan?:"json"}
+   hplan (isteğe bağlı): yapay zekâ ile hazırlanan haftalık yemek planı ve market listesi (bkz. hafta.js).
    Ay belgesi users/{uid}/apps/cutplan/ay/{YYYY-AA} : {t, log:{gün:"json"}, sets:{gün:"json"}, meals:{gün:"json"}}
    Kaydederken sadece değişen parçalar merge ile yazılır: iki cihaz farklı parçaları değiştirirse ikisi de kalır,
    büyüyen günlük veri aylara bölündüğü için hiçbir belge 1 MB sınırına yaklaşmaz.
@@ -49,6 +50,7 @@ function cpFlat(s){
   if(s.cfg)f.cfg=JSON.stringify(s.cfg);
   if(Array.isArray(s.foods))f.foods=JSON.stringify(s.foods);
   if(s.kg&&Object.keys(s.kg).length)f.kg=JSON.stringify(s.kg);
+  if(s.hplan&&typeof s.hplan==='object')f.hplan=JSON.stringify(s.hplan);
   for(const p of s.w||[])if(ISO.test(p.d)&&typeof p.kg==='number')f['w/'+p.d]=p.kg;
   for(const k of DAYK)for(const [d,v] of Object.entries(s[k]||{}))if(v!=null&&ISO.test(d))f[k+'/'+d]=JSON.stringify(v);
   return f;
@@ -64,6 +66,7 @@ function cpJoin(main,months){
     if(c&&typeof c==='object')s.cfg=c;
     if(Array.isArray(fo))s.foods=fo;
     if(k&&typeof k==='object')s.kg=k;
+    const hp=jp(main.hplan);if(hp&&typeof hp==='object')s.hplan=hp;
     s.w=Object.entries(main.w||{}).filter(([,kg])=>typeof kg==='number').map(([d,kg])=>({d,kg})).sort((a,b)=>a.d<b.d?-1:1);
   }
   for(const m of months||[]){
@@ -293,7 +296,7 @@ function renderLabels(){
    :['2 hafta üst üste ortalama düşmezse: günde 150–200 kcal azalt ya da haftada 2–3 kez 20–30 dk tempolu kardiyo ekle.','Haftada '+nk(Math.max(1,c.lossHi))+' kg\'dan hızlı düşüyorsan ya da gücün belirgin azalıyorsa: günde 150–200 kcal artır.',nk(c.kcalLo)+' kcal\'nin altına inmeden önce adım ve kardiyoyu artır.','Hedefe ulaşınca 1–2 hafta koruma kalorisinde ara ver, sonra devam et ya da yavaşça kilo al.','Ayda bir bel çevreni ölç ve aynı ışıkta fotoğraf çek.'];
   $('planR').innerHTML=rules.map(t=>`<li>${esc(t)}</li>`).join('');
 }
-function renderAll(){renderLabels();renderWorkout();renderWeight();if(typeof renderFood==='function')renderFood()}
+function renderAll(){renderLabels();renderWorkout();renderWeight();if(typeof renderFood==='function')renderFood();if(typeof renderHafta==='function')renderHafta()}
 
 /* ---------- Plan ayarları ---------- */
 let draftW={};

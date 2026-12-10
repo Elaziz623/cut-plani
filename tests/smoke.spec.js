@@ -11,7 +11,7 @@ const RECEP = { uid: 'u-recep', email: 'recep@test.com', emailVerified: true, pa
 const SHOTS = path.join(ROOT, 'test-results', 'ekranlar');
 const SCREENS = [
   ['ana', '#home'], ['bugun', '#v-bugun'], ['kilo', '#v-kilo'], ['menu', '#v-menu'],
-  ['plan', '#v-plan'], ['ayarlar', '#v-ayarlar'], ['program', '#v-program'], ['hedef', '#v-hedef'], ['hesap', '#s-hesap']
+  ['plan', '#v-plan'], ['ayarlar', '#v-ayarlar'], ['program', '#v-program'], ['hedef', '#v-hedef'], ['hafta', '#v-hafta'], ['hesap', '#s-hesap']
 ];
 
 test.use({ viewport: { width: 390, height: 844 } });
