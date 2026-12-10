@@ -229,12 +229,16 @@
   <form id="cfgForm" novalidate>
   <div class="card">
     <h3>Hedefler</h3>
-    <a class="pnew" href="#hedef"><b>Hedeflerimi hesapla</b><span class="mute">Birkaç soruyla kalori, protein ve hedef kilo önerisi</span></a>
+    <a class="pnew" href="#hedef"><b>Hedeflerimi hesapla</b><span class="mute">Birkaç soruyla kalori, makro ve hedef kilo önerisi</span></a>
+    <label class="pair hmode"><span>Hedef türü</span><select id="cMode"><option value="cut">Yağ vermek</option><option value="koru">Kilomu korumak</option><option value="bulk">Kas kazanmak</option></select></label>
     <div class="pair"><span></span><span>En az</span><span>En çok</span></div>
     <div class="pair"><span>Hedef kilo (kg)</span><input id="cGLo" type="text" inputmode="decimal"><input id="cGHi" type="text" inputmode="decimal"></div>
     <div class="pair"><span>Kalori (kcal/gün)</span><input id="cKLo" type="number" inputmode="numeric" step="50"><input id="cKHi" type="number" inputmode="numeric" step="50"></div>
     <div class="pair"><span>Protein (g/gün)</span><input id="cPLo" type="number" inputmode="numeric" step="5"><input id="cPHi" type="number" inputmode="numeric" step="5"></div>
-    <div class="pair"><span>Haftalık kayıp (kg)</span><input id="cLLo" type="text" inputmode="decimal"><input id="cLHi" type="text" inputmode="decimal"></div>
+    <div class="pair"><span>Yağ (g/gün)</span><input id="cFLo" type="number" inputmode="numeric" step="5" placeholder="—"><input id="cFHi" type="number" inputmode="numeric" step="5" placeholder="—"></div>
+    <div class="pair"><span>Karbonhidrat (g/gün)</span><input id="cCLo" type="number" inputmode="numeric" step="5" placeholder="—"><input id="cCHi" type="number" inputmode="numeric" step="5" placeholder="—"></div>
+    <div class="pair" id="cLRow"><span id="cLLbl">Haftalık kayıp (kg)</span><input id="cLLo" type="text" inputmode="decimal"><input id="cLHi" type="text" inputmode="decimal"></div>
+    <p class="mute fsm" style="margin:2px 0 0">Yağ ve karbonhidrat isteğe bağlı; boş bırakabilirsin.</p>
   </div>
   <div class="card" style="margin-top:14px">
     <h3>Antrenmanlar</h3>
