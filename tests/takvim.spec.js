@@ -359,6 +359,74 @@ test.describe('Y Takvim', () => {
     await expect(page.locator('#fDay')).not.toHaveText('Bugün');
   });
 
+  test('konum haritadan seçilir: arama, haritaya dokunma, yol tarifi; geri tuşu formu korur', async ({ page }) => {
+    await page.clock.setFixedTime(PERSEMBE);
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+    await page.route('https://tile.openstreetmap.org/**', r => r.fulfill({ contentType: 'image/png', body: png }));
+    const asked = [];
+    await page.route('https://nominatim.openstreetmap.org/**', r => {
+      const u = new URL(r.request().url()); asked.push(u.pathname + ' ' + (u.searchParams.get('q') || u.searchParams.get('lat')));
+      if (u.pathname === '/search') return r.fulfill({ json: [
+        { lat: '43.8597', lon: '18.4313', name: 'Sebilj', display_name: 'Sebilj, Baščaršija, Stari Grad, Sarajevo, Bosna i Hercegovina', address: { city: 'Sarajevo' } },
+        { lat: '43.86', lon: '18.43', name: '<img src=x>', display_name: '<b>kötü</b>', address: {} }] });
+      return r.fulfill({ json: { lat: '43.85', lon: '18.41', name: '', display_name: '12, Ferhadija, Sarajevo', address: { road: 'Ferhadija', house_number: '12', city: 'Sarajevo' } } });
+    });
+    await page.goto('/#takvim');
+    await seed(page, {}, { tat: 'BA' });
+    await page.click('#tkAdd');
+    await page.fill('#tkN', 'Kahve');
+    await expect(page.locator('#tkMap')).toBeHidden();
+    await page.click('#tkPick');
+    await expect(page.locator('#tkMapW')).toBeVisible();
+    await expect(page.locator('#tkMapM .leaflet-tile-loaded').first()).toBeVisible();
+    await expect(page.locator('#tkMapM')).toContainText('OpenStreetMap');
+    // Arama: sonuç listesi (HTML olarak değil metin olarak), seçince iğne ve ad
+    await page.fill('#tkMapQ', 'sebilj');
+    await page.click('#tkMapGo');
+    await expect(page.locator('#tkMapR .tkmapi')).toHaveCount(2);
+    await expect(page.locator('#tkMapR .tkmapi').nth(1)).toContainText('<img src=x>');
+    await page.click('#tkMapR .tkmapi >> nth=0');
+    await expect(page.locator('#tkMapSel')).toHaveText('Seçilen: Sebilj, Sarajevo');
+    await expect(page.locator('#tkMapM .tkpin')).toHaveCount(1);
+    // Haritaya dokununca adres bulunur
+    await page.click('#tkMapM', { position: { x: 120, y: 120 } });
+    await expect(page.locator('#tkMapSel')).toHaveText('Seçilen: Ferhadija 12, Sarajevo');
+    await page.click('#tkMapOk');
+    await expect(page.locator('#tkMapW')).toBeHidden();
+    await expect(page).toHaveURL(/#etkinlik$/);
+    await expect(page.locator('#tkYer')).toHaveValue('Ferhadija 12, Sarajevo');
+    await expect(page.locator('#tkN')).toHaveValue('Kahve'); // form korunur
+    await expect(page.locator('#tkMap')).toBeVisible();
+    await page.click('#tkForm button[type=submit]');
+    const ev = Object.values(await events(page))[0];
+    expect(ev.yer).toBe('Ferhadija 12, Sarajevo');
+    expect(ev.ll).toHaveLength(2);
+    expect(ev.ll.every(Number.isFinite)).toBe(true);
+    expect(asked[0]).toBe('/search sebilj');
+    expect(await page.evaluate(() => tkIcs(TK))).toContain('GEO:' + ev.ll[0] + ';' + ev.ll[1]);
+
+    // Düzenle: harita kayıtlı noktada açılır; geri tuşu sadece haritayı kapatır
+    await page.click('#tkList .tkev');
+    await page.click('#tkPick');
+    await expect(page.locator('#tkMapSel')).toHaveText('Seçilen: Ferhadija 12, Sarajevo');
+    await page.goBack();
+    await expect(page.locator('#tkMapW')).toBeHidden();
+    await expect(page).toHaveURL(/#etkinlik$/);
+    await expect(page.locator('#tkFormH')).toHaveText('Etkinliği düzenle');
+    // Yol tarifi kayıtlı noktayı açar
+    let maps = '';
+    await page.context().route('https://www.google.com/maps/**', r => { maps = r.request().url(); return r.fulfill({ body: 'ok' }); });
+    const pop = page.waitForEvent('popup');
+    await page.click('#tkMap');
+    await (await pop).waitForLoadState();
+    expect(maps).toContain('query=' + encodeURIComponent(ev.ll.join(',')));
+    // Konum silinince nokta da silinir
+    await page.fill('#tkYer', '');
+    await expect(page.locator('#tkMap')).toBeHidden();
+    await page.click('#tkForm button[type=submit]');
+    expect(Object.values(await events(page))[0].ll).toBeUndefined();
+  });
+
   test('başka cihazdan gelen etkinlik görünür; bozuk kayıt yok sayılır', async ({ page }) => {
     await page.clock.setFixedTime(PERSEMBE);
     await page.goto('/#takvim');
