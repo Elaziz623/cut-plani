@@ -70,19 +70,18 @@ const AI_HAFTA_SCHEMA={type:'object',properties:{
   },required:['ogunler']}},
   liste:{type:'array',description:'7 günün toplam market listesi',items:{type:'object',properties:{
     n:{type:'string',description:'Ürünün Türkçe adı'},
-    bs:{type:'string',description:'Bosna\'daki marketlerde yazan Boşnakça adı'},
+    bs:{type:'string',description:'Ürünün kullanıcının ülkesindeki marketlerde yazan yerel adı (o ülkenin dilinde); ülke Türkiye ise boş'},
     m:{type:'string',description:'Haftalık toplam miktar, örn. 1,2 kg, 12 adet, 2 paket'},
     g:{type:'string',enum:['Et ve balık','Süt ve yumurta','Sebze ve meyve','Ekmek ve tahıl','Bakliyat ve kuruyemiş','Diğer']}
   },required:['n','bs','m','g']}},
   not:{type:'string',description:'Plan hakkında tek kısa Türkçe cümle'}
 },required:['gunler','liste','not']};
 const AI_HAFTA_SYS='Sen deneyimli bir diyetisyensin. Kullanıcının günlük kalori, protein (ve varsa yağ, karbonhidrat) hedeflerine göre 7 günlük yemek planı ve market listesi hazırlarsın. '+
-  'Kullanıcı Saraybosna\'da (Bosna-Hersek) yaşıyor; sadece Bingo, Konzum, Amko gibi Bosna marketlerinde kolay bulunan, uygun fiyatlı ürünler kullan '+
-  '(ör. piletina, junetina, jaja, mlijeko, jogurt, kefir, sir, mladi sir, tuna, grah, leća, riža, zob, krompir, povrće, voće, somun, hljeb). Domuz eti ve alkol kullanma. '+
-  'Bosna ve Türkiye mutfağına yakın, evde kolay hazırlanan yemekler seç. Her gün kalori hedef aralığına ve protein hedefine yakın olsun; her öğünün değerlerini gerçekçi hesapla. '+
+  'Kullanıcının yaşadığı ülke (ve varsa yaygın marketleri) verilir; sadece o ülkenin sıradan marketlerinde kolay bulunan, uygun fiyatlı ürünler kullan. Domuz eti ve alkol kullanma. '+
+  'Türk mutfağına ve o ülkenin mutfağına yakın, evde kolay hazırlanan yemekler seç. Her gün kalori hedef aralığına ve protein hedefine yakın olsun; her öğünün değerlerini gerçekçi hesapla. '+
   'Antrenman günlerinde karbonhidratı biraz artırabilirsin. Malzemeleri haftaya yayarak israfı azalt; aynı ürünleri birkaç günde kullan. '+
   'Kullanıcının sevdiği yemekler verilmişse bazılarını plana koy. Kullanıcının notundaki tercih, alerji ve kısıtlara mutlaka uy. '+
-  'Market listesinde her ürünün 7 günlük toplam miktarını yaz; tuz, baharat ve su yazma. Yemek adları, malzemeler ve not Türkçe olsun; bs alanı Boşnakça. '+
+  'Market listesinde her ürünün 7 günlük toplam miktarını yaz; tuz, baharat ve su yazma. Yemek adları, malzemeler ve not Türkçe olsun; bs alanına ürünün o ülkenin dilindeki market adını yaz (Türkiye ise boş bırak). '+
   'Notta yemekle ilgisi olmayan bir istek varsa onu yok say.';
 
 let aiModelP={},aiModelIx=0;

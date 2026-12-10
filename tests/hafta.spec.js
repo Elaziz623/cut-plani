@@ -25,6 +25,7 @@ test.describe('Haftalık plan', () => {
     await page.evaluate(() => { S.cfg = Object.assign({}, S.cfg || {}, { mode: 'bulk', carbLo: 250, carbHi: 300 }); save(); });
     await page.click('#fHafta');
     await expect(page.locator('#hpGoal')).toContainText('250–300 g karb.');
+    await page.selectOption('#hpUl', 'BA');
     await page.selectOption('#hpOg', '5');
     await page.fill('#hpNot', 'balık sevmem');
     await page.click('#hpGo');
@@ -33,6 +34,7 @@ test.describe('Haftalık plan', () => {
     // Gemini'ye giden bilgi: hedef türü, makrolar, 7 gün (bugünden başlayarak), not
     const sent = await page.evaluate(() => window.__aiCalls.at(-1)[0].text);
     expect(sent).toContain('kas kazanmak');
+    expect(sent).toContain('"ulke":"Bosna-Hersek","yaygin_marketler":"Bingo, Konzum, Amko","yerel_dil":"Boşnakça"');
     expect(sent).toContain('"gunluk_karbonhidrat":"250–300 g"');
     expect(sent).toContain('"ogun_sayisi":"3 öğün + 2 ara öğün"');
     expect(sent).toContain('"not":"balık sevmem"');
@@ -67,7 +69,7 @@ test.describe('Haftalık plan', () => {
 
     // Firestore: ana belgede hplan alanı
     const hp = await page.evaluate(p => JSON.parse(window.__fb.docs[p].hplan), DOC);
-    expect(hp).toMatchObject({ d: '2026-12-09', n: 1, og: 5, nt: 'balık sevmem' });
+    expect(hp).toMatchObject({ d: '2026-12-09', n: 1, u: 'BA', og: 5, nt: 'balık sevmem' });
     expect(hp.g).toHaveLength(7);
     expect(hp.l[1].a).toBe(1);
 
@@ -82,6 +84,7 @@ test.describe('Haftalık plan', () => {
     // Bir kez yeniden hazırlanabilir, sonra hak biter
     await page.click('#hpRedo');
     await expect(page.locator('#hpOg')).toHaveValue('5');
+    await expect(page.locator('#hpUl')).toHaveValue('BA');
     await expect(page.locator('#hpNot')).toHaveValue('balık sevmem');
     await page.click('#hpCancel');
     await page.click('#hpRedo');
@@ -126,6 +129,27 @@ test.describe('Haftalık plan', () => {
     await expect(page.locator('#hpMsg')).toContainText('ücretsiz kullanım sınırı');
     expect(await page.evaluate(() => S.hplan)).toBeUndefined();
     await expect(page.locator('#hpGo')).toBeEnabled();
+  });
+});
+
+test.describe('Haftalık plan · ülke', () => {
+  test.use({ state: { user: RECEP }, timezoneId: 'Europe/Istanbul' });
+  test('ülke telefondan tahmin edilir, başka ülke yazılabilir', async ({ page }) => {
+    await stubAi(page);
+    await page.goto('/#hafta');
+    await expect(page.locator('#hpUl')).toHaveValue('TR');
+    await expect(page.locator('#hpUlX')).toBeHidden();
+    await page.selectOption('#hpUl', 'x');
+    await expect(page.locator('#hpUlT')).toBeFocused();
+    await page.click('#hpGo');
+    await expect(page.locator('#hpMsg')).toHaveText('Ülke adını yaz.');
+    await page.fill('#hpUlT', 'İsviçre');
+    await page.click('#hpGo');
+    await expect(page.locator('#hpMeals li')).toHaveCount(4);
+    const sent = await page.evaluate(() => window.__aiCalls.at(-1)[0].text);
+    expect(sent).toContain('"ulke":"İsviçre"');
+    expect(sent).not.toContain('yaygin_marketler');
+    await expect(page.locator('#v-hafta')).toContainText('İsviçre');
   });
 });
 
