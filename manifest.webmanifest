@@ -1,6 +1,8 @@
 {
+  "id": "./",
   "name": "Y",
   "short_name": "Y",
+  "description": "Uygulamaların, tek hesapta.",
   "lang": "tr",
   "start_url": "./",
   "scope": "./",
