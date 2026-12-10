@@ -183,3 +183,10 @@ body.cpwait #cut main{pointer-events:none;opacity:.55}
 #hpMeals .favc .btn,#hpMeals .favc .ghost{min-height:44px;padding:0 14px}
 #v-hafta .pday{background:var(--card);font:inherit;font-size:11px;cursor:pointer;min-height:48px}
 #hpTot,#hpGoal{white-space:normal;overflow-wrap:anywhere}
+/* Dinlenme sayacı: alt menünün hemen üstünde, tek elle ulaşılır */
+.restt{position:fixed;left:12px;right:12px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:15;max-width:616px;margin:0 auto;display:flex;align-items:center;gap:10px;background:var(--card);border:2px solid var(--acc);border-radius:14px;padding:6px 6px 6px 14px;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.restt[hidden]{display:none}
+.restt b{font-size:26px;flex:1}
+.restt button{min-height:44px;padding:0 12px}
+.restt.end{background:var(--acc);color:var(--on)}.restt.end .mute{color:var(--on)}.restt.end b{visibility:hidden}
+#v-bugun:has(.restt:not([hidden])){padding-bottom:72px}

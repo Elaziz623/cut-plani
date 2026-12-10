@@ -220,7 +220,31 @@ $('exList').addEventListener('click',e=>{
   const w=WK()[PLAN_OF(sel)],date=dateFor(sel),n=w.x[+b.dataset.ex][0],j=+b.dataset.s;
   S.sets[date]=S.sets[date]||{};const a=S.sets[date][n]=S.sets[date][n]||[];a[j]=!a[j];
   save();
+  if(a[j]&&sel===new Date().getDay())restStart();
 });
+/* Dinlenme sayacı: bugünün bir seti işaretlenince başlar. Süre cfg.rest (sn, 0 = kapalı; yoksa 90).
+   Bitiş anı saklanır; ekran kapanıp açılsa da doğru süreyi gösterir. */
+let restEnd=0,restTick=null,restHide=null;
+const REST=()=>{const r=C().rest;return r==null?90:Math.max(0,Math.min(600,+r||0))};
+function restShow(){
+  const left=Math.max(0,Math.ceil((restEnd-Date.now())/1000));
+  $('restN').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+  if(left>0)return;
+  clearInterval(restTick);restTick=null;restEnd=0;
+  $('restT').classList.add('end');$('restT').firstChild.textContent='Dinlenme bitti';
+  if(navigator.vibrate)navigator.vibrate([300,150,300]);
+  restHide=setTimeout(restStop,4000);
+}
+function restStart(){
+  const sec=REST();if(!sec)return;
+  clearTimeout(restHide);restEnd=Date.now()+sec*1000;
+  $('restT').classList.remove('end');$('restT').firstChild.textContent='Dinlen';$('restT').hidden=false;
+  clearInterval(restTick);restTick=setInterval(restShow,250);restShow();
+}
+function restStop(){clearInterval(restTick);clearTimeout(restHide);restTick=null;restEnd=0;$('restT').hidden=true}
+$('restAdd').addEventListener('click',()=>{if(!restEnd)return restStart();restEnd+=30000;restShow()});
+$('restSkip').addEventListener('click',restStop);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&restEnd)restShow()});
 $('exList').addEventListener('change',e=>{
   const i=e.target.dataset.kg;if(i==null)return;
   const n=WK()[PLAN_OF(sel)].x[+i][0];const v=parseFloat(String(e.target.value).replace(',','.'));
@@ -364,6 +388,7 @@ function fillCfg(){
   set('cGLo',c.goalLo);set('cGHi',c.goalHi);set('cKLo',c.kcalLo);set('cKHi',c.kcalHi);set('cPLo',c.protLo);set('cPHi',c.protHi);
   const opt=k=>hasRange(c,k)?[c[k+'Lo'],c[k+'Hi']]:['',''];[$('cFLo').value,$('cFHi').value]=opt('fat');[$('cCLo').value,$('cCHi').value]=opt('carb');
   $('cMode').value=MODE(c);cfgMode();
+  $('cRest').value=String(REST());if(!$('cRest').value){const o=document.createElement('option');o.value=o.textContent=String(REST());$('cRest').appendChild(o);$('cRest').value=o.value}
   /* Her satırın 4. alanı hareketin kayıtlı adı: kaydederken ad değiştiyse geçmiş (kg, setler) yeni ada taşınır */
   draftW=JSON.parse(JSON.stringify(WK()));for(const w of Object.values(draftW))for(const e of w.x)e[3]=e[0];
   wkOpen=new Set();$('cDays').innerHTML='';wkRows();dayRows(c);wkSums();
@@ -398,7 +423,7 @@ $('cfgForm').addEventListener('submit',e=>{
   if(ch.length){v[ch[0][0]]=num('cLLo');v[ch[0][1]]=num('cLHi')}
   const err=cfgCheck(v,CFG_RANGES.concat(ch),['fatLo','carbLo']);if(err){$('cErr').textContent=err;return}
   if(mode!=='cut'){v.lossLo=0;v.lossHi=0}
-  v.mode=mode;
+  v.mode=mode;v.rest=+$('cRest').value||0;
   const workouts={};
   for(const [id,w] of Object.entries(draftW)){
     const n=String(w.n||'').trim().slice(0,30);
