@@ -77,3 +77,24 @@
 .tkdel{color:var(--bad);border-color:var(--bad)}
 #v-tkayar h3{font-size:20px;margin-bottom:8px}
 .tktoast{bottom:calc(16px + env(safe-area-inset-bottom))}
+/* Konum: Haritadan seç / Yol tarifi ve harita seçici katmanı */
+.tkyerb{margin:-4px 0 12px}
+.tkyerb [hidden]{display:none}
+body.tknoscroll{overflow:hidden}
+.tkmapw{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.tkmapw[hidden]{display:none}
+.tkmaph{display:flex;align-items:center;gap:6px;padding:8px 12px 4px}
+.tkmaph h2{font-size:28px}
+.tkmaph .round{border:0;background:none}
+.tkmaps{display:flex;gap:8px;padding:4px 16px 8px}
+.tkmaps input{flex:1;min-height:48px;font-size:16px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:0 12px}
+.tkmapr{padding:0 16px;max-height:40vh;overflow-y:auto}
+.tkmapr:empty{display:none}
+.tkmapi{display:flex;flex-direction:column;gap:2px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:6px}
+.tkmapi b{font-weight:600}.tkmapi span{font-size:13px;overflow-wrap:anywhere}
+.tkmapm{flex:1;min-height:200px;background:var(--line);margin-top:4px}
+.tkmapb{padding:10px 16px 12px;background:var(--card);border-top:1px solid var(--line)}
+.tkmapb .tknote{margin:0 0 4px;min-height:20px;overflow-wrap:anywhere}
+.tkmapb .tkbtns{margin-top:4px}
+.tkpin{background:var(--acc);border:3px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.tkmapw .leaflet-control-attribution{font-size:11px}

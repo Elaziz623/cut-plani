@@ -5,7 +5,7 @@
    Firestore: users/{uid}/apps/takvim : {v:1, t, e:{<id>:"<JSON>"}, cfg?:"<JSON>"}
    Etkinlik (n ve d dışındaki her alan isteğe bağlı):
      n başlık, d başlangıç günü "YYYY-AA-GG", s/b başlangıç/bitiş saati "SS:DD" (yoksa tüm gün), de bitiş günü (çok günlü),
-     yer konum, not, c renk 0–5, h hatırlatma (başlangıçtan kaç dakika önce; tüm gün etkinlikte o gün 09:00'dan),
+     yer konum, ll?:[enlem, boylam] haritadan seçilen nokta, not, c renk 0–5, h hatırlatma (başlangıçtan kaç dakika önce; tüm gün etkinlikte o gün 09:00'dan),
      r tekrar "g"|"h"|"a"|"y" (gün/hafta/ay/yıl), i her kaç (2–99), w haftalıkta günler [0–6, 0=Pazar],
      m aylıkta "n" (ayın N. X günü) | "s" (ayın son X günü), u tekrarın son günü, k tekrar sayısı (u ondan hesaplanır),
      x tekrardan çıkarılan günler.
@@ -26,7 +26,7 @@ const TK_BYTES=900000;
 const TK_REM=[[0,'Başladığında','O gün 09:00'],[5,'5 dk önce'],[10,'10 dk önce'],[15,'15 dk önce'],[30,'30 dk önce'],[60,'1 saat önce'],[1440,'1 gün önce','1 gün önce 09:00'],[10080,'1 hafta önce','1 hafta önce 09:00']];
 const TK_TZ={'Europe/Sarajevo':'BA','Europe/Istanbul':'TR'};
 let TK={},tkCfg={},tkRef=null,tkUnsub=null,tkMeta=null,tkLoaded=false,tkFail=false;
-let tkMon=null,tkSel=null,tkEdit=null,tkCol=0,tkPend=null;
+let tkMon=null,tkSel=null,tkEdit=null,tkCol=0,tkPend=null,tkLL=null;
 
 /* ---------- Tarih yardımcıları ---------- */
 const tkDate=d=>{const [y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd)};
@@ -43,6 +43,7 @@ const tkShort=d=>tkDate(d).toLocaleDateString('tr-TR',{day:'numeric',month:'shor
 const tkC=e=>TK_COL[Number.isInteger(e.c)&&e.c>=0&&e.c<TK_COL.length?e.c:0];
 const tkFirst=()=>tkCfg.ilk===0?0:1;
 const tkTat=()=>{if(typeof tkCfg.tat==='string')return tkCfg.tat;try{return TK_TZ[Intl.DateTimeFormat().resolvedOptions().timeZone]||''}catch(e){return ''}};
+const tkR5=x=>Math.round(x*1e5)/1e5;
 const tkNth=d=>Math.ceil(tkDate(d).getDate()/7);
 
 /* Veritabanından gelen etkinliği temizle: bilinmeyen/bozuk alanlar atılır */
@@ -63,7 +64,10 @@ function tkClean(e){
   }
   if(Number.isInteger(e.c)&&e.c>0&&e.c<TK_COL.length)o.c=e.c;
   if(Number.isInteger(e.h)&&TK_REM.some(r=>r[0]===e.h))o.h=e.h;
-  if(typeof e.yer==='string'&&e.yer)o.yer=e.yer.slice(0,120);
+  if(typeof e.yer==='string'&&e.yer){
+    o.yer=e.yer.slice(0,120);
+    if(Array.isArray(e.ll)&&e.ll.length===2&&e.ll.every(Number.isFinite)&&Math.abs(e.ll[0])<=90&&Math.abs(e.ll[1])<=180)o.ll=e.ll.map(tkR5);
+  }
   if(typeof e.not==='string'&&e.not)o.not=e.not.slice(0,500);
   return o;
 }
@@ -328,6 +332,8 @@ function tkFormUI(){
   $('tkRepW').hidden=!r;
   $('tkIL').textContent=r?TK_FREQ[r]+' bir':'';
   $('tkWdays').hidden=r!=='h';$('tkMW').hidden=r!=='a';
+  /* Haftalık tekrarda başlangıç günü her zaman dahildir: işaretli göster */
+  if(r==='h'&&TK_ISO.test(d)){const b=document.querySelector(`#tkWdays [data-tkw="${tkDate(d).getDay()}"]`);if(b&&!document.querySelector('#tkWdays [aria-pressed=true]'))b.setAttribute('aria-pressed','true')}
   $('tkU').hidden=end!=='u';$('tkKW').hidden=end!=='k';
   if(TK_ISO.test(d)){
     const A=tkDate(d),n=tkNth(d),last=A.getDate()+7>tkDim(A),cur=$('tkM').value;
@@ -367,7 +373,7 @@ function tkOpenForm(){
   $('tkR').value=e&&e.r||'';$('tkI').value=e&&e.i||1;
   for(const b of document.querySelectorAll('#tkWdays [data-tkw]'))b.setAttribute('aria-pressed',!!(e&&e.r==='h'&&(e.w||[tkDate(e.d).getDay()]).includes(+b.dataset.tkw)));
   $('tkUE').value=e&&e.k?'k':e&&e.u?'u':'';$('tkU').value=e&&e.u||'';$('tkK').value=e&&e.k||10;
-  $('tkYer').value=e&&e.yer||'';$('tkNot').value=e&&e.not||'';tkCol=e&&e.c||0;
+  $('tkYer').value=e&&e.yer||'';tkLL=e&&e.ll||null;tkYerUI();$('tkNot').value=e&&e.not||'';tkCol=e&&e.c||0;
   $('tkErr').textContent='';$('tkScope').hidden=true;tkPend=null;
   tkFormUI();$('tkM').value=e&&e.m||'';tkRemUI(e&&e.h!=null?e.h:'');tkColUI();tkRemNote();
   $('tkEditW').hidden=!edit;
@@ -403,7 +409,7 @@ function tkFromForm(){
   if(tkCol)e.c=tkCol;
   if($('tkH').value!=='')e.h=+$('tkH').value;
   const yer=$('tkYer').value.trim(),not=$('tkNot').value.trim();
-  if(yer)e.yer=yer.slice(0,120);
+  if(yer){e.yer=yer.slice(0,120);if(tkLL)e.ll=tkLL}
   if(not)e.not=not.slice(0,500);
   return e;
 }
@@ -485,7 +491,110 @@ $('tkIcs1').addEventListener('click',()=>{
   tkDownload(tkIcs({[id]:e}),(e.n.replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'').slice(0,40)||'etkinlik')+'.ics');
   $('tkIcsMsg').textContent='Dosya indirildi. Açınca telefonunun takvimine eklenir; hatırlatmayı da o takvim verir.';
 });
-$('tkMap').addEventListener('click',()=>{const v=$('tkYer').value.trim();if(v)window.open('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(v),'_blank','noopener')});
+/* Yol tarifi: haritadan seçilmiş nokta varsa ona, yoksa yazılan adrese (telefonun harita uygulaması ya da Google Haritalar açılır) */
+$('tkMap').addEventListener('click',()=>{
+  const v=$('tkYer').value.trim();if(!v)return;
+  window.open('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(tkLL?tkLL.join(','):v),'_blank','noopener');
+});
+function tkYerUI(){$('tkMap').hidden=!$('tkYer').value.trim()}
+/* Konum metni silinirse haritadaki nokta da unutulur */
+$('tkYer').addEventListener('input',()=>{if(!$('tkYer').value.trim())tkLL=null;tkYerUI()});
+
+/* ---------- Haritadan konum seçme ----------
+   Leaflet (apps/takvim/leaflet, BSD-2) ilk açılışta yüklenir. Harita: OpenStreetMap; arama ve adres bulma: Nominatim.
+   İkisi de ücretsiz; kullanım kurallarına uymak için arama sadece Ara'ya basınca yapılır (yazarken değil) ve
+   istekler arasında en az 1,1 sn beklenir. Seçilen yerin adı ve [enlem, boylam] etkinliğe yazılır. */
+let tkLeafP=null,tkMapObj=null,tkMk=null,tkPickLL=null,tkPickName='',tkNomT=0,tkMapHist=false;
+const TK_NOM='https://nominatim.openstreetmap.org/';
+function tkLoadLeaflet(){
+  if(window.L&&window.L.map)return Promise.resolve();
+  return tkLeafP||(tkLeafP=new Promise((ok,no)=>{
+    const l=document.createElement('link');l.rel='stylesheet';l.href='apps/takvim/leaflet/leaflet.css';document.head.appendChild(l);
+    const sc=document.createElement('script');sc.src='apps/takvim/leaflet/leaflet.js';
+    sc.onload=()=>ok();sc.onerror=()=>{tkLeafP=null;sc.remove();no(new Error('leaflet'))};document.head.appendChild(sc);
+  }));
+}
+async function tkNom(path){
+  const w=1100-(Date.now()-tkNomT);if(w>0)await new Promise(r=>setTimeout(r,w));
+  tkNomT=Date.now();
+  const r=await fetch(TK_NOM+path+'&format=jsonv2&addressdetails=1&accept-language=tr',{headers:{Accept:'application/json'}});
+  if(!r.ok)throw new Error('nominatim '+r.status);
+  return r.json();
+}
+/* Nominatim sonucundan kısa ad: "Yer adı (ya da cadde + no), şehir" */
+function tkPlaceName(x){
+  const a=x.address||{},parts=String(x.display_name||'').split(', ');
+  const first=x.name||[a.road,a.house_number].filter(Boolean).join(' ')||parts[0]||'';
+  const city=a.city||a.town||a.village||a.suburb||a.county||'';
+  return (first+(city&&city!==first?', '+city:'')).slice(0,120);
+}
+const tkMapMsg=t=>{$('tkMapSel').textContent=t};
+function tkSetPin(ll,name){
+  tkPickLL=[tkR5(ll[0]),tkR5(ll[1])];tkPickName=name||'';
+  if(tkMk)tkMk.setLatLng(ll);else tkMk=L.marker(ll,{icon:L.divIcon({className:'tkpin',iconSize:[26,26],iconAnchor:[13,26]}),keyboard:false}).addTo(tkMapObj);
+  tkMapMsg(name?'Seçilen: '+name:'Seçilen nokta: '+tkPickLL.join(', '));
+}
+async function tkReverse(ll){
+  tkSetPin(ll,'');tkMapMsg('Adres bulunuyor…');
+  const want=tkPickLL.join();
+  try{const x=await tkNom(`reverse?lat=${ll[0]}&lon=${ll[1]}&zoom=18`);if(want!==tkPickLL.join())return;tkSetPin(ll,x&&!x.error?tkPlaceName(x):'')}
+  catch(e){if(want===tkPickLL.join())tkSetPin(ll,'')}
+}
+async function tkMapSearch(q){
+  const box=$('tkMapR');q=q.trim();if(q.length<2){box.innerHTML='';return}
+  $('tkMapGo').disabled=true;box.innerHTML='<p class="mute tknote">Aranıyor…</p>';
+  try{
+    const b=tkMapObj.getBounds(),vb=[b.getWest(),b.getNorth(),b.getEast(),b.getSouth()].map(x=>x.toFixed(4)).join(',');
+    const list=await tkNom('search?q='+encodeURIComponent(q)+'&limit=6&viewbox='+vb);
+    tkRes=Array.isArray(list)?list.filter(x=>Number.isFinite(+x.lat)&&Number.isFinite(+x.lon)):[];
+    box.innerHTML=tkRes.length?tkRes.map((x,i)=>`<button type="button" class="tkmapi" data-tkr="${i}"><b>${esc(tkPlaceName(x))}</b><span class="mute">${esc(String(x.display_name||'').slice(0,140))}</span></button>`).join(''):'<p class="mute tknote">Sonuç bulunamadı. Başka bir şekilde yaz ya da haritaya dokun.</p>';
+  }catch(e){box.innerHTML='<p class="tknote" style="color:var(--bad)">Arama yapılamadı. İnternet bağlantını kontrol et.</p>'}
+  $('tkMapGo').disabled=false;
+}
+let tkRes=[];
+$('tkMapR').addEventListener('click',e=>{
+  const b=e.target.closest('[data-tkr]');if(!b)return;const x=tkRes[+b.dataset.tkr];if(!x)return;
+  const ll=[+x.lat,+x.lon];tkMapObj.setView(ll,17);tkSetPin(ll,tkPlaceName(x));$('tkMapR').innerHTML='';
+});
+$('tkMapF').addEventListener('submit',e=>{e.preventDefault();$('tkMapQ').blur();tkMapSearch($('tkMapQ').value)});
+$('tkPick').addEventListener('click',async()=>{
+  const w=$('tkMapW');w.hidden=false;document.body.classList.add('tknoscroll');
+  /* Telefonun geri tuşu önce haritayı kapatsın (adres değişmez, form korunur) */
+  history.pushState({tkmap:1},'');tkMapHist=true;
+  const yer=$('tkYer').value.trim();
+  $('tkMapQ').value=tkLL?'':yer;$('tkMapR').innerHTML='';tkPickLL=null;tkPickName='';
+  tkMapMsg('Harita yükleniyor…');
+  try{await tkLoadLeaflet()}catch(e){tkMapMsg('Harita yüklenemedi. İnternet bağlantını kontrol et.');return}
+  if(w.hidden)return;
+  const tat=tkTat(),def=tat==='BA'?[[43.8563,18.4131],13]:tat==='TR'?[[41.0082,28.9784],11]:[[44,18],4];
+  if(!tkMapObj){
+    tkMapObj=L.map('tkMapM',{zoomControl:true,attributionControl:true});
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(tkMapObj);
+    tkMapObj.attributionControl.setPrefix(false);
+    tkMapObj.on('click',ev=>tkReverse([ev.latlng.lat,ev.latlng.lng]));
+  }
+  if(tkMk){tkMk.remove();tkMk=null}
+  tkMapObj.invalidateSize();
+  if(tkLL){tkMapObj.setView(tkLL,17);tkSetPin(tkLL,yer)}
+  else{tkMapObj.setView(def[0],def[1]);tkMapMsg('Haritaya dokunarak ya da arayarak bir yer seç.');if(yer)tkMapSearch(yer)}
+  setTimeout(()=>tkMapObj&&tkMapObj.invalidateSize(),200);
+});
+function tkMapClose(){$('tkMapW').hidden=true;document.body.classList.remove('tknoscroll')}
+function tkMapBack(){if(tkMapHist){tkMapHist=false;history.back()}else tkMapClose()}
+window.addEventListener('popstate',()=>{if(tkMapHist||!$('tkMapW').hidden){tkMapHist=false;tkMapClose()}});
+window.addEventListener('hashchange',()=>{tkMapHist=false;tkMapClose()});
+$('tkMapX').addEventListener('click',tkMapBack);
+$('tkMapOk').addEventListener('click',()=>{
+  if(!tkPickLL){tkMapMsg('Önce haritaya dokunarak ya da arayarak bir yer seç.');return}
+  tkLL=tkPickLL;$('tkYer').value=tkPickName||$('tkYer').value.trim()||tkPickLL.join(', ');tkYerUI();
+  tkMapBack();
+});
+$('tkMapMe').addEventListener('click',()=>{
+  if(!navigator.geolocation){tkMapMsg('Bu cihazda konum bulunamıyor.');return}
+  tkMapMsg('Konumun bulunuyor…');
+  navigator.geolocation.getCurrentPosition(p=>{const ll=[p.coords.latitude,p.coords.longitude];if(tkMapObj){tkMapObj.setView(ll,17);tkReverse(ll)}},
+    ()=>tkMapMsg('Konumun alınamadı. Telefonun konum iznini kontrol et ya da haritaya dokun.'),{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+});
 $('tkH').addEventListener('change',tkRemNote);
 function tkRemNote(){$('tkRemNote').hidden=$('tkH').value===''}
 
@@ -539,6 +648,7 @@ function tkIcs(evs){
     else L.push('DTEND'+dt(tkAdd(end,1)));
     L.push('SUMMARY:'+tkIE(e.n));
     if(e.yer)L.push('LOCATION:'+tkIE(e.yer));
+    if(e.ll)L.push('GEO:'+e.ll[0]+';'+e.ll[1]);
     if(e.not)L.push('DESCRIPTION:'+tkIE(e.not));
     if(e.r){
       const A=tkDate(e.d),BD=['SU','MO','TU','WE','TH','FR','SA'];
@@ -603,6 +713,7 @@ function tkIcsParse(text){
       else{if(en.d>e.d)e.de=en.d;if(en.d>e.d||en.s>e.s)e.b=en.s}
     }
     if(v.LOCATION)e.yer=tkIU(v.LOCATION).slice(0,120);
+    if(v.GEO){const g=v.GEO.split(/[;,]/).map(Number);if(g.length===2)e.ll=g}
     if(v.DESCRIPTION)e.not=tkIU(v.DESCRIPTION).slice(0,500);
     if(v.RRULE){
       const R=Object.fromEntries(v.RRULE.split(';').map(x=>x.split('=')));

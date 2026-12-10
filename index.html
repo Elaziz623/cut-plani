@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Y</title>
 <meta name="theme-color" content="#7c3aed">
-<!-- İçerik güvenlik politikası: sadece bu site ve Firebase/Google, Open Food Facts adreslerinden kod ve bağlantı. Yeni bir dış adres eklersen buraya da ekle. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://www.google.com/recaptcha/ https://apis.google.com; connect-src 'self' https://*.googleapis.com https://world.openfoodfacts.org https://www.google.com/recaptcha/ https://www.gstatic.com; frame-src https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/ https://y623-1a1c9.firebaseapp.com; img-src 'self' data: blob: https://www.gstatic.com https://www.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<!-- İçerik güvenlik politikası: sadece bu site ve Firebase/Google, Open Food Facts, OpenStreetMap (harita, Y Takvim) adreslerinden kod ve bağlantı. Yeni bir dış adres eklersen buraya da ekle. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://www.google.com/recaptcha/ https://apis.google.com; connect-src 'self' https://nominatim.openstreetmap.org https://*.googleapis.com https://world.openfoodfacts.org https://www.google.com/recaptcha/ https://www.gstatic.com; frame-src https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/ https://y623-1a1c9.firebaseapp.com; img-src 'self' data: blob: https://tile.openstreetmap.org https://www.gstatic.com https://www.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -312,13 +312,14 @@
     <label class="tkinl">Her <input id="tkI" type="number" inputmode="numeric" min="1" max="99" value="1"> <span id="tkIL"></span></label>
     <div class="tkwdays" id="tkWdays" role="group" aria-label="Haftanın günleri"></div>
     <label class="fld" id="tkMW">Ayın hangi günü<select id="tkM"></select></label>
-    <label class="fld">Bitiş<select id="tkUE"><option value="">Hiç bitmesin</option><option value="u">Şu tarihte</option><option value="k">Belli sayıda</option></select></label>
+    <label class="fld">Tekrar ne zaman bitsin?<select id="tkUE"><option value="">Hiç bitmesin</option><option value="u">Şu tarihte</option><option value="k">Belli sayıda</option></select></label>
     <input id="tkU" type="date" class="tkin" aria-label="Tekrarın son günü">
     <label class="tkinl" id="tkKW"><input id="tkK" type="number" inputmode="numeric" min="1" max="999" value="10"> kez</label>
    </div>
    <label class="fld">Hatırlatma<select id="tkH"></select></label>
    <p id="tkRemNote" class="mute tknote" hidden>Hatırlatma, Y açıkken bildirim olarak gelir. Telefon kapalıyken de gelsin istersen kaydettikten sonra <b>Telefon takvimine ekle</b>'ye dokun.</p>
-   <div class="fld">Konum<div class="tkrow"><input id="tkYer" type="text" maxlength="120" autocomplete="off"><button class="ghost" id="tkMap" type="button" aria-label="Haritada aç">Harita</button></div></div>
+   <label class="fld">Konum<input id="tkYer" type="text" maxlength="120" autocomplete="off" placeholder="Yaz ya da haritadan seç"></label>
+   <div class="tkbtns tkyerb"><button class="ghost" id="tkPick" type="button">Haritadan seç</button><button class="ghost" id="tkMap" type="button" hidden>Yol tarifi</button></div>
    <div class="fld">Renk<div class="tkcols" id="tkCols"></div></div>
    <label class="fld">Not<textarea id="tkNot" rows="3" maxlength="500"></textarea></label>
    <p id="tkErr" role="alert"></p>
@@ -353,6 +354,13 @@
   </div>
 </section>
 </main>
+</div>
+<div id="tkMapW" class="tkmapw" role="dialog" aria-modal="true" aria-labelledby="tkMapH" hidden>
+ <div class="tkmaph"><button class="round" id="tkMapX" type="button" aria-label="Kapat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2 id="tkMapH">Konum seç</h2></div>
+ <form id="tkMapF" class="tkmaps" role="search"><input id="tkMapQ" type="search" autocomplete="off" placeholder="Yer ya da adres ara" aria-label="Yer ya da adres ara"><button class="btn" id="tkMapGo" type="submit">Ara</button></form>
+ <div id="tkMapR" class="tkmapr"></div>
+ <div id="tkMapM" class="tkmapm" aria-label="Harita"></div>
+ <div class="tkmapb"><p id="tkMapSel" class="tknote" role="status">Haritaya dokunarak ya da arayarak bir yer seç.</p><div class="tkbtns"><button class="ghost" id="tkMapMe" type="button">Konumum</button><button class="btn" id="tkMapOk" type="button">Bu yeri seç</button></div></div>
 </div>
 <div id="tkToast" class="undo tktoast" role="alert" hidden><span id="tkToastT"></span><button type="button" id="tkToastX">Tamam</button></div>
 
