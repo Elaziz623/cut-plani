@@ -64,10 +64,16 @@ function renderFood(){
   $('fP').textContent=nk(s.p)+' / '+nk(c.protLo)+' g';
   $('fPb').style.width=Math.min(100,s.p/Math.max(1,c.protLo)*100)+'%';
   $('fPr').textContent=s.p>=c.protLo?'Protein hedefine ulaştın.':'Kalan: '+nk(c.protLo-s.p)+' g protein (hedef '+nk(c.protLo)+'–'+nk(c.protHi)+')';
-  /* Yağ/karbonhidrat hedefi varsa (isteğe bağlı) her zaman "yenen / hedef" gösterilir */
-  const tc=hasRange(c,'carb'),tf=hasRange(c,'fat');
-  $('fCF').textContent=tc||tf?['Karbonhidrat '+nk(s.c)+(tc?' / '+nk(c.carbLo)+'–'+nk(c.carbHi):'')+' g','Yağ '+nk(s.f)+(tf?' / '+nk(c.fatLo)+'–'+nk(c.fatHi):'')+' g'].join(' · ')
+  /* Yağ/karbonhidrat: hedef varsa kalori/protein gibi çubuk (aralık hedefi: altı "kalan", içi "aralıkta", üstü kırmızı).
+     Hedef yoksa sadece toplam ve hedef ekleme bağlantısı. */
+  const mac=[['carb','c','Karbonhidrat'],['fat','f','Yağ']].filter(([k])=>hasRange(c,k));
+  $('fMac').innerHTML=mac.map(([k,x,l])=>{const v=s[x],lo=c[k+'Lo'],hi=c[k+'Hi'];
+    const t=v>hi?'Hedefin '+nk(v-hi)+' g üstündesin.':v>=lo?'Hedef aralığındasın.':'Kalan: '+nk(lo-v)+' g (hedef '+nk(lo)+'–'+nk(hi)+')';
+    return `<div class="frow" style="margin-top:12px"><span>${l}</span><b class="num" data-mac="${k}">${nk(v)} / ${nk(lo)}–${nk(hi)} g</b></div><div class="bar"><i class="${v>hi?'over':''}" style="width:${Math.min(100,v/Math.max(1,hi)*100)}%"></i></div><div class="fsub" data-macr="${k}">${esc(t)}</div>`}).join('');
+  const miss=arr.filter(e=>e.c==null&&e.f==null).length;
+  $('fCF').textContent=mac.length?(mac.length<2&&s.cf?(mac[0][0]==='carb'?'Yağ '+nk(s.f)+' g':'Karbonhidrat '+nk(s.c)+' g'):'')+(miss&&arr.length?(mac.length<2&&s.cf?' · ':'')+miss+' kayıtta yağ/karbonhidrat bilgisi yok.':'')
     :s.cf?'Karbonhidrat '+nk(s.c)+' g · Yağ '+nk(s.f)+' g':'';
+  $('fMacGo').hidden=mac.length>0;
   $('fListH').textContent=fDate===today()?'Bugün yediklerin':dayLabel(fDate)+' yediklerin';
   $('fList').innerHTML=arr.length?arr.map(e=>`<li><div class="fl" data-fedit="${esc(e.id)}" role="button" tabindex="0" aria-label="${esc(e.n)}: porsiyonu değiştir"><b>${esc(e.n)}</b>${e.q&&e.q!==1?` <span class="mute">×${esc(nk(e.q))}</span>`:''}<div class="mute fsm">${nk(e.kcal)} kcal · ${nk(e.p)} g protein${e.c!=null?' · '+nk(e.c)+' g karb.':''}${e.f!=null?' · '+nk(e.f)+' g yağ':''} · ${esc(SRC[e.src]||'')}</div></div><button class="x" type="button" data-fdel="${esc(e.id)}" aria-label="${esc(e.n)} kaydını sil">×</button>${fEdit===e.id?`<div class="fedit">${qSelect('fQ',e.q||1)}<button class="btn" type="button" data-fq="${esc(e.id)}">Kaydet</button></div>`:''}</li>`).join('')
     :'<li class="mute fempty">Henüz bir şey eklemedin. Yukarıdaki butonlarla ekleyebilirsin.</li>';

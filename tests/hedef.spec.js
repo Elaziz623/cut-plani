@@ -154,7 +154,9 @@ test.describe('Ayarlarda hedef türü ve makrolar', () => {
     const cfg = await page.evaluate(() => S.cfg);
     expect(cfg).toMatchObject({ mode: 'cut', fatLo: 60, fatHi: 80, carbLo: 200, carbHi: 250, lossLo: 0.5, lossHi: 0.7, gelecek: 1 });
     await page.evaluate(() => { location.hash = 'menu'; });
-    await expect(page.locator('#fCF')).toHaveText('Karbonhidrat 0 / 200–250 g · Yağ 0 / 60–80 g');
+    await expect(page.locator('[data-mac="carb"]')).toHaveText('0 / 200–250 g');
+    await expect(page.locator('[data-macr="fat"]')).toHaveText('Kalan: 60 g (hedef 60–80)');
+    await expect(page.locator('#fMacGo')).toBeHidden();
     await page.evaluate(() => { location.hash = 'ayarlar'; });
     await page.fill('#cFLo', ''); await page.fill('#cFHi', '');
     await page.click('#cfgForm button[type=submit]');
