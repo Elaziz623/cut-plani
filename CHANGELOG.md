@@ -3,6 +3,12 @@
 Bu dosyayı elle düzenleme: PR'lar `degisiklikler/` klasörüne not ekler; birleştirmeden sonra `npm run surum` ile açılan "Sürüm x.y.z" PR'ı `APP_VERSION`'ı artırıp buraya yazar.
 Sürüm numarası: `büyük.orta.küçük` — büyük: veriyi ya da girişi etkileyen köklü değişiklik, orta: yeni özellik, küçük: düzeltme.
 
+## 1.17.0 — 2026-12-10
+- Planımı ayarla › Hedefler: "Hedeflerimi hesapla" yardımcısı. Cinsiyet, yaş, boy, kilo, hareket düzeyi, hedef (yağ verme, koruma, kas kazanma) ve hızı sorar; kalori, protein, hedef kilo ve haftalık kayıp önerir. Öneriler düzenlenip kaydedilir, geri alınabilir.
+- Hesap internetsiz çalışır (Mifflin-St Jeor), yapay zekâ kullanmaz. Çok düşük kalori ve aşırı hızlı kilo kaybına karşı güvenli sınır ve uyarılar var.
+- Yaş, boy ve cinsiyet buluta yazılmaz; sadece cihazda hatırlanır.
+- Koruma ya da kas kazanma hedefinde Plan ekranı "kilo kaybı" göstermez.
+
 ## 1.16.0 — 2026-12-10
 - "Uygulamayı yükle" düğmesi: Android/Chrome'da tek dokunuşla kurulum, iPhone'da "Paylaş → Ana Ekrana Ekle" adımları. Uygulama zaten kuruluysa görünmez.
 - Hesap ekranında "Paylaş" kartı: siteyi açan QR kod ve bağlantıyı paylaş düğmesi.
