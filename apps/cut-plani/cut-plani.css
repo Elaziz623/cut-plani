@@ -106,6 +106,10 @@
 .fadd button.on{background:var(--acc);border-color:var(--acc);color:var(--on)}
 @media(max-width:360px){.fadd{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .fpan{margin-bottom:6px}
+.foner{width:100%;margin:0 0 12px}
+.foner.on{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.onl li .favc .fsm{flex:1}
+#onerRem{white-space:normal;overflow-wrap:anywhere}
 .fph{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
 .fph h3{font-size:22px}
 .fin{width:100%;min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 12px}
