@@ -3,6 +3,10 @@
 Bu dosyayı elle düzenleme: PR'lar `degisiklikler/` klasörüne not ekler; birleştirmeden sonra `npm run surum` ile açılan "Sürüm x.y.z" PR'ı `APP_VERSION`'ı artırıp buraya yazar.
 Sürüm numarası: `büyük.orta.küçük` — büyük: veriyi ya da girişi etkileyen köklü değişiklik, orta: yeni özellik, küçük: düzeltme.
 
+## 1.16.0 — 2026-12-10
+- "Uygulamayı yükle" düğmesi: Android/Chrome'da tek dokunuşla kurulum, iPhone'da "Paylaş → Ana Ekrana Ekle" adımları. Uygulama zaten kuruluysa görünmez.
+- Hesap ekranında "Paylaş" kartı: siteyi açan QR kod ve bağlantıyı paylaş düğmesi.
+
 ## 1.15.0 — 2026-12-10
 - Hesap açmadan kullanmak için giriş ekranına "Hesapsız devam et" eklendi (misafir girişi).
 - Misafir, Hesap ekranından e-posta ve şifreyle hesap oluşturabilir; kayıtları korunur.
