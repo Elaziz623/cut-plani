@@ -3,6 +3,9 @@
 Bu dosyayı elle düzenleme: PR'lar `degisiklikler/` klasörüne not ekler; birleştirmeden sonra `npm run surum` ile açılan "Sürüm x.y.z" PR'ı `APP_VERSION`'ı artırıp buraya yazar.
 Sürüm numarası: `büyük.orta.küçük` — büyük: veriyi ya da girişi etkileyen köklü değişiklik, orta: yeni özellik, küçük: düzeltme.
 
+## 1.22.1 — 2026-12-10
+- Haftalık plan: "Yemeklerimden de kullan" seçeneğinin adı daha açık oldu ("Yemeklerimden uygun olanları plana kat").
+
 ## 1.22.0 — 2026-12-10
 - Haftalık plan: alışveriş yapılan ülke seçilebiliyor (Bosna-Hersek, Türkiye, Almanya, Avusturya, Hollanda, Fransa, Birleşik Krallık, ABD ya da başka bir ülke yazılabilir). Varsayılan, telefonun saat diliminden tahmin ediliyor.
 - Ürünler ve market listesi seçilen ülkenin marketlerine göre hazırlanıyor; listede ürünlerin o ülkenin dilindeki adı yazıyor.
