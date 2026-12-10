@@ -3,6 +3,15 @@
 Bu dosyayı elle düzenleme: PR'lar `degisiklikler/` klasörüne not ekler; birleştirmeden sonra `npm run surum` ile açılan "Sürüm x.y.z" PR'ı `APP_VERSION`'ı artırıp buraya yazar.
 Sürüm numarası: `büyük.orta.küçük` — büyük: veriyi ya da girişi etkileyen köklü değişiklik, orta: yeni özellik, küçük: düzeltme.
 
+## 1.21.1 — 2026-12-10
+- Kilo grafiği: kas kazanma hedefinde hedef bandı artık görünüyor (hedef, tartıların üstünde kaldığında grafiğin dışına çıkıyordu).
+- Kilomu koru hedefinde, hedefin altındaysan "Hedefe" kutusu alt sınırı yazıyor.
+- Beslenme › Seçim kuralları ve antrenman notu hedef türüne göre değişiyor: kas kazanırken "yarım porsiyon" gibi yağ vermeye özgü öğütler çıkmıyor.
+- "Bugün ne yesem?" karbonhidrat ve yağ için üst sınıra kalanı açıkça "en çok" diye yazıyor.
+- Başka bir günün dinlenme kartında "Bugün dinlen" yerine "Dinlenme günü" yazıyor; gün kutularındaki uzun antrenman adları taşmıyor.
+- "Haftalık plan" ve "Beslenmeye dön" bağlantıları mavi değil, uygulamanın renginde.
+- Çıkışta hedef yardımcısının bu cihazda hatırladığı yaş, boy ve kilo da siliniyor.
+
 ## 1.21.0 — 2026-12-10
 - Beslenme › Haftalık plan: yapay zekâ hedeflerine (kalori, protein, varsa yağ/karbonhidrat, hedef türü) göre 7 günlük menü ve market listesi hazırlıyor. Ürünler Bosna marketlerinde bulunanlardan seçiliyor, listede Boşnakça adları da yazıyor.
 - Plan 7 gün saklanıyor ve tekrar gösteriliyor (ücretsiz kota için); bu sürede 1 kez yeniden hazırlanabiliyor. Misafirler kullanamıyor.
