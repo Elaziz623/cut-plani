@@ -16,6 +16,7 @@ Bu dosya, bu depoda çalışan Claude (ve insanlar) için. Değişiklik yapmadan
 | `js/core.js` | `APP_VERSION`, Firebase ayarı, yardımcılar (`$`, `esc`), `APPS` uygulama rafı, yönlendirme (`route`), giriş/kayıt, e-posta doğrulama, hesap silme. |
 | `apps/cut-plani/cut.js` | Alt uygulama Y Fit: veri (`S`), varsayılan plan (`DEF`, `W`), antrenman, kilo, plan ve plan ayarları. |
 | `apps/cut-plani/food.js` | Y Fit › Beslenme sekmesi (`#v-menu`): günlük, Yemeklerim, elle giriş, barkod (Open Food Facts), yapay zeka arayüzü. |
+| `apps/cut-plani/hafta.js` | Y Fit › Beslenme › Haftalık plan (`#v-hafta`): yapay zekâ (`aiHafta`) ile 7 günlük menü ve market listesi; `S.hplan`'da 7 gün saklanır, dönemde 1 kez yeniden hazırlanabilir. Bugünkü öğünler "Bugün ne yesem?"de de çıkar. |
 | `apps/cut-plani/program.js` | Y Fit › Program oluştur (`#v-program`): hareket kütüphanesi (`EXL`), hazır programlar, sorular, kural tabanlı `progBuild()` (internetsiz), yapay zeka ile düzenleme (`aiProgram`). Çıktı mevcut `workouts`/`days` biçimindedir. |
 | `js/ai.js` | Yapay zeka: Firebase AI Logic modüler SDK'sını (13.4.0) ilk kullanımda yükler; `AI_MODELS` (sırayla denenir), `aiEstimate()` (yemek), `aiProgram()` (antrenman programı), `aiErrMsg()`. |
 | `apps/cut-plani/cut-plani.css` | Y Fit stilleri. |
@@ -32,13 +33,14 @@ Klasör düzeni: Y çekirdeği `js/` ve `css/` altında; her alt uygulama `apps/
 - `reports/{uid}_{created/600000}`: `{uid, email, text, version, view, ua, screen, created}` — Sorun bildir formu. İstemci sadece oluşturur, okuyamaz; belge adı yüzünden kullanıcı başına 10 dakikada 1 bildirim; köprü saatlik olarak `y-data/reports/` klasörüne aktarır.
 - Yedekler: `y-data` deposunda `backups/daily` (30 gün) ve `backups/monthly` (süresiz), AES-256-GCM ile şifreli; anahtar yalnızca `BACKUP_KEY` secret'ında. Geri yükleme: o depodaki **Geri yükle** workflow'u.
 - Y Fit (Cut Planı) verisi (1.9.0+, biçim v2) bölünmüş durur; uygulama içinde hepsi tek `S` nesnesinde birleşir: `{t, w:[{d,kg}], sets:{tarih:{hareket:[bool]}}, kg:{hareket:sayı}, meals:{tarih:[bool]}, cfg:{...}, log, foods}`.
-  - Ana belge `users/{uid}/apps/cutplan`: `{v:2, t, cfg:"<JSON>", foods:"<JSON>", kg:"<JSON>", w:{tarih:kg}, data:"<ayna>", eski?:"<geçiş öncesi JSON>"}`.
+  - Ana belge `users/{uid}/apps/cutplan`: `{v:2, t, cfg:"<JSON>", foods:"<JSON>", kg:"<JSON>", w:{tarih:kg}, data:"<ayna>", eski?:"<geçiş öncesi JSON>", hplan?:"<JSON>"}`.
+  - `hplan` (1.21+ isteğe bağlı): haftalık plan `{d:başlangıç tarihi, t, n:1|2, og, fav, nt, g:[[{o,n,i,kcal,p,c,f}]×7], l:[{n,bs,m,g,a?}], not}`. Köprü bu alanı okumaz ve değiştirmez (merge yazar).
   - Ay belgeleri `users/{uid}/apps/cutplan/ay/{YYYY-AA}`: `{t, log:{tarih:"<JSON>"}, sets:{tarih:"<JSON>"}, meals:{tarih:"<JSON>"}}`.
   - Kaydederken `cpFlat` ile parçalar çıkarılır, `cpWrites` sadece değişen parçaları `set(..., {merge:true})` ile yazar (silinen parça `FieldValue.delete()`). Böylece iki cihaz farklı günleri/parçaları değiştirirse ikisi de kalır ve hiçbir belge 1 MB sınırına yaklaşmaz.
   - `data`: 1.8.x ve öncesi uygulamalar için ayna (ayarlar, yemeklerim, kilo; günlük yok). Yeni sürüm okumaz. `v:2` yoksa belge eski biçimdedir (`data` = tüm veri): `cpJoin` ay belgeleriyle birleştirerek okur, `cpFull` ile yeniden çevrilir.
   - `eski`: ilk geçişte eski JSON'un kopyası. Bir sonraki sürümde silinebilir.
   - Hesap silme ve "Verilerimi indir" `APPS` içindeki `subs`/`read` alanlarını kullanır.
-- `log`: `{tarih: [{id, n, q, kcal, p, c, f, src, t}]}` — yemek günlüğü; değerler kaydın toplamı (porsiyon çarpılmış), `c`/`f` boş olabilir, `src`: fav|man|bar|ai|menu.
+- `log`: `{tarih: [{id, n, q, kcal, p, c, f, src, t}]}` — yemek günlüğü; değerler kaydın toplamı (porsiyon çarpılmış), `c`/`f` boş olabilir, `src`: fav|man|bar|ai|menu|plan.
 - `foods`: `[{id, n, d, kcal, p, c, f}]` — Yemeklerim (1 porsiyon). Yoksa `cfg.meals`'ten türetilir.
 - `meals` (eski): `{tarih:[bool]}` işaretleri; okunurken günlüğe çevrilir, o güne yeni kayıt yazılınca silinir.
 - `cfg`: `mode?, goalLo/goalHi, kcalLo/kcalHi, protLo/protHi, fatLo/fatHi?, carbLo/carbHi?, lossLo/lossHi, gainLo/gainHi?, days{0–6 (0=Pazar): antrenman id | ""}, times{0–6: metin}, meals[[ad, açıklama, kcal, protein]], workouts{id:{n, s, x:[[hareket, set, tekrar]]}}, saved`

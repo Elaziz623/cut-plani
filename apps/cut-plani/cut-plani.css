@@ -171,3 +171,15 @@ body.cpwait #cut main{pointer-events:none;opacity:.55}
 .pair[hidden]{display:none}
 #fMacGo{display:inline-block;margin-top:8px;color:var(--acc);font-weight:600}
 #fMacGo[hidden]{display:none}
+/* Haftalık plan */
+.flink{display:flex;align-items:center;justify-content:center;text-decoration:none;text-align:center}
+.hpg{font-size:15px;margin:14px 0 0;color:var(--mute)}
+.hpl{list-style:none;padding:0;margin:4px 0 0}
+.hpl li{border-bottom:1px solid var(--line)}
+.hpl .ck2{align-items:flex-start;padding:8px 0;font-size:15px}
+.hpl .ck2 input{flex:none;margin-top:1px}
+.hpl .ck2 span{overflow-wrap:anywhere}
+.hpl .got>span{text-decoration:line-through;opacity:.6}
+#hpMeals .favc .btn,#hpMeals .favc .ghost{min-height:44px;padding:0 14px}
+#v-hafta .pday{background:var(--card);font:inherit;font-size:11px;cursor:pointer;min-height:48px}
+#hpTot,#hpGoal{white-space:normal;overflow-wrap:anywhere}

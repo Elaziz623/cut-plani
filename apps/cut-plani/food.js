@@ -3,7 +3,7 @@
    Veri (S içinde): log{tarih:[{id,n,q,kcal,p,c,f,src,t}]} — değerler kaydın toplamıdır (porsiyon çarpılmış);
    foods[{id,n,d,kcal,p,c,f}] — 1 porsiyon değerleri. Eski meals{tarih:[bool]} işaretleri okunurken günlüğe çevrilir. */
 
-const SRC={fav:'Yemeklerim',man:'Elle',bar:'Barkod',ai:'Yapay zeka',menu:'Menü'};
+const SRC={fav:'Yemeklerim',man:'Elle',bar:'Barkod',ai:'Yapay zeka',menu:'Menü',plan:'Haftalık plan'};
 const pnum=v=>{const x=parseFloat(String(v==null?'':v).replace(',','.'));return isNaN(x)?NaN:x};
 const r0=v=>Math.round(Number(v)||0);
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -412,6 +412,9 @@ function onerRows(){
   const g=v=>nk(Math.max(0,r0(v)));
   const head=`<p class="fcalc num" id="onerRem">Kalan: ${g(rem.kcal)} kcal · ${rem.p>0?g(rem.p)+' g protein':'protein tamam'}${rem.cHi!=null?' · '+g(rem.cHi)+' g karb.':''}${rem.fHi!=null?' · '+g(rem.fHi)+' g yağ':''}</p>`;
   const msg=onerMsg?`<p class="mute fsm" id="onerOk">${esc(onerMsg)}</p>`:'';
+  /* Haftalık plan varsa bugünkü (henüz eklenmemiş) öğünleri önce gösterilir */
+  const pl=typeof hpTodayLeft==='function'?hpTodayLeft():[];
+  const plan=pl.length?`<h4 class="hpg">Haftalık planına göre bugün</h4><ul class="favl" id="onerPl">${pl.map(({m,k})=>`<li data-onpl="${k}"><div class="fl"><span class="mute fsm">${esc(m.o)}</span><br><b>${esc(m.n)}</b><div class="mute fsm">${nk(m.kcal)} kcal · ${nk(m.p)} g protein</div></div><div class="favc"><button class="btn" type="button" data-onpl-add>Ekle</button></div></li>`).join('')}</ul><h4 class="hpg">Yemeklerimden</h4>`:'';
   if(rem.kcal<80){
     onerList=[];
     B.innerHTML=head+msg+`<p id="onerNone">Bugünkü kalori hedefini doldurdun. Acıkırsan salata, sebze, su ya da şekersiz çay iyi gelir.${rem.p>0?' Proteinin '+g(rem.p)+' g eksik; az kalorili bir protein (süzme yoğurt, ton balığı, yumurta akı) seçebilirsin.':''}</p>`;
@@ -419,22 +422,24 @@ function onerRows(){
   }
   if(!foods.length){
     onerList=[];
-    B.innerHTML=head+msg+'<p id="onerNone">Yemeklerim listen boş. Sık yediklerini kaydet, sana onlardan öneri yapayım.</p><button class="ghost" type="button" id="onerFav">Yemeklerime git</button>';
+    B.innerHTML=head+msg+plan+'<p id="onerNone">Yemeklerim listen boş. Sık yediklerini kaydet, sana onlardan öneri yapayım.</p><button class="ghost" type="button" id="onerFav">Yemeklerime git</button>';
     return;
   }
   onerList=suggestFoods(rem,foods,n);
   if(!onerList.length){
-    B.innerHTML=head+msg+`<p id="onerNone">Yemeklerindeki hiçbir şey kalan ${g(rem.kcal)} kcal'ye sığmıyor. Salata, sebze ya da hafif bir protein ile tamamla.</p>`;
+    B.innerHTML=head+msg+plan+`<p id="onerNone">Yemeklerindeki hiçbir şey kalan ${g(rem.kcal)} kcal'ye sığmıyor. Salata, sebze ya da hafif bir protein ile tamamla.</p>`;
     return;
   }
   const why=n>1?`<p class="mute fsm" style="margin:0">Günün kalan ${n} öğününe bölerek, bu öğün için yaklaşık ${nk(r0(Math.min(rem.kcal,Math.max(150,rem.kt/n))))} kcal${rem.p>0?' ve '+g(rem.p/n)+' g protein':''} hedefledim.</p>`:'';
-  B.innerHTML=head+why+msg+`<ul class="favl onl" id="onerL">${onerList.map((o,i)=>{
+  B.innerHTML=head+msg+plan+why+`<ul class="favl onl" id="onerL">${onerList.map((o,i)=>{
     const ak=rem.kcal-o.kcal,ap=rem.p-o.p;
     return `<li data-oner="${i}"><div class="fl"><b>${esc(o.food.n)}</b>${o.q!==1?` <span class="mute">×${esc(nk(o.q))}</span>`:''}<div class="mute fsm">${nk(o.kcal)} kcal · ${nk(o.p)} g protein${o.c!=null?' · '+nk(o.c)+' g karb.':''}${o.f!=null?' · '+nk(o.f)+' g yağ':''}</div></div><div class="favc"><span class="mute fsm">Sonra kalan: ${g(ak)} kcal · ${ap>0?g(ap)+' g protein':'protein tamam'}</span><button class="btn" type="button" data-oner-add>Ekle</button></div></li>`}).join('')}</ul>
     <p class="mute fsm" style="margin:8px 0 0">Öneriler Yemeklerim listenden, internetsiz hesaplanır.</p>`;
 }
 $('fPanel').addEventListener('click',e=>{
   if(e.target.id==='onerFav'){openPanel('fav');return}
+  const pa=e.target.closest('[data-onpl-add]');
+  if(pa){const x=hpTodayLeft().find(o=>o.k===+pa.closest('[data-onpl]').dataset.onpl);if(x){onerMsg='Eklendi: '+x.m.n;hpAddMeal(x.m)}return}
   const b=e.target.closest('[data-oner-add]');if(!b)return;
   const o=onerList[+b.closest('[data-oner]').dataset.oner];if(!o)return;
   const f=o.food,q=o.q;

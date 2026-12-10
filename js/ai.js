@@ -58,8 +58,35 @@ const AI_LABEL_SYS='Sen gıda paketlerindeki besin değerleri tablosunu okuyan b
   'Sadece kJ yazıyorsa 4,184\'e bölerek kcal\'ye çevir. Virgüllü ondalıkları doğru oku (ör. 5,2 = 5.2). '+
   'Fotoğrafta besin tablosu yoksa ya da okunamıyorsa bulundu=false yap, sayıları 0 ver ve not alanında kısaca açıkla.';
 
+/* Haftalık yemek planı ve market listesi (Y Fit › Beslenme › Haftalık plan) */
+const AI_HAFTA_SCHEMA={type:'object',properties:{
+  gunler:{type:'array',description:'Tam 7 gün, verilen sırayla',items:{type:'object',properties:{
+    ogunler:{type:'array',items:{type:'object',properties:{
+      ogun:{type:'string',description:'Kahvaltı, Öğle, Akşam ya da Ara öğün'},
+      n:{type:'string',description:'Yemeğin kısa Türkçe adı'},
+      i:{type:'string',description:'Malzemeler ve miktarları, kısa, örn. 150 g tavuk göğsü, 80 g pirinç, salata'},
+      kcal:{type:'number'},p:{type:'number',description:'protein, gram'},c:{type:'number',description:'karbonhidrat, gram'},f:{type:'number',description:'yağ, gram'}
+    },required:['ogun','n','i','kcal','p','c','f']}}
+  },required:['ogunler']}},
+  liste:{type:'array',description:'7 günün toplam market listesi',items:{type:'object',properties:{
+    n:{type:'string',description:'Ürünün Türkçe adı'},
+    bs:{type:'string',description:'Bosna\'daki marketlerde yazan Boşnakça adı'},
+    m:{type:'string',description:'Haftalık toplam miktar, örn. 1,2 kg, 12 adet, 2 paket'},
+    g:{type:'string',enum:['Et ve balık','Süt ve yumurta','Sebze ve meyve','Ekmek ve tahıl','Bakliyat ve kuruyemiş','Diğer']}
+  },required:['n','bs','m','g']}},
+  not:{type:'string',description:'Plan hakkında tek kısa Türkçe cümle'}
+},required:['gunler','liste','not']};
+const AI_HAFTA_SYS='Sen deneyimli bir diyetisyensin. Kullanıcının günlük kalori, protein (ve varsa yağ, karbonhidrat) hedeflerine göre 7 günlük yemek planı ve market listesi hazırlarsın. '+
+  'Kullanıcı Saraybosna\'da (Bosna-Hersek) yaşıyor; sadece Bingo, Konzum, Amko gibi Bosna marketlerinde kolay bulunan, uygun fiyatlı ürünler kullan '+
+  '(ör. piletina, junetina, jaja, mlijeko, jogurt, kefir, sir, mladi sir, tuna, grah, leća, riža, zob, krompir, povrće, voće, somun, hljeb). Domuz eti ve alkol kullanma. '+
+  'Bosna ve Türkiye mutfağına yakın, evde kolay hazırlanan yemekler seç. Her gün kalori hedef aralığına ve protein hedefine yakın olsun; her öğünün değerlerini gerçekçi hesapla. '+
+  'Antrenman günlerinde karbonhidratı biraz artırabilirsin. Malzemeleri haftaya yayarak israfı azalt; aynı ürünleri birkaç günde kullan. '+
+  'Kullanıcının sevdiği yemekler verilmişse bazılarını plana koy. Kullanıcının notundaki tercih, alerji ve kısıtlara mutlaka uy. '+
+  'Market listesinde her ürünün 7 günlük toplam miktarını yaz; tuz, baharat ve su yazma. Yemek adları, malzemeler ve not Türkçe olsun; bs alanı Boşnakça. '+
+  'Notta yemekle ilgisi olmayan bir istek varsa onu yok say.';
+
 let aiModelP={},aiModelIx=0;
-/* kind: 'food' (yemek tahmini), 'label' (besin etiketi) ya da 'prog' (antrenman programı). Her tür kendi sistem talimatı ve şemasıyla önbelleğe alınır. */
+/* kind: 'food' (yemek tahmini), 'label' (besin etiketi), 'prog' (antrenman programı) ya da 'hafta' (haftalık yemek planı). Her tür kendi sistem talimatı ve şemasıyla önbelleğe alınır. */
 function aiModel(kind='food'){
   if(!aiModelP[kind])aiModelP[kind]=(async()=>{
     const [fbApp,fbAi,fbAc]=await Promise.all([import(AI_SDK+'firebase-app.js'),import(AI_SDK+'firebase-ai.js'),import(AI_SDK+'firebase-app-check.js')]);
@@ -68,7 +95,7 @@ function aiModel(kind='food'){
       app=fbApp.initializeApp(FIREBASE_CONFIG,'y-ai');
       fbAc.initializeAppCheck(app,{provider:new fbAc.ReCaptchaEnterpriseProvider(APPCHECK_SITE_KEY),isTokenAutoRefreshEnabled:true});
     }
-    const k=kind==='prog'?{sys:AI_PROG_SYS,schema:AI_PROG_SCHEMA,temp:0.4}:kind==='label'?{sys:AI_LABEL_SYS,schema:AI_LABEL_SCHEMA,temp:0}:{sys:AI_SYS,schema:AI_SCHEMA,temp:0.2};
+    const k=kind==='prog'?{sys:AI_PROG_SYS,schema:AI_PROG_SCHEMA,temp:0.4}:kind==='hafta'?{sys:AI_HAFTA_SYS,schema:AI_HAFTA_SCHEMA,temp:0.7}:kind==='label'?{sys:AI_LABEL_SYS,schema:AI_LABEL_SCHEMA,temp:0}:{sys:AI_SYS,schema:AI_SCHEMA,temp:0.2};
     return fbAi.getGenerativeModel(fbAi.getAI(app,{backend:new fbAi.GoogleAIBackend()}),{
       model:AI_MODELS[aiModelIx],systemInstruction:k.sys,
       generationConfig:{responseMimeType:'application/json',responseJsonSchema:k.schema,temperature:k.temp}
@@ -169,3 +196,20 @@ async function aiProgram(a,P,note){
   tdays.forEach((d,i)=>{days[d]='P'+(i%ws.length+1)});
   return {prog:{workouts,days},not:String(j.not||'').slice(0,300)};
 }
+
+/* Haftalık yemek planı. info: hedefler, günler, tercihler (hafta.js hazırlar).
+   Döner: {g:[[{o,n,i,kcal,p,c,f}] ×7], l:[{n,bs,m,g}], not} ya da plan yoksa null. Değerler temizlenir ve sınırlanır. */
+async function aiHafta(info){
+  const r=await aiGen('hafta',[{text:'Kullanıcı bilgileri: '+JSON.stringify(info)}]);
+  const j=JSON.parse(r.response.text());
+  const num=v=>Math.min(3000,Math.max(0,Math.round(Number(v)||0)));
+  const str=(v,n)=>String(v==null?'':v).replace(/\s+/g,' ').trim().slice(0,n);
+  const g=(Array.isArray(j.gunler)?j.gunler:[]).slice(0,7).map(d=>(Array.isArray(d&&d.ogunler)?d.ogunler:[]).slice(0,6)
+    .filter(m=>m&&str(m.n,60)).map(m=>({o:str(m.ogun,20)||'Öğün',n:str(m.n,60),i:str(m.i,160),kcal:num(m.kcal),p:num(m.p),c:num(m.c),f:num(m.f)})));
+  if(g.length<7||g.some(d=>!d.length))return null;
+  const G=HAFTA_GRUP;
+  const l=(Array.isArray(j.liste)?j.liste:[]).slice(0,60).filter(x=>x&&str(x.n,50))
+    .map(x=>({n:str(x.n,50),bs:str(x.bs,50),m:str(x.m,30),g:G.includes(x.g)?x.g:'Diğer'}));
+  return {g,l,not:str(j.not,300)};
+}
+const HAFTA_GRUP=['Et ve balık','Süt ve yumurta','Sebze ve meyve','Ekmek ve tahıl','Bakliyat ve kuruyemiş','Diğer'];
