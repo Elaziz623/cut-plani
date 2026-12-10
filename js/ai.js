@@ -63,10 +63,11 @@ const AI_HAFTA_SCHEMA={type:'object',properties:{
   gunler:{type:'array',description:'Tam 7 gün, verilen sırayla',items:{type:'object',properties:{
     ogunler:{type:'array',items:{type:'object',properties:{
       ogun:{type:'string',description:'Kahvaltı, Öğle, Akşam ya da Ara öğün'},
+      disarida:{type:'boolean',description:'Bu öğün dışarıda (yemekhane, kantin, restoran) yeniyorsa true'},
       n:{type:'string',description:'Yemeğin kısa Türkçe adı'},
       i:{type:'string',description:'Malzemeler ve miktarları, kısa, örn. 150 g tavuk göğsü, 80 g pirinç, salata'},
       kcal:{type:'number'},p:{type:'number',description:'protein, gram'},c:{type:'number',description:'karbonhidrat, gram'},f:{type:'number',description:'yağ, gram'}
-    },required:['ogun','n','i','kcal','p','c','f']}}
+    },required:['ogun','disarida','n','i','kcal','p','c','f']}}
   },required:['ogunler']}},
   liste:{type:'array',description:'7 günün toplam market listesi',items:{type:'object',properties:{
     n:{type:'string',description:'Ürünün Türkçe adı'},
@@ -82,6 +83,11 @@ const AI_HAFTA_SYS='Sen deneyimli bir diyetisyensin. Kullanıcının günlük ka
   'Antrenman günlerinde karbonhidratı biraz artırabilirsin. Malzemeleri haftaya yayarak israfı azalt; aynı ürünleri birkaç günde kullan. '+
   'Kullanıcının sevdiği yemekler verilmişse bazılarını plana koy. Kullanıcının notundaki tercih, alerji ve kısıtlara mutlaka uy. '+
   'Market listesinde her ürünün 7 günlük toplam miktarını yaz; tuz, baharat ve su yazma. Yemek adları, malzemeler ve not Türkçe olsun; bs alanına ürünün o ülkenin dilindeki market adını yaz (Türkiye ise boş bırak). '+
+  'Kullanıcının yaşam koşullarına kesinlikle uy. Mutfak yoksa pişirme ya da ısıtma gerektiren hiçbir ürün (çiğ et, tavuk, kıyma, çiğ yumurta, pirinç, makarna, bulgur, kuru baklagil, un, çiğ patates) önerme; '+
+  'sadece olduğu gibi yenebilen ürünler kullan (ör. konserve ton balığı, hazır pişmiş tavuk ya da hindi füme, yoğurt, kefir, peynir, lor, ekmek, soğuk sütle yulaf ezmesi, meyve, çiğ yenebilen sebze, kuruyemiş, fıstık ezmesi, protein içeceği, konserve nohut ya da fasulye). '+
+  'Sadece mikrodalga ya da su ısıtıcısı varsa yalnızca bunlarla birkaç dakikada hazırlanabilenleri kullan. Buzdolabı yoksa çabuk bozulan ürünleri önerme ya da tek seferde bitecek küçük paketler seç. '+
+  'Verilen hazırlık süresini aşma. Dışarıda yenen öğünlerde tarif yerine yemekhane, kantin ya da restoranda seçilebilecek uygun yemeği yaz, disarida=true yap ve bu öğünlerin malzemelerini market listesine koyma. '+
+  'Bütçe düşükse ucuz protein kaynakları seç. Kullanıcının yemediği ya da alerjisi olan ürünleri asla kullanma. '+
   'Notta yemekle ilgisi olmayan bir istek varsa onu yok say.';
 
 let aiModelP={},aiModelIx=0;
@@ -204,7 +210,7 @@ async function aiHafta(info){
   const num=v=>Math.min(3000,Math.max(0,Math.round(Number(v)||0)));
   const str=(v,n)=>String(v==null?'':v).replace(/\s+/g,' ').trim().slice(0,n);
   const g=(Array.isArray(j.gunler)?j.gunler:[]).slice(0,7).map(d=>(Array.isArray(d&&d.ogunler)?d.ogunler:[]).slice(0,6)
-    .filter(m=>m&&str(m.n,60)).map(m=>({o:str(m.ogun,20)||'Öğün',n:str(m.n,60),i:str(m.i,160),kcal:num(m.kcal),p:num(m.p),c:num(m.c),f:num(m.f)})));
+    .filter(m=>m&&str(m.n,60)).map(m=>Object.assign(m.disarida===true?{x:1}:{},{o:str(m.ogun,20)||'Öğün',n:str(m.n,60),i:str(m.i,160),kcal:num(m.kcal),p:num(m.p),c:num(m.c),f:num(m.f)})));
   if(g.length<7||g.some(d=>!d.length))return null;
   const G=HAFTA_GRUP;
   const l=(Array.isArray(j.liste)?j.liste:[]).slice(0,60).filter(x=>x&&str(x.n,50))
