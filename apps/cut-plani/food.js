@@ -64,7 +64,10 @@ function renderFood(){
   $('fP').textContent=nk(s.p)+' / '+nk(c.protLo)+' g';
   $('fPb').style.width=Math.min(100,s.p/Math.max(1,c.protLo)*100)+'%';
   $('fPr').textContent=s.p>=c.protLo?'Protein hedefine ulaştın.':'Kalan: '+nk(c.protLo-s.p)+' g protein (hedef '+nk(c.protLo)+'–'+nk(c.protHi)+')';
-  $('fCF').textContent=s.cf?'Karbonhidrat '+nk(s.c)+' g · Yağ '+nk(s.f)+' g':'';
+  /* Yağ/karbonhidrat hedefi varsa (isteğe bağlı) her zaman "yenen / hedef" gösterilir */
+  const tc=hasRange(c,'carb'),tf=hasRange(c,'fat');
+  $('fCF').textContent=tc||tf?['Karbonhidrat '+nk(s.c)+(tc?' / '+nk(c.carbLo)+'–'+nk(c.carbHi):'')+' g','Yağ '+nk(s.f)+(tf?' / '+nk(c.fatLo)+'–'+nk(c.fatHi):'')+' g'].join(' · ')
+    :s.cf?'Karbonhidrat '+nk(s.c)+' g · Yağ '+nk(s.f)+' g':'';
   $('fListH').textContent=fDate===today()?'Bugün yediklerin':dayLabel(fDate)+' yediklerin';
   $('fList').innerHTML=arr.length?arr.map(e=>`<li><div class="fl" data-fedit="${esc(e.id)}" role="button" tabindex="0" aria-label="${esc(e.n)}: porsiyonu değiştir"><b>${esc(e.n)}</b>${e.q&&e.q!==1?` <span class="mute">×${esc(nk(e.q))}</span>`:''}<div class="mute fsm">${nk(e.kcal)} kcal · ${nk(e.p)} g protein${e.c!=null?' · '+nk(e.c)+' g karb.':''}${e.f!=null?' · '+nk(e.f)+' g yağ':''} · ${esc(SRC[e.src]||'')}</div></div><button class="x" type="button" data-fdel="${esc(e.id)}" aria-label="${esc(e.n)} kaydını sil">×</button>${fEdit===e.id?`<div class="fedit">${qSelect('fQ',e.q||1)}<button class="btn" type="button" data-fq="${esc(e.id)}">Kaydet</button></div>`:''}</li>`).join('')
     :'<li class="mute fempty">Henüz bir şey eklemedin. Yukarıdaki butonlarla ekleyebilirsin.</li>';

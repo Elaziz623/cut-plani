@@ -1,7 +1,7 @@
 'use strict';
 /* Y Fit › Hedeflerimi hesapla (#v-hedef): birkaç soruyla kalori, protein, hedef kilo ve haftalık değişim önerir.
    İnternetsiz, kurallarla çalışır (Mifflin-St Jeor + aktivite katsayısı). Yapay zeka kullanmaz.
-   Çıktı mevcut cfg alanlarına yazılır: goalLo/goalHi, kcalLo/kcalHi, protLo/protHi, lossLo/lossHi. Yeni alan yok.
+   Çıktı cfg alanlarına yazılır: mode, goalLo/goalHi, kcalLo/kcalHi, protLo/protHi, fatLo/fatHi, carbLo/carbHi, lossLo/lossHi (yağ verme), gainLo/gainHi (kas kazanma).
    Yaş/boy/cinsiyet buluta yazılmaz; sadece bu cihazda (localStorage) bir sonraki sefer için hatırlanır. */
 
 const HQ=[
@@ -9,14 +9,14 @@ const HQ=[
  {k:'act',q:'Gün içinde ne kadar hareketlisin?',o:[[1.2,'Çoğunlukla oturarak','Masa başı iş, az yürüyüş, spor yok'],[1.375,'Biraz hareketli','Haftada 1–3 gün spor ya da bol yürüyüş'],[1.55,'Hareketli','Haftada 3–5 gün spor'],[1.725,'Çok hareketli','Haftada 6–7 gün spor ya da ayakta ağır iş']]},
  {k:'goal',q:'Hedefin ne?',o:[['cut','Yağ vermek','Kilo verirken kasını korumak'],['koru','Kilomu korumak','Aynı kiloda kalıp formumu geliştirmek'],['bulk','Kas kazanmak','Yavaşça kilo alarak kas yapmak']]},
  {k:'hiz',q:'Ne kadar hızlı?',o:a=>a.goal==='bulk'
-   ?[[0,'Yavaş (önerilen)','Ayda yaklaşık 0,5–1 kg; daha az yağ birikir'],[1,'Orta','Ayda yaklaşık 1–1,5 kg; deneyimli değilsen fazlası yağ olur']]
+   ?[[0,'Yavaş (önerilen)','Haftada 0,1–0,25 kg (ayda 0,5–1 kg); daha az yağ birikir'],[1,'Orta','Haftada 0,25–0,35 kg; deneyimli değilsen fazlası yağ olur']]
    :[[0,'Yavaş','Haftada kilonun %0,25–0,5\'i; kası korumak kolay'],[1,'Orta (önerilen)','Haftada kilonun %0,5–0,75\'i'],[2,'Hızlı','Haftada kilonun %0,75–1\'i; zor, kısa süre için']]}
 ];
 const HSEX=[['e','Erkek'],['k','Kadın']];
 
 const r50=x=>Math.round(x/50)*50,r5=x=>Math.round(x/5)*5,r1=x=>Math.round(x*10)/10,rk=x=>Math.round(x*2)/2;
 /* a: {sex:'e'|'k', age, cm, kg, act, goal:'cut'|'koru'|'bulk', hiz:0|1|2}
-   Döner: {bmr, tdee, v:{goalLo,goalHi,kcalLo,kcalHi,protLo,protHi,lossLo,lossHi}, fat, carb, gain, weeks, warn:[]} */
+   Döner: {bmr, tdee, v:{goalLo,goalHi,kcalLo,kcalHi,protLo,protHi,fatLo,fatHi,carbLo,carbHi,lossLo,lossHi,gainLo,gainHi}, weeks, warn:[]} */
 function hedefCalc(a){
   const m=a.cm/100,bmi=a.kg/(m*m),warn=[];
   const bmr=10*a.kg+6.25*a.cm-5*a.age+(a.sex==='k'?-161:5),tdee=bmr*a.act;
@@ -43,7 +43,7 @@ function hedefCalc(a){
   }else if(a.goal==='bulk'){
     if(bmi>27)warn.push('Yağ oranın yüksekse önce biraz yağ verip sonra kas kazanmaya geçmek genelde daha iyi sonuç verir.');
     const s=[250,400][a.hiz||0];mid=tdee+s;
-    gain=[[0.5,1],[1,1.5]][a.hiz||0];
+    gain=[[0.1,0.25],[0.25,0.35]][a.hiz||0];   // kg/hafta
     gLo=rk(a.kg+1);gHi=rk(a.kg+3);pHi=2.2;
   }else{
     mid=tdee;gLo=rk(a.kg-1);gHi=rk(a.kg+1);
@@ -52,9 +52,11 @@ function hedefCalc(a){
   if(kcalLo<minK&&a.goal==='cut'){kcalLo=Math.ceil(minK/50)*50;kcalHi=Math.max(kcalHi,kcalLo+100)}
   const protLo=r5(ref*pLo),protHi=Math.max(protLo,r5(ref*pHi));
   const k=(kcalLo+kcalHi)/2,p=(protLo+protHi)/2;
-  const fat=r5(Math.max(0.7*ref,k*0.27/9)),carb=Math.max(0,r5((k-p*4-fat*9)/4));
+  /* Yağ: kalorinin %25–30'u (en az 0,6 g/kg). Karbonhidrat: kalan kalori. */
+  const fatLo=r5(Math.max(0.6*ref,kcalLo*0.25/9)),fatHi=Math.max(fatLo,r5(kcalHi*0.3/9)),fm=(fatLo+fatHi)/2;
+  const carbLo=Math.max(0,r5((kcalLo-p*4-fm*9)/4)),carbHi=Math.max(carbLo,r5((kcalHi-p*4-fm*9)/4));
   if(a.age<18)warn.push('18 yaşından küçükler için bu hesap uygun değil.');
-  return {bmr:Math.round(bmr),tdee:Math.round(tdee),bmi,v:{goalLo:gLo,goalHi:gHi,kcalLo,kcalHi,protLo,protHi,lossLo,lossHi},fat,carb,gain,weeks,warn};
+  return {bmr:Math.round(bmr),tdee:Math.round(tdee),bmi,v:{goalLo:gLo,goalHi:gHi,kcalLo,kcalHi,protLo,protHi,fatLo,fatHi,carbLo,carbHi,lossLo,lossHi,gainLo:gain?gain[0]:0,gainHi:gain?gain[1]:0},weeks,warn};
 }
 
 /* ---------- Ekran ---------- */
@@ -88,39 +90,40 @@ function hedefRender(){
   el.innerHTML=`<div class="pq">${head}<div class="plist">${hOpts(q).map(([v,l,d])=>{const on=cur===v;return `<button type="button" class="card popt${on?' on':''}" data-hv="${esc(v)}" aria-pressed="${on}"><b>${esc(l)}</b>${d?`<span class="mute">${esc(d)}</span>`:''}</button>`}).join('')}</div>
     <div class="sbar"><button class="ghost" type="button" data-hback>Geri</button></div></div>`;
 }
-const HF=[['G','goal','Hedef kilo (kg)'],['K','kcal','Kalori (kcal/gün)'],['P','prot','Protein (g/gün)'],['L','loss','Haftalık kayıp (kg)']];
+/* Sonuç ekranındaki satırlar: [kimlik, alan, etiket]. Haftalık değişim satırı hedefe göre değişir. */
+const HF=g=>[['G','goal','Hedef kilo (kg)'],['K','kcal','Kalori (kcal/gün)'],['P','prot','Protein (g/gün)'],['F','fat','Yağ (g/gün)'],['C','carb','Karbonhidrat (g/gün)']]
+  .concat(g==='cut'?[['L','loss','Haftalık kayıp (kg)']]:g==='bulk'?[['L','gain','Haftalık artış (kg)']]:[]);
 function hedefResult(){
   const R=hRes=hedefCalc(hAns),v=R.v,f=x=>String(x).replace('.',',');
-  const rows=HF.filter(([,k])=>!(k==='loss'&&hAns.goal!=='cut')).map(([id,k,l])=>`<div class="pair"><span>${l}</span><input id="h${id}Lo" type="text" inputmode="decimal" value="${f(v[k+'Lo'])}" aria-label="${l} en az"><input id="h${id}Hi" type="text" inputmode="decimal" value="${f(v[k+'Hi'])}" aria-label="${l} en çok"></div>`).join('');
+  const rows=HF(hAns.goal).map(([id,k,l])=>`<div class="pair"><span>${l}</span><input id="h${id}Lo" type="text" inputmode="decimal" value="${f(v[k+'Lo'])}" aria-label="${l} en az"><input id="h${id}Hi" type="text" inputmode="decimal" value="${f(v[k+'Hi'])}" aria-label="${l} en çok"></div>`).join('');
   const what=hAns.goal==='cut'?`Haftada ${f(v.lossLo)}–${f(v.lossHi)} kg vererek hedefe yaklaşık ${R.weeks} haftada ulaşırsın.`
-    :hAns.goal==='bulk'?`Ayda yaklaşık ${f(R.gain[0])}–${f(R.gain[1])} kg almayı hedefle. Daha hızlı alıyorsan kaloriyi biraz azalt.`
+    :hAns.goal==='bulk'?`Haftada ${f(v.gainLo)}–${f(v.gainHi)} kg almayı hedefle. Daha hızlı alıyorsan kaloriyi biraz azalt.`
     :'Kilon 2 hafta boyunca aynı kalmıyorsa kaloriyi 100–150 kcal ayarla.';
   $('hBody').innerHTML=`<h3 style="font-size:22px;margin:0 0 4px">Önerilen hedeflerin</h3>
     <p class="mute" style="margin:0 0 10px">Dinlenirken yaktığın: ~${nk(R.bmr)} kcal · Günlük harcaman: ~${nk(R.tdee)} kcal</p>
     <div class="card"><div class="pair"><span></span><span>En az</span><span>En çok</span></div>${rows}
       <p class="mute fsm" style="margin:6px 0 0">${esc(what)}</p>
-      <p class="mute fsm" style="margin:6px 0 0">Kalan kalori için kabaca: yağ ~${nk(R.fat)} g, karbonhidrat ~${nk(R.carb)} g/gün.</p></div>
+</div>
     ${R.warn.map(t=>`<p class="hwarn" role="note">${esc(t)}</p>`).join('')}
     <p class="mute fsm" style="margin:10px 0 0">Bu hesap bilinen formüllere (Mifflin-St Jeor) dayanan bir tahmindir, tıbbi tavsiye değildir. 2–3 hafta kilonu izleyip gerekirse ayarla. Sağlık sorunun, hamileliğin ya da yeme bozukluğu geçmişin varsa önce doktoruna danış.</p>
     <p id="hErr" class="ferr" role="alert"></p>
     <div class="sbar"><button class="ghost" type="button" data-hback>Geri</button><button class="btn" type="button" id="hUse" style="flex:1">Bu hedefleri kullan</button></div>`;
 }
-/* Kutulardaki değerleri okur; ayarlar formuyla aynı kurallar. Hata metni ya da değer nesnesi döner. */
+/* Kutulardaki değerleri okur; ayarlar formuyla aynı kurallar (cfgCheck). Hata metni ya da değer nesnesi döner. */
 function hedefRead(){
-  const num=id=>{const el=$(id);return el?parseFloat(String(el.value).replace(',','.')):0};
-  const v={};for(const [id,k] of HF){v[k+'Lo']=num('h'+id+'Lo');v[k+'Hi']=num('h'+id+'Hi')}
-  for(const [,k,l] of HF){
-    if(isNaN(v[k+'Lo'])||isNaN(v[k+'Hi'])||v[k+'Lo']<0||v[k+'Hi']<0)return l.replace(/ \(.*/,'')+' için iki sayı yaz.';
-    if(v[k+'Lo']>v[k+'Hi'])return l.replace(/ \(.*/,'')+': "en az", "en çok"tan büyük olamaz.';
-  }
-  if(v.goalLo<30||v.goalHi>250)return 'Hedef kilo 30–250 kg arasında olmalı.';
+  const num=id=>{const el=$(id);return el&&String(el.value).trim()!==''?parseFloat(String(el.value).replace(',','.')):NaN};
+  const F=HF(hAns.goal),v={};for(const [id,k] of F){v[k+'Lo']=num('h'+id+'Lo');v[k+'Hi']=num('h'+id+'Hi')}
+  const err=cfgCheck(v,F.map(([,k,l])=>[k+'Lo',k+'Hi',l.replace(/ \(.*/,'')]),['fatLo','carbLo']);if(err)return err;
   if(v.kcalLo<800||v.kcalHi>6000)return 'Kalori 800–6000 kcal arasında olmalı.';
+  if(hAns.goal!=='cut'){v.lossLo=0;v.lossHi=0}
+  v.mode=hAns.goal;
   return v;
 }
 function hedefApply(){
   const v=hedefRead();if(typeof v==='string'){$('hErr').textContent=v;return}
-  const old=S.cfg?JSON.parse(JSON.stringify(S.cfg)):null;
-  S.cfg=Object.assign({},old||{},v);save();
+  const old=S.cfg?JSON.parse(JSON.stringify(S.cfg)):null,nc=Object.assign({},old||{});
+  for(const k of ['fatLo','fatHi','carbLo','carbHi','gainLo','gainHi'])delete nc[k];
+  S.cfg=Object.assign(nc,v);save();
   window.addEventListener('hashchange',()=>undoBar('Yeni hedeflerin kaydedildi.',()=>{if(old)S.cfg=old;else delete S.cfg;save()}),{once:true});
   location.hash='ayarlar';
 }
