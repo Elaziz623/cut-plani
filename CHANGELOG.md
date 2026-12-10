@@ -3,6 +3,11 @@
 Bu dosyayı elle düzenleme: PR'lar `degisiklikler/` klasörüne not ekler; birleştirmeden sonra `npm run surum` ile açılan "Sürüm x.y.z" PR'ı `APP_VERSION`'ı artırıp buraya yazar.
 Sürüm numarası: `büyük.orta.küçük` — büyük: veriyi ya da girişi etkileyen köklü değişiklik, orta: yeni özellik, küçük: düzeltme.
 
+## 1.18.0 — 2026-12-10
+- Hedef türü: yağ vermek, kilomu korumak ya da kas kazanmak. Planımı ayarla'dan ve Hedeflerimi hesapla'dan seçilir.
+- Kas kazanmada haftalık kilo artışı hedefi; Plan ekranı, ayarlama kuralları ve "Hedefe kalan" kas kazanmaya ya da korumaya göre değişir.
+- Yağ ve karbonhidrat hedefleri (isteğe bağlı): Hedeflerimi hesapla önerir, Planımı ayarla'dan değiştirilir, Beslenme ekranında "yenen / hedef" görünür.
+
 ## 1.17.0 — 2026-12-10
 - Planımı ayarla › Hedefler: "Hedeflerimi hesapla" yardımcısı. Cinsiyet, yaş, boy, kilo, hareket düzeyi, hedef (yağ verme, koruma, kas kazanma) ve hızı sorar; kalori, protein, hedef kilo ve haftalık kayıp önerir. Öneriler düzenlenip kaydedilir, geri alınabilir.
 - Hesap internetsiz çalışır (Mifflin-St Jeor), yapay zekâ kullanmaz. Çok düşük kalori ve aşırı hızlı kilo kaybına karşı güvenli sınır ve uyarılar var.
