@@ -272,8 +272,8 @@ $('wList').addEventListener('click',e=>{
 function renderLabels(){
   const c=C(),r=(a,b)=>a===b?nk(a):nk(a)+'–'+nk(b);
   $('stLeftL').textContent='Hedefe ('+nk(c.goalHi)+' kg)';$('bandL').textContent=r(c.goalLo,c.goalHi)+' kg';
-  $('planLead').textContent='Hedef: '+r(c.goalLo,c.goalHi)+' kg, haftada '+r(c.lossLo,c.lossHi)+' kg kayıp.';
-  const rows=[['Kalori',r(c.kcalLo,c.kcalHi)+' kcal/gün'],['Protein',r(c.protLo,c.protHi)+' g/gün'],['Kilo kaybı',r(c.lossLo,c.lossHi)+' kg/hafta'],['Antrenman',[1,2,3,4,5,6,0].filter(d=>c.days[d]).map(d=>SHORT[d]).join(', ')||'—'],['Adım','8–10 bin/gün'],['Uyku','7–9 saat']];
+  $('planLead').textContent='Hedef: '+r(c.goalLo,c.goalHi)+' kg'+(c.lossHi>0?', haftada '+r(c.lossLo,c.lossHi)+' kg kayıp.':'.');
+  const rows=[['Kalori',r(c.kcalLo,c.kcalHi)+' kcal/gün'],['Protein',r(c.protLo,c.protHi)+' g/gün'],['Kilo kaybı',c.lossHi>0?r(c.lossLo,c.lossHi)+' kg/hafta':'—'],['Antrenman',[1,2,3,4,5,6,0].filter(d=>c.days[d]).map(d=>SHORT[d]).join(', ')||'—'],['Adım','8–10 bin/gün'],['Uyku','7–9 saat']];
   $('planT').innerHTML=rows.map(([a,b])=>`<tr><td>${esc(a)}</td><td class="num">${esc(b)}</td></tr>`).join('');
   const rules=['2 hafta üst üste ortalama düşmezse: günde 150–200 kcal azalt ya da haftada 2–3 kez 20–30 dk tempolu kardiyo ekle.','Haftada '+nk(Math.max(1,c.lossHi))+' kg\'dan hızlı düşüyorsan ya da gücün belirgin azalıyorsa: günde 150–200 kcal artır.',nk(c.kcalLo)+' kcal\'nin altına inmeden önce adım ve kardiyoyu artır.','Hedefe ulaşınca 1–2 hafta koruma kalorisinde ara ver, sonra devam et ya da yavaşça kilo al.','Ayda bir bel çevreni ölç ve aynı ışıkta fotoğraf çek.'];
   $('planR').innerHTML=rules.map(t=>`<li>${esc(t)}</li>`).join('');

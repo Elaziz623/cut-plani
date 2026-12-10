@@ -220,11 +220,16 @@
   <div class="top" style="margin:4px 0 6px"><h2 style="font-size:32px;margin:0">Program oluştur</h2></div>
   <div id="pBody"></div>
 </section>
+<section id="v-hedef" class="view set" aria-label="Hedeflerimi hesapla">
+  <div class="top" style="margin:4px 0 6px"><h2 style="font-size:32px;margin:0">Hedeflerimi hesapla</h2></div>
+  <div id="hBody"></div>
+</section>
 <section id="v-ayarlar" class="view set" aria-label="Plan ayarları">
   <h2 style="font-size:36px;margin:4px 0 10px">Planımı ayarla</h2>
   <form id="cfgForm" novalidate>
   <div class="card">
     <h3>Hedefler</h3>
+    <a class="pnew" href="#hedef"><b>Hedeflerimi hesapla</b><span class="mute">Birkaç soruyla kalori, protein ve hedef kilo önerisi</span></a>
     <div class="pair"><span></span><span>En az</span><span>En çok</span></div>
     <div class="pair"><span>Hedef kilo (kg)</span><input id="cGLo" type="text" inputmode="decimal"><input id="cGHi" type="text" inputmode="decimal"></div>
     <div class="pair"><span>Kalori (kcal/gün)</span><input id="cKLo" type="number" inputmode="numeric" step="50"><input id="cKHi" type="number" inputmode="numeric" step="50"></div>
@@ -271,6 +276,7 @@
 <script src="apps/cut-plani/cut.js"></script>
 <script src="apps/cut-plani/food.js"></script>
 <script src="apps/cut-plani/program.js"></script>
+<script src="apps/cut-plani/hedef.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

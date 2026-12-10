@@ -159,3 +159,7 @@ body.cpwait #cut main{pointer-events:none;opacity:.55}
 #saveSt.off{color:var(--bad);font-weight:600}
 .flist li{flex-wrap:wrap}.flist .fl{cursor:pointer}
 .fedit{flex:1 1 100%;display:flex;gap:8px;align-items:center;justify-content:flex-end}
+.hsex{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.hsex .popt{align-items:center;min-height:48px}
+.hnum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.hwarn{margin:10px 0 0;padding:10px 12px;border-radius:12px;border:1px solid var(--bad);color:var(--ink);font-size:14px}

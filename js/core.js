@@ -22,7 +22,7 @@ const APPS=[
 $('apps').innerHTML=APPS.map(a=>`<a class="tile" href="${a.open}"><span class="ic" style="background:${a.color}"><svg viewBox="0 0 24 24" width="30" height="30">${a.icon}</svg></span><b>${esc(a.name)}</b><span>${esc(a.desc)}</span></a>`).join('')+'<div class="tile soon" aria-disabled="true"><span class="ic"></span><b>Yeni uygulama</b><span>Yakında</span></div>';
 
 /* ---------- Ekranlar ve yönlendirme ---------- */
-const CUT_VIEWS=['bugun','kilo','menu','plan','ayarlar','program'];
+const CUT_VIEWS=['bugun','kilo','menu','plan','ayarlar','program','hedef'];
 let user=null,ready=false;
 function show(id){for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id)}
 let lastView='ana';
@@ -39,6 +39,7 @@ function route(){
     if(h==='kilo')requestAnimationFrame(drawChart);
     if(h==='ayarlar')fillCfg();
     if(h==='program')openProgram();
+    if(h==='hedef')openHedef();
   }else if(h==='hesap')show('s-hesap');
   else show('home');
   window.scrollTo(0,0);requestAnimationFrame(()=>window.scrollTo(0,0));
