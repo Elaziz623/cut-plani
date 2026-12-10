@@ -3,6 +3,10 @@
 Bu dosyayı elle düzenleme: PR'lar `degisiklikler/` klasörüne not ekler; birleştirmeden sonra `npm run surum` ile açılan "Sürüm x.y.z" PR'ı `APP_VERSION`'ı artırıp buraya yazar.
 Sürüm numarası: `büyük.orta.küçük` — büyük: veriyi ya da girişi etkileyen köklü değişiklik, orta: yeni özellik, küçük: düzeltme.
 
+## 1.19.0 — 2026-12-10
+- Beslenme: yağ ve karbonhidrat hedefi varsa kalori ve protein gibi ilerleme çubuğu gösterilir (kalan, hedef aralığında ya da hedefin üstünde).
+- Hedef yoksa "Yağ ve karbonhidrat hedefi ekle" bağlantısı Hedeflerimi hesapla'yı açar. Yağ/karbonhidrat bilgisi olmayan kayıt sayısı belirtilir.
+
 ## 1.18.0 — 2026-12-10
 - Hedef türü: yağ vermek, kilomu korumak ya da kas kazanmak. Planımı ayarla'dan ve Hedeflerimi hesapla'dan seçilir.
 - Kas kazanmada haftalık kilo artışı hedefi; Plan ekranı, ayarlama kuralları ve "Hedefe kalan" kas kazanmaya ya da korumaya göre değişir.
