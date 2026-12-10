@@ -34,7 +34,7 @@ Klasör düzeni: Y çekirdeği `js/` ve `css/` altında; her alt uygulama `apps/
 - Yedekler: `y-data` deposunda `backups/daily` (30 gün) ve `backups/monthly` (süresiz), AES-256-GCM ile şifreli; anahtar yalnızca `BACKUP_KEY` secret'ında. Geri yükleme: o depodaki **Geri yükle** workflow'u.
 - Y Fit (Cut Planı) verisi (1.9.0+, biçim v2) bölünmüş durur; uygulama içinde hepsi tek `S` nesnesinde birleşir: `{t, w:[{d,kg}], sets:{tarih:{hareket:[bool]}}, kg:{hareket:sayı}, meals:{tarih:[bool]}, cfg:{...}, log, foods}`.
   - Ana belge `users/{uid}/apps/cutplan`: `{v:2, t, cfg:"<JSON>", foods:"<JSON>", kg:"<JSON>", w:{tarih:kg}, data:"<ayna>", eski?:"<geçiş öncesi JSON>", hplan?:"<JSON>"}`.
-  - `hplan` (1.21+ isteğe bağlı): haftalık plan `{d:başlangıç tarihi, t, n:1|2, u?:ülke, og, fav, nt, g:[[{o,n,i,kcal,p,c,f}]×7], l:[{n,bs,m,g,a?}], not}`. Köprü bu alanı okumaz ve değiştirmez (merge yazar).
+  - `hplan` (1.21+ isteğe bağlı): haftalık plan `{d:başlangıç tarihi, t, n:1|2, u?:ülke, og, fav, nt, o?:{mt,bz,dis,bt,sr,sev}, g:[[{o,n,i,kcal,p,c,f,x?}]×7], l:[{n,bs,m,g,a?}], not}`. Köprü bu alanı okumaz ve değiştirmez (merge yazar).
   - Ay belgeleri `users/{uid}/apps/cutplan/ay/{YYYY-AA}`: `{t, log:{tarih:"<JSON>"}, sets:{tarih:"<JSON>"}, meals:{tarih:"<JSON>"}}`.
   - Kaydederken `cpFlat` ile parçalar çıkarılır, `cpWrites` sadece değişen parçaları `set(..., {merge:true})` ile yazar (silinen parça `FieldValue.delete()`). Böylece iki cihaz farklı günleri/parçaları değiştirirse ikisi de kalır ve hiçbir belge 1 MB sınırına yaklaşmaz.
   - `data`: 1.8.x ve öncesi uygulamalar için ayna (ayarlar, yemeklerim, kilo; günlük yok). Yeni sürüm okumaz. `v:2` yoksa belge eski biçimdedir (`data` = tüm veri): `cpJoin` ay belgeleriyle birleştirerek okur, `cpFull` ile yeniden çevrilir.

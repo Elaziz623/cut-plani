@@ -28,6 +28,13 @@ test.describe('Haftalık plan', () => {
     await page.selectOption('#hpUl', 'BA');
     await page.selectOption('#hpOg', '5');
     await page.fill('#hpNot', 'balık sevmem');
+    // Yaşam koşulları: yurtta, mutfak yok
+    await page.selectOption('#hpMt', 'yok');
+    await expect(page.locator('#hpSrW')).toBeHidden();
+    await page.selectOption('#hpBz', 'kucuk');
+    await page.check('[data-hpdis="Öğle"]');
+    await page.selectOption('#hpBt', 'dusuk');
+    await page.fill('#hpSev', 'mantar');
     await page.click('#hpGo');
     await expect(page.locator('#hpMeals li')).toHaveCount(4);
 
@@ -38,6 +45,9 @@ test.describe('Haftalık plan', () => {
     expect(sent).toContain('"gunluk_karbonhidrat":"250–300 g"');
     expect(sent).toContain('"ogun_sayisi":"3 öğün + 2 ara öğün"');
     expect(sent).toContain('"not":"balık sevmem"');
+    expect(sent).toContain('"mutfak":"Mutfak yok, hazır yenebilenler","buzdolabi":"Küçük ya da ortak","disarida_yenen_ogunler":["Öğle"],"butce":"Düşük","yemedikleri_ve_alerjileri":"mantar"');
+    expect(sent).not.toContain('ogun_hazirlama_suresi');
+    await expect(page.locator('#hpMeals li').nth(1)).toContainText('Öğle · Dışarıda');
     const days = JSON.parse(sent.replace('Kullanıcı bilgileri: ', '')).gunler;
     expect(days.map(d => d.gun)).toEqual(['Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar', 'Pazartesi', 'Salı']);
 
@@ -48,14 +58,17 @@ test.describe('Haftalık plan', () => {
     // Öğün bugünün günlüğüne eklenir, düğme "Eklendi" olur
     await page.locator('#hpMeals [data-hpadd]').first().click();
     await expect(page.locator('#hpMeals [data-hpadd]').first()).toHaveText('Eklendi');
+    await expect(page.locator('#hpMeals [data-hpadd]').nth(1)).toHaveText('Günlüğe ekle');
     const log = await page.evaluate(() => dayLog(today()));
     expect(log).toHaveLength(1);
     expect(log[0]).toMatchObject({ n: 'Yumurta ve peynir', kcal: 450, p: 35, src: 'plan' });
 
-    // Başka gün: "Bugüne ekle"
+    // Başka gün
     await page.click('[data-hpd="2"]');
     await expect(page.locator('#hpMeals li').first()).toContainText('Yumurta ve peynir 3');
-    await expect(page.locator('#hpMeals [data-hpadd]').first()).toHaveText('Bugüne ekle');
+    // Başka günün öğünü bugüne eklenemez (karışıklık olmasın)
+    await expect(page.locator('#hpMeals [data-hpadd]')).toHaveCount(0);
+    await expect(page.locator('#hpAddHint')).toContainText('o gün günlüğe');
 
     // Market listesi: gruplu, Boşnakça adla; bilinmeyen grup "Diğer"e gider; işaret kaydedilir
     await expect(page.locator('.hpl li')).toHaveCount(4);
@@ -69,7 +82,9 @@ test.describe('Haftalık plan', () => {
 
     // Firestore: ana belgede hplan alanı
     const hp = await page.evaluate(p => JSON.parse(window.__fb.docs[p].hplan), DOC);
-    expect(hp).toMatchObject({ d: '2026-12-09', n: 1, u: 'BA', og: 5, nt: 'balık sevmem' });
+    expect(hp).toMatchObject({ d: '2026-12-09', n: 1, u: 'BA', og: 5, nt: 'balık sevmem', o: { mt: 'yok', bz: 'kucuk', dis: ['Öğle'], bt: 'dusuk', sev: 'mantar' } });
+    expect(hp.g[0][1].x).toBe(1);
+    expect(hp.g[0][0].x).toBeUndefined();
     expect(hp.g).toHaveLength(7);
     expect(hp.l[1].a).toBe(1);
 
@@ -85,6 +100,9 @@ test.describe('Haftalık plan', () => {
     await page.click('#hpRedo');
     await expect(page.locator('#hpOg')).toHaveValue('5');
     await expect(page.locator('#hpUl')).toHaveValue('BA');
+    await expect(page.locator('#hpMt')).toHaveValue('yok');
+    await expect(page.locator('[data-hpdis="Öğle"]')).toBeChecked();
+    await expect(page.locator('#hpSev')).toHaveValue('mantar');
     await expect(page.locator('#hpNot')).toHaveValue('balık sevmem');
     await page.click('#hpCancel');
     await page.click('#hpRedo');

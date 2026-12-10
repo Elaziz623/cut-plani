@@ -190,3 +190,4 @@ body.cpwait #cut main{pointer-events:none;opacity:.55}
 .restt button{min-height:44px;padding:0 12px}
 .restt.end{background:var(--acc);color:var(--on)}.restt.end .mute{color:var(--on)}.restt.end b{visibility:hidden}
 #v-bugun:has(.restt:not([hidden])){padding-bottom:72px}
+.hpdis{display:flex;flex-wrap:wrap;gap:0 16px;color:var(--ink)}
