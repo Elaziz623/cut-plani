@@ -79,7 +79,7 @@ function renderHafta(){
       <label class="fld" style="margin-top:12px">Hangi ülkede alışveriş yapıyorsun?<select id="hpUl" class="fsel" style="display:block;width:100%;margin-top:4px">${HP_UL.map(([k,l])=>`<option value="${k}"${k===d.ul?' selected':''}>${l}</option>`).join('')}<option value="x"${HP_UL.some(u=>u[0]===d.ul)?'':' selected'}>Başka ülke…</option></select></label>
       <label class="fld" id="hpUlX"${HP_UL.some(u=>u[0]===d.ul)?' hidden':''}>Ülke adı<input id="hpUlT" maxlength="40" autocomplete="off" value="${HP_UL.some(u=>u[0]===d.ul)?'':esc(d.ul)}" placeholder="Örn. İsviçre"></label>
       <label class="fld">Günde kaç öğün?<select id="hpOg" class="fsel" style="display:block;width:100%;margin-top:4px">${HP_OG.map(([v,l])=>`<option value="${v}"${v===d.og?' selected':''}>${l}</option>`).join('')}</select></label>
-      ${hasFav?`<label class="ck2"><input type="checkbox" id="hpFav"${d.fav?' checked':''}> Yemeklerimden de kullan</label>`:''}
+      ${hasFav?`<label class="ck2" style="margin-bottom:8px"><input type="checkbox" id="hpFav"${d.fav?' checked':''}> <span>Yemeklerimden uygun olanları plana kat<br><span class="mute fsm">Hedefine uyanlardan birkaçı seçilir.</span></span></label>`:''}
       <label class="fld">Not <span class="mute">isteğe bağlı</span><textarea id="hpNot" rows="3" maxlength="300" placeholder="Örn. balık sevmem, laktoz yok, öğlen işte yiyorum, bütçem kısıtlı">${esc(d.nt)}</textarea></label>
       <div class="${redo?'f2':''}"><button class="btn" type="button" style="width:100%" id="hpGo"${hpBusy?' disabled':''}>${hpBusy?'Hazırlanıyor…':'Planı hazırla'}</button>${redo?'<button class="ghost" type="button" id="hpCancel">Vazgeç</button>':''}</div>
       <p id="hpMsg" class="ferr" role="status">${esc(hpMsg)}</p>
