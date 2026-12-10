@@ -34,6 +34,12 @@ service cloud.firestore {
       allow create, update: if writer(uid) && under(10)
                             && ay.matches('20[2-9][0-9]-(0[1-9]|1[0-2])');
     }
+    // Y Takvim: {v, t, e:{id:"<JSON>"}}; her etkinlik e içinde ayrı alan, en fazla 2000 etkinlik.
+    match /users/{uid}/apps/takvim {
+      allow create, update: if writer(uid) && under(5)
+                            && request.resource.data.get('e', {}) is map
+                            && request.resource.data.get('e', {}).size() <= 2000;
+    }
 
     match /reports/{id} {
       allow create: if request.auth != null

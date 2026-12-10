@@ -14,6 +14,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="apps/cut-plani/cut-plani.css">
+<link rel="stylesheet" href="apps/takvim/takvim.css">
 </head>
 <body>
 
@@ -276,6 +277,41 @@
 </nav>
 </div>
 
+<!-- ===== Y Takvim (apps/takvim) ===== -->
+<div id="tk" class="screen">
+<header class="wrap">
+ <div class="top"><a class="round" id="tkBack" href="#ana" aria-label="Ana menü"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a><h1>Y Takvim</h1><button class="round" id="tkAdd" type="button" aria-label="Etkinlik ekle"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
+ <div class="sub mute"><span id="tkSt"></span></div>
+</header>
+<main class="wrap">
+<section id="v-takvim" class="view" aria-label="Takvim">
+  <div class="tkm"><button class="round" id="tkPrev" type="button" aria-label="Önceki ay"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="tkMonth" aria-live="polite"></h2><button class="round" id="tkNext" type="button" aria-label="Sonraki ay"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><button class="ghost" id="tkToday" type="button">Bugün</button></div>
+  <div class="tkwd" aria-hidden="true"><span>Pzt</span><span>Sal</span><span>Çar</span><span>Per</span><span>Cum</span><span>Cmt</span><span>Paz</span></div>
+  <div class="tkg" id="tkGrid"></div>
+  <p class="tkleg mute"><i></i> etkinlik <b></b> antrenman yapıldı</p>
+  <h3 id="tkDayH" class="tkdh"></h3>
+  <div id="tkList"></div>
+  <div class="card tkfit" id="tkFit" hidden><h3>Y Fit</h3><div id="tkFitL"></div></div>
+</section>
+<section id="v-etkinlik" class="view" aria-label="Etkinlik">
+  <form id="tkForm" class="card" novalidate>
+   <h2 id="tkFormH" style="font-size:30px;margin-bottom:12px">Yeni etkinlik</h2>
+   <label class="fld">Başlık<input id="tkN" type="text" maxlength="80" autocomplete="off" required></label>
+   <label class="fld">Tarih<input id="tkD" type="date" required></label>
+   <div class="tk2"><label class="fld">Başlangıç<input id="tkS" type="time"></label><label class="fld">Bitiş<input id="tkB" type="time"></label></div>
+   <p class="mute fsm" style="margin:-6px 0 12px;font-size:13px">Saat boş kalırsa tüm gün.</p>
+   <label class="fld">Tekrar<select id="tkR"><option value="">Tekrarlanmaz</option><option value="g">Her gün</option><option value="h">Her hafta</option><option value="a">Her ay</option><option value="y">Her yıl</option></select></label>
+   <label class="fld" id="tkUW" hidden>Son gün (isteğe bağlı)<input id="tkU" type="date"></label>
+   <div class="fld">Renk<div class="tkcols" id="tkCols"></div></div>
+   <label class="fld">Not<textarea id="tkNot" rows="3" maxlength="500"></textarea></label>
+   <p id="tkErr" role="alert"></p>
+   <div class="tkbtns"><button class="btn" type="submit">Kaydet</button><a class="ghost" href="#takvim">Vazgeç</a></div>
+   <div id="tkDelW" class="tkbtns" hidden><button class="ghost tkdel" type="button" id="tkDelOne">Sadece bu günü sil</button><button class="ghost tkdel" type="button" id="tkDelAll">Sil</button></div>
+  </form>
+</section>
+</main>
+</div>
+
 <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-compat.js"></script>
@@ -288,6 +324,7 @@
 <script src="apps/cut-plani/program.js"></script>
 <script src="apps/cut-plani/hedef.js"></script>
 <script src="apps/cut-plani/hafta.js"></script>
+<script src="apps/takvim/takvim.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

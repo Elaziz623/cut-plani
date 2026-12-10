@@ -36,6 +36,17 @@ await t('misafir rastgele belge yazamaz', assertFails(setDoc(doc(G, 'users/g/app
 await t('misafir kullanıcı belgesi yazamaz', assertFails(setDoc(doc(G, 'users/g'), { created: 1 })));
 await t('misafir bildirim yazamaz', assertFails(setDoc(doc(G, 'reports/g_' + Math.floor(Date.now() / 600000)), { uid: 'g', email: '', text: 'merhaba', version: '1', view: 'x', ua: 'x', screen: 'x', created: Date.now() })));
 await t('misafir kendi verisini siler', assertSucceeds(deleteDoc(doc(G, 'users/g/apps/cutplan/ay/2026-12'))));
+const tk = { v: 1, t: 1, e: { abc: '{"n":"Diş","d":"2026-12-10"}' } };
+await t('takvim yazılır', assertSucceeds(setDoc(doc(A, 'users/a/apps/takvim'), tk)));
+await t('takvim etkinliği merge ile silinir', assertSucceeds(setDoc(doc(A, 'users/a/apps/takvim'), { t: 2, e: { abc: deleteField() } }, { merge: true })));
+await t('misafir takvim yazar', assertSucceeds(setDoc(doc(G, 'users/g/apps/takvim'), tk)));
+await t('doğrulanmamış takvim yazamaz', assertFails(setDoc(doc(U, 'users/u/apps/takvim'), tk)));
+await t('başkasının takvimine yazamaz', assertFails(setDoc(doc(B, 'users/a/apps/takvim'), tk)));
+await t('başkasının takvimini okuyamaz', assertFails(getDoc(doc(B, 'users/a/apps/takvim'))));
+await t('takvimde e liste olamaz', assertFails(setDoc(doc(A, 'users/a/apps/takvim'), { v: 1, e: [] })));
+const cokE = {}; for (let i = 0; i < 2001; i++) cokE['e' + i] = '{}';
+await t('2000 etkinlikten fazlası yazılamaz', assertFails(setDoc(doc(A, 'users/a/apps/takvim'), { v: 1, e: cokE })));
+await t('takvim alt koleksiyonu yazılamaz', assertFails(setDoc(doc(A, 'users/a/apps/takvim/x/1'), { x: 1 })));
 const now = Date.now(), rep = c => ({ uid: 'a', email: 'a@x.com', text: 'merhaba', version: '1.13.1', view: 'bugun', ua: 'x', screen: '390x844', created: c });
 const rid = c => 'a_' + Math.floor(c / 600000);
 await t('bildirim yazılır', assertSucceeds(setDoc(doc(A, 'reports/' + rid(now)), rep(now))));

@@ -3,7 +3,7 @@
 Bu dosya, bu depoda çalışan Claude (ve insanlar) için. Değişiklik yapmadan önce baştan sona oku.
 
 ## Proje
-- **Y**: Recep'in (GitHub: Elaziz623) kişisel uygulama rafı. Telefona kurulan bir PWA. E-posta + şifreyle giriş, her kullanıcının kendi verisi. Projenin adı Y'dir; **Y Fit** (eski adı Cut Planı), Y'nin içindeki ilk **alt uygulamadır** (ileride başkaları eklenecek).
+- **Y**: Recep'in (GitHub: Elaziz623) kişisel uygulama rafı. Telefona kurulan bir PWA. E-posta + şifreyle giriş, her kullanıcının kendi verisi. Projenin adı Y'dir; alt uygulamaları: **Y Fit** (eski adı Cut Planı) ve **Y Takvim**.
 - Depolar: `Elaziz623/y` (bu depo, herkese açık) ve `Elaziz623/y-data` (özel: köprü, yedekler, bildirimler). Eski adları `cut-plani` / `cut-plani-data`.
 - Yayın adresi: https://elaziz623.github.io/y/ (GitHub Pages, `main` dalının kökünden; eski adres /cut-plani/ artık çalışmaz). `main`'e giren her şey birkaç dakika içinde herkesin telefonuna gider.
 - Kullanıcı Türkçe konuşur. Arayüzdeki tüm metinler Türkçe, sade ve kısa.
@@ -11,22 +11,23 @@ Bu dosya, bu depoda çalışan Claude (ve insanlar) için. Değişiklik yapmadan
 ## Dosyalar
 | Dosya | Ne yapar |
 | --- | --- |
-| `index.html` | Tüm ekranların HTML'i. Ekranlar: `#splash`, `#auth`, `#verify`, `#home`, `#s-hesap`, `#cut` (içinde görünümler `#v-bugun`, `#v-kilo`, `#v-menu`, `#v-plan`, `#v-ayarlar`, `#v-program`). |
+| `index.html` | Tüm ekranların HTML'i. Ekranlar: `#splash`, `#auth`, `#verify`, `#home`, `#s-hesap`, `#cut` (içinde görünümler `#v-bugun`, `#v-kilo`, `#v-menu`, `#v-plan`, `#v-ayarlar`, `#v-program`), `#tk` (Y Takvim: `#v-takvim`, `#v-etkinlik`). |
 | `css/app.css` | Y çekirdeğinin stilleri (giriş, ana menü, hesap, ortak bileşenler). Renkler `:root` değişkenlerinde (`--acc` mor vurgu). Açık ve koyu tema birlikte çalışmalı. |
-| `js/core.js` | `APP_VERSION`, Firebase ayarı, yardımcılar (`$`, `esc`), `APPS` uygulama rafı, yönlendirme (`route`), giriş/kayıt, e-posta doğrulama, hesap silme. |
+| `js/core.js` | `APP_VERSION`, Firebase ayarı, yardımcılar (`$`, `esc`), `APPS` uygulama rafı, `SUBS` alt uygulama ekran kaydı, yönlendirme (`route`), giriş/kayıt, e-posta doğrulama, hesap silme. |
 | `apps/cut-plani/cut.js` | Alt uygulama Y Fit: veri (`S`), varsayılan plan (`DEF`, `W`), antrenman, kilo, plan ve plan ayarları. |
 | `apps/cut-plani/food.js` | Y Fit › Beslenme sekmesi (`#v-menu`): günlük, Yemeklerim, elle giriş, barkod (Open Food Facts), yapay zeka arayüzü. |
 | `apps/cut-plani/hafta.js` | Y Fit › Beslenme › Haftalık plan (`#v-hafta`): yapay zekâ (`aiHafta`) ile 7 günlük menü ve market listesi; `S.hplan`'da 7 gün saklanır, dönemde 1 kez yeniden hazırlanabilir. Bugünkü öğünler "Bugün ne yesem?"de de çıkar. |
 | `apps/cut-plani/program.js` | Y Fit › Program oluştur (`#v-program`): hareket kütüphanesi (`EXL`), hazır programlar, sorular, kural tabanlı `progBuild()` (internetsiz), yapay zeka ile düzenleme (`aiProgram`). Çıktı mevcut `workouts`/`days` biçimindedir. |
 | `js/ai.js` | Yapay zeka: Firebase AI Logic modüler SDK'sını (13.4.0) ilk kullanımda yükler; `AI_MODELS` (sırayla denenir), `aiEstimate()` (yemek), `aiProgram()` (antrenman programı), `aiErrMsg()`. |
 | `apps/cut-plani/cut-plani.css` | Y Fit stilleri. |
+| `apps/takvim/takvim.js`, `takvim.css` | Alt uygulama Y Takvim: ay görünümü, etkinlikler (saat, tekrar, renk, not), o günün Y Fit özeti (sadece okur). |
 | `js/main.js` | Başlatma: oturum dinleyicisi, service worker. |
 | `sw.js` | Çevrimdışı önbellek. Dosya eklersen/çıkarırsan `SHELL` listesini ve `C` sürümünü güncelle. |
 | `firestore.rules` | Firestore kurallarının kopyası. Konsola elle yüklenir. Sadece bilinen yollara yazılabilir. Testleri: `npm run test:kurallar` (`tests/kurallar/`, emülatör, Java gerekir; `npm test`'e dahil değil). |
 | `tests/` | Playwright testleri ve sahte Firebase (`firebase-stub.js`). |
 | `degisiklikler/` | Yayınlanmamış değişiklik notları (PR başına bir dosya). Birleştirmeden sonra `npm run surum` (`scripts/surum.js`) toplayıp sürüm verir. |
 
-Klasör düzeni: Y çekirdeği `js/` ve `css/` altında; her alt uygulama `apps/<ad>/` altında (kod + stil). Ekranların HTML'i `index.html`'de, her alt uygulamanınki kendi yorum başlığıyla. Script'ler klasik `<script>` olarak sırayla yüklenir (core → ai → apps/cut-plani/cut → apps/cut-plani/food → apps/cut-plani/program → main); üst düzey `const/let` değişkenleri dosyalar arasında ortaktır. Modül sistemi yok, derleme adımı yok.
+Klasör düzeni: Y çekirdeği `js/` ve `css/` altında; her alt uygulama `apps/<ad>/` altında (kod + stil). Ekranların HTML'i `index.html`'de, her alt uygulamanınki kendi yorum başlığıyla. Script'ler klasik `<script>` olarak sırayla yüklenir (core → ai → apps/cut-plani/* → apps/takvim/takvim → main); üst düzey `const/let` değişkenleri dosyalar arasında ortaktır. Modül sistemi yok, derleme adımı yok.
 
 ## Veri modeli (Firestore, proje `y623-1a1c9`)
 - `users/{uid}`: `{email, created}`
@@ -40,6 +41,7 @@ Klasör düzeni: Y çekirdeği `js/` ve `css/` altında; her alt uygulama `apps/
   - `data`: 1.8.x ve öncesi uygulamalar için ayna (ayarlar, yemeklerim, kilo; günlük yok). Yeni sürüm okumaz. `v:2` yoksa belge eski biçimdedir (`data` = tüm veri): `cpJoin` ay belgeleriyle birleştirerek okur, `cpFull` ile yeniden çevrilir.
   - `eski`: ilk geçişte eski JSON'un kopyası. Bir sonraki sürümde silinebilir.
   - Hesap silme ve "Verilerimi indir" `APPS` içindeki `subs`/`read` alanlarını kullanır.
+- Y Takvim: `users/{uid}/apps/takvim`: `{v:1, t, e:{<id>:"<JSON>"}}`. Etkinlik `{n, d:"YYYY-AA-GG", s?:"SS:DD", b?:"SS:DD", r?:"g"|"h"|"a"|"y", u?:son gün, x?:[çıkarılan günler], c?:0–5 renk, not?}`. Her etkinlik `e` içinde ayrı alan, `merge` ile yazılır/silinir; kural en fazla 2000 etkinlik. Köprü okumaz; yedekler tüm `apps/*` belgelerini zaten alır.
 - `log`: `{tarih: [{id, n, q, kcal, p, c, f, src, t}]}` — yemek günlüğü; değerler kaydın toplamı (porsiyon çarpılmış), `c`/`f` boş olabilir, `src`: fav|man|bar|ai|menu|plan.
 - `foods`: `[{id, n, d, kcal, p, c, f}]` — Yemeklerim (1 porsiyon). Yoksa `cfg.meals`'ten türetilir.
 - `meals` (eski): `{tarih:[bool]}` işaretleri; okunurken günlüğe çevrilir, o güne yeni kayıt yazılınca silinir.
@@ -52,7 +54,7 @@ Klasör düzeni: Y çekirdeği `js/` ve `css/` altında; her alt uygulama `apps/
 1. `js/core.js` → `APPS` listesine `{id, doc, name, desc, open, color, icon}` ekle (`doc`: Firestore'daki `apps/{doc}` adı; hesap silme bunu kullanır. Alt koleksiyonlar varsa `subs:[ad]` (hesap silinirken silinir) ve `read:ref=>…` (Verilerimi indir için birleşik veri) ekle).
 2. `firestore.rules`'a yeni belgelerin yazma kuralını ekle (yoksa yazma reddedilir), `tests/kurallar/`'a test ekle; Recep konsola yükler.
 3. Dosyaları `index.html`'e (core ile main arasına) ve `sw.js` `SHELL` listesine ekle, `C`'yi artır.
-4. Görünümlerini `#cut` gibi kendi `.screen`'i altında tut, yönlendirmeyi `route()`'a ekle. Not: `route()` ve `main.js` şu an Y Fit'e özgü birkaç çağrı içeriyor (`CUT_VIEWS`, `renderAll`); ikinci alt uygulama eklenirken bunları genel bir kayıt yapısına çevir.
+4. Görünümlerini `#cut`/`#tk` gibi kendi `.screen`'i altında tut (görünümler `#v-<ad>`) ve kendi dosyanda `SUBS.push({screen, views, open(h), start(uid), stop(), day?(önceki, yeni)})` ile kaydol; `route()` ve oturum açma/kapama bunu kullanır.
 5. Testlerini `tests/` altına yaz.
 
 ## Güvenlik — kesin kurallar
