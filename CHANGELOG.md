@@ -3,6 +3,9 @@
 Bu dosyayı elle düzenleme: PR'lar `degisiklikler/` klasörüne not ekler; birleştirmeden sonra `npm run surum` ile açılan "Sürüm x.y.z" PR'ı `APP_VERSION`'ı artırıp buraya yazar.
 Sürüm numarası: `büyük.orta.küçük` — büyük: veriyi ya da girişi etkileyen köklü değişiklik, orta: yeni özellik, küçük: düzeltme.
 
+## 1.26.2 — 2026-12-11
+- Güvenlik (Firestore kuralları): Y Fit ay belgeleri artık sadece 2020'den gelecek yıla kadar yazılabiliyor ve bir ay belgesinde en fazla 31 gün olabiliyor. Önceden tek bir hesap 2099'a kadar yüzlerce boş ay belgesiyle ücretsiz depolama kotasını doldurabiliyordu.
+
 ## 1.26.1 — 2026-12-11
 - Y Takvim: Google/Apple takviminden aktarılan .ics dosyasında tekrarın tek bir günü değiştirilmişse tüm seri siliniyordu; artık seri kalır, değişen gün ayrı etkinlik olur, iptal edilen gün atlanır.
 - Y Takvim: .ics'teki geçersiz tarihler (ör. 31 Şubat) artık alınmıyor.
