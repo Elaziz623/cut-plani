@@ -3,6 +3,14 @@
 Bu dosyayı elle düzenleme: PR'lar `degisiklikler/` klasörüne not ekler; birleştirmeden sonra `npm run surum` ile açılan "Sürüm x.y.z" PR'ı `APP_VERSION`'ı artırıp buraya yazar.
 Sürüm numarası: `büyük.orta.küçük` — büyük: veriyi ya da girişi etkileyen köklü değişiklik, orta: yeni özellik, küçük: düzeltme.
 
+## 1.26.1 — 2026-12-11
+- Y Takvim: Google/Apple takviminden aktarılan .ics dosyasında tekrarın tek bir günü değiştirilmişse tüm seri siliniyordu; artık seri kalır, değişen gün ayrı etkinlik olur, iptal edilen gün atlanır.
+- Y Takvim: .ics'teki geçersiz tarihler (ör. 31 Şubat) artık alınmıyor.
+- Y Takvim: takvim 1 MB veri sınırına yaklaşınca içe aktarma ve yeni etkinlik durur ve nedenini söyler (önceden "aktarıldı" deyip sessizce kaydetmiyordu).
+- Kaydettikten sonra telefonun geri tuşu formu (etkinlik, plan ayarları, hedef) yeniden açmıyor; listeden açılan etkinlik kaydedilince listeye dönülüyor.
+- Sunucu bir kaydı reddederse "Kaydedilemedi" uyarısı hemen kaybolmuyor, bir sonraki başarılı kayda kadar kalıyor (Y Fit ve Y Takvim).
+- Güvenlik: Y başka bir sitenin içinde (iframe) açılırsa gösterilmiyor (tıklama tuzağına karşı).
+
 ## 1.26.0 — 2026-12-11
 - Y Takvim: ay hücrelerinde etkinlik başlıkları, kaydırarak ay değiştirme, seçili güne tekrar dokununca yeni etkinlik.
 - Liste görünümü (önümüzdeki 4 ay) ve arama (başlık, konum, not).
