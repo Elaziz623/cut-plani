@@ -3,6 +3,13 @@
 Bu dosyayı elle düzenleme: PR'lar `degisiklikler/` klasörüne not ekler; birleştirmeden sonra `npm run surum` ile açılan "Sürüm x.y.z" PR'ı `APP_VERSION`'ı artırıp buraya yazar.
 Sürüm numarası: `büyük.orta.küçük` — büyük: veriyi ya da girişi etkileyen köklü değişiklik, orta: yeni özellik, küçük: düzeltme.
 
+## 1.27.1 — 2026-12-11
+- Y Takvim'den Y Fit'e geçip eski bir günün kilosuna/yemeğine bakınca, Y Fit sonra bugüne döner; ertesi gün girilen kilo ya da yemek artık yanlışlıkla o eski güne yazılmaz.
+- Daha hızlı: set işaretlemek ya da yemek eklemek ekranı 4–5 kez yerine 1 kez çiziyor; takvim sadece açıkken çiziliyor. Yazılan kg değeri arkadan gelen kayıt onayıyla silinmiyor.
+- Takvim hatırlatma bildirimine dokununca Y takvimde açılıyor (önceden hiçbir şey olmuyordu).
+- Y Fit'teyken çıkan takvim hatırlatması artık alt menüyü kapatmıyor, ekranın üstünde çıkıyor.
+- Hesap silme yarıda kalırsa (internet koptu) uygulamalar boş kalmıyor, verini yeniden gösteriyor.
+
 ## 1.27.0 — 2026-12-11
 - Y Takvim: konum artık haritadan seçilebiliyor (OpenStreetMap): yer/adres arama, haritaya dokunarak seçme, "Konumum". Seçilen nokta etkinliğe kaydedilir; "Yol tarifi" tam o noktayı açar ve telefon takvimine aktarırken de gider.
 - Tekrardaki "Bitiş" seçeneğinin adı "Tekrar ne zaman bitsin?" oldu (üstteki etkinlik bitişiyle karışmasın diye).
