@@ -26,6 +26,7 @@ Bu dosya, bu depoda çalışan Claude (ve insanlar) için. Değişiklik yapmadan
 | `sw.js` | Çevrimdışı önbellek. Dosya eklersen/çıkarırsan `SHELL` listesini ve `C` sürümünü güncelle. |
 | `firestore.rules` | Firestore kurallarının kopyası. Konsola elle yüklenir. Sadece bilinen yollara yazılabilir. Testleri: `npm run test:kurallar` (`tests/kurallar/`, emülatör, Java gerekir; `npm test`'e dahil değil). |
 | `tests/` | Playwright testleri ve sahte Firebase (`firebase-stub.js`). |
+| `.github/workflows/kopru-zamanlayici.yml` | y-data'daki köprüyü saatte bir başlatır (GitHub cron'u özel depoda atladığı için). `kopru-bekle` ortamının 60 dk bekleme süresiyle kendini zincirler; token `Y_DATA_TOKEN` o ortamın secret'ı (sadece main). |
 | `degisiklikler/` | Yayınlanmamış değişiklik notları (PR başına bir dosya). Birleştirmeden sonra `npm run surum` (`scripts/surum.js`) toplayıp sürüm verir. |
 
 Klasör düzeni: Y çekirdeği `js/` ve `css/` altında; her alt uygulama `apps/<ad>/` altında (kod + stil). Ekranların HTML'i `index.html`'de, her alt uygulamanınki kendi yorum başlığıyla. Script'ler klasik `<script>` olarak sırayla yüklenir (core → ai → apps/cut-plani/* → apps/takvim/takvim → main); üst düzey `const/let` değişkenleri dosyalar arasında ortaktır. Modül sistemi yok, derleme adımı yok.

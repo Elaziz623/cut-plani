@@ -1,0 +1,43 @@
+name: Köprü zamanlayıcı
+
+# GitHub, özel y-data deposundaki zamanlanmış işleri (cron) çoğu zaman atlıyor: köprü saatte 2 yerine günde 1–2 kez çalışıyordu.
+# Bu iş, herkese açık bu depoda "kopru-bekle" ortamının bekleme süresini (wait timer, 60 dk) zamanlayıcı olarak kullanır:
+# bekler → y-data'daki "Y köprüsü"nü başlatır → kendini yeniden başlatır. Bekleme süresi dakika harcamaz.
+# Ortam sadece main dalına açıktır; token (Y_DATA_TOKEN) ortamın secret'ıdır, PR'lar ve fork'lar göremez.
+# Zincir koparsa 6 saatte bir çalışan cron onu yeniden başlatır; concurrency aynı anda tek zincir kalmasını sağlar
+# (bekleyen yeni çalışma, bekleyen eskisini iptal eder).
+# Kapatmak: Actions → Köprü zamanlayıcı → ⋯ → Disable workflow.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 */6 * * *'
+
+concurrency:
+  group: kopru-zamanlayici
+  cancel-in-progress: false
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  tetikle:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    environment: kopru-bekle
+    steps:
+      - name: Zinciri sürdür (bir sonraki bekleme)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run kopru-zamanlayici.yml --repo "$GITHUB_REPOSITORY" --ref main
+      - name: y-data köprüsünü başlat
+        env:
+          GH_TOKEN: ${{ secrets.Y_DATA_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Y_DATA_TOKEN yok: Settings → Environments → kopru-bekle → Environment secrets'a ekle."; exit 1
+          fi
+          gh workflow run bridge.yml --repo "$GITHUB_REPOSITORY_OWNER/y-data" --ref main \
+            || { echo "::error::Köprü başlatılamadı. Token'ın süresi dolmuş ya da y-data için Actions: Read and write izni yok olabilir."; exit 1; }
+          echo "Y köprüsü başlatıldı."
