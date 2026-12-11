@@ -247,11 +247,16 @@ $('delForm').addEventListener('submit',async e=>{
   if(!user)return;
   if($('delWord').value.trim().toLocaleUpperCase('tr-TR')!=='SİL'){$('delMsg').textContent='Onay kutusuna SİL yaz.';return}
   $('delGo').disabled=true;$('delMsg').textContent='Siliniyor…';
+  let wiping=false;
   try{
     if(!isGuest())await user.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(user.email,$('delPass').value));
-    await wipeAccount();
+    wiping=true;await wipeAccount();
     await signOutClean(true);
-  }catch(x){$('delMsg').textContent=errMsg(x)}
+  }catch(x){
+    $('delMsg').textContent=errMsg(x);
+    /* Silme yarıda kaldıysa (ör. internet koptu) uygulamalar yeniden dinlemeye başlar; ekran boş kalmaz */
+    if(wiping&&auth.currentUser)start(auth.currentUser);
+  }
   $('delGo').disabled=false;
 });
 

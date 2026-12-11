@@ -25,7 +25,7 @@ const TK_BYTES=900000;
 /* Hatırlatma seçenekleri: [dakika, saatli etkinlik metni, tüm gün etkinlik metni (varsa tüm günde de gösterilir)] */
 const TK_REM=[[0,'Başladığında','O gün 09:00'],[5,'5 dk önce'],[10,'10 dk önce'],[15,'15 dk önce'],[30,'30 dk önce'],[60,'1 saat önce'],[1440,'1 gün önce','1 gün önce 09:00'],[10080,'1 hafta önce','1 hafta önce 09:00']];
 const TK_TZ={'Europe/Sarajevo':'BA','Europe/Istanbul':'TR'};
-let TK={},tkCfg={},tkRef=null,tkUnsub=null,tkMeta=null,tkLoaded=false,tkFail=false;
+let TK={},tkCfg={},tkRaw={e:{},cfg:null},tkRef=null,tkUnsub=null,tkMeta=null,tkLoaded=false,tkFail=false;
 let tkMon=null,tkSel=null,tkEdit=null,tkCol=0,tkPend=null,tkLL=null;
 
 /* ---------- Tarih yardımcıları ---------- */
@@ -187,17 +187,20 @@ function tkBytes(ch){
 /* Birden çok etkinliği tek yazmada değiştir: {id: etkinlik | null (sil)} */
 function tkPutMany(ch){
   const e={},DEL=firebase.firestore.FieldValue.delete();
-  for(const [id,v] of Object.entries(ch)){if(v){TK[id]=v;e[id]=JSON.stringify(v)}else{delete TK[id];e[id]=DEL}}
+  for(const [id,v] of Object.entries(ch)){if(v){TK[id]=v;e[id]=tkRaw.e[id]=JSON.stringify(v)}else{delete TK[id];delete tkRaw.e[id];e[id]=DEL}}
   tkRender();tkWrite({e});
 }
 const tkPut=(id,e)=>tkPutMany({[id]:e});
 const tkNewId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-function tkSaveCfg(){tkWrite({cfg:JSON.stringify(tkCfg)});tkRender()}
+function tkSaveCfg(){tkRaw.cfg=JSON.stringify(tkCfg);tkWrite({cfg:tkRaw.cfg});tkRender()}
 function tkStart(uid){
   tkStop();
   tkRef=db.collection('users').doc(uid).collection('apps').doc('takvim');
   tkUnsub=tkRef.onSnapshot({includeMetadataChanges:true},snap=>{
     const m=snap.exists?snap.data():null;
+    /* Kendi yazmamızın yankısı ya da sadece "gönderildi" bilgisi geldiyse veri aynıdır: sadece durum yazısı güncellenir */
+    if(tkLoaded&&tkSameRaw(m)){tkMeta=snap.metadata;tkSt();return}
+    tkRaw={e:Object.assign({},(m&&m.e)||{}),cfg:(m&&m.cfg)||null};
     TK=tkParse(m);let c=null;try{c=JSON.parse((m&&m.cfg)||'null')}catch(e){}
     tkCfg=c&&typeof c==='object'?c:{};
     tkMeta=snap.metadata;tkLoaded=true;tkSt();tkRender();tkRemTick();
@@ -205,7 +208,13 @@ function tkStart(uid){
   },()=>{$('tkSt').textContent='Veriler okunamadı'});
   tkSt();
 }
-function tkStop(){if(tkUnsub)tkUnsub();tkUnsub=null;tkRef=null;tkMeta=null;tkLoaded=false;tkFail=false;TK={};tkCfg={};tkSt();tkRender();if(location.hash==='#tkayar')tkFillCfg()}
+function tkSameRaw(m){
+  const e=(m&&m.e)||{},a=tkRaw.e,k=Object.keys(e);
+  if(((m&&m.cfg)||null)!==tkRaw.cfg||k.length!==Object.keys(a).length)return false;
+  for(const id of k)if(e[id]!==a[id])return false;
+  return true;
+}
+function tkStop(){if(tkUnsub)tkUnsub();tkUnsub=null;tkRef=null;tkRaw={e:{},cfg:null};tkMeta=null;tkLoaded=false;tkFail=false;TK={};tkCfg={};tkSt();tkRender();if(location.hash==='#tkayar')tkFillCfg()}
 window.addEventListener('online',tkSt);window.addEventListener('offline',tkSt);
 
 /* ---------- Y Fit özeti (sadece okunur) ---------- */
@@ -221,8 +230,11 @@ function tkFit(d){
 }
 
 /* ---------- Ay görünümü ---------- */
+/* Takvim ekranı açık değilken çizilmez (Y Fit'te her kayıtta boşuna çizilmesin); açılınca open() çizer. */
+const tkOn=()=>$('tk').classList.contains('on');
 function tkRender(){
   if(!tkSel){tkSel=today();tkMon=tkSel.slice(0,7)}
+  if(!tkOn())return;
   const [y,m]=tkMon.split('-').map(Number),first=new Date(y,m-1,1),t=today(),f0=tkFirst();
   $('tkMonth').textContent=first.toLocaleDateString('tr-TR',{month:'long',year:'numeric'});
   $('tkWd').innerHTML=[0,1,2,3,4,5,6].map(i=>`<span>${TK_DS[(i+f0)%7]}</span>`).join('');
@@ -291,7 +303,20 @@ $('tkFitL').addEventListener('click',e=>{
   if(go==='menu')fDate=d;
   if(go==='bugun'&&dateFor(dow)===d)sel=dow;
   if(go==='kilo')$('wDate').value=d;
-  renderAll();location.hash=go;
+  tkJump=d;renderAll();location.hash=go;
+});
+/* Takvimden açılan gün geçicidir: Y Fit'ten çıkınca Y Fit yine bugüne döner
+   (yoksa ertesi sabah girilen kilo ya da yemek yanlışlıkla o eski güne yazılırdı). */
+let tkJump=null;
+window.addEventListener('hashchange',()=>{
+  if(!tkJump)return;
+  const s=subOf(location.hash.slice(1));if(s&&s.screen==='cut')return;
+  const d=tkJump,t=today();tkJump=null;
+  if(d===t)return;
+  if(fDate===d)fDate=null;
+  if($('wDate').value===d)$('wDate').value=t;
+  if(sel===tkDate(d).getDay())sel=new Date().getDay();
+  renderAll();
 });
 
 /* ---------- Liste ve arama ---------- */
@@ -622,9 +647,10 @@ function tkNotify(e,d){
   $('tkToastT').textContent=e.n+' · '+body;$('tkToast').hidden=false;
   try{
     if(window.Notification&&Notification.permission==='granted'){
-      const o={body,tag:'y-tk-'+d+'-'+e.n,icon:'icon-192.png'};
+      /* Bildirime dokununca Y takvimde açılır (service worker'daki notificationclick) */
+      const o={body,tag:'y-tk-'+d+'-'+e.n,icon:'icon-192.png',data:{hash:'takvim'}};
       if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.ready.then(r=>r.showNotification(e.n,o)).catch(()=>{});
-      else new Notification(e.n,o);
+      else{const n=new Notification(e.n,o);n.onclick=()=>{try{window.focus()}catch(x){}location.hash='takvim';n.close()}}
     }
   }catch(x){}
   try{if(navigator.vibrate)navigator.vibrate([200,100,200])}catch(x){}

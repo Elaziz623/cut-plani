@@ -42,7 +42,17 @@ SUBS.push({screen:'cut',views:CUT_VIEWS,
     if(h==='hafta')openHafta();
   },
   start(uid){listen(uid)},
-  stop(){if(unsub)unsub();unsub=null}
+  /* Oturum kapanınca (ya da hesap silinirken) dinleme durur, eski kişinin verisi ekrandan ve bellekten silinir */
+  stop(){if(unsub)unsub();unsub=null;ref=null;mref=null;cpWait(false);S=blank();renderAll()},
+  /* Gün değişimi: "bugün"e bakan ekranlar yeni güne geçer; elle başka bir gün seçildiyse o seçim korunur */
+  day(prev,d){
+    const [y,m,dd]=prev.split('-').map(Number);
+    if(sel===new Date(y,m-1,dd).getDay())sel=new Date().getDay();
+    if(fDate===prev)fDate=null;
+    if($('wDate').value===prev)$('wDate').value=d;
+    $('todayLbl').textContent=new Date().toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long'});
+    renderAll();
+  }
 });
 let S=blank(),sel=new Date().getDay(),ref=null,unsub=null,mref=null;
 const st=t=>{$('saveSt').textContent=t};
@@ -125,6 +135,7 @@ async function cutRead(r){
   return m.exists||mons.length?cpJoin(m.exists?m.data():null,mons):null;
 }
 
+const cpSame=(a,b)=>{const ka=Object.keys(a);if(ka.length!==Object.keys(b).length)return false;for(const k of ka)if(a[k]!==b[k])return false;return true};
 let cpMain,cpMon,cpBase={},cpMeta={main:{},mon:{}},cpFail=false;
 /* Kayıt durumu: bekleyen yazma ve internet durumuna göre. Çevrimdışıyken başlık yanında her zaman görünür. */
 function stNow(){
@@ -160,11 +171,15 @@ function listen(uid){
   if(unsub)unsub();
   ref=db.collection('users').doc(uid).collection('apps').doc('cutplan');mref=ref.collection('ay');
   cpMain=undefined;cpMon=undefined;cpBase={};cpFail=false;cpWait(true);
-  let srvMain=false,srvMon=false,lsDone=false,migrating=false;
+  let srvMain=false,srvMon=false,lsDone=false,migrating=false,drawn=false;
   const upd=()=>{
     if(cpMain===undefined||cpMon===undefined)return;
     cpWait(false);
-    S=cpJoin(cpMain,Object.values(cpMon));cpBase=cpFlat(S);
+    /* Kendi yazmamızın yankısı ya da sadece "gönderildi" bilgisi (metadata) geldiyse veri değişmemiştir:
+       ekranlar yeniden çizilmez (telefonda her dokunuşta 4–5 kez çizim yerine 1; yazılan kg ve odak kaybolmaz). */
+    const nS=cpJoin(cpMain,Object.values(cpMon)),nb=cpFlat(nS),same=drawn&&cpSame(cpBase,nb);
+    if(same)S.t=Math.max(S.t||0,nS.t||0);else S=nS;
+    cpBase=nb;
     const both=srvMain&&srvMon;
     if(both&&!lsDone){
       lsDone=true;
@@ -178,7 +193,8 @@ function listen(uid){
       cpSend(cpFull(S,cpMain)).catch(()=>{}).then(()=>{migrating=false});
     }
     stNow();
-    renderAll();
+    if(same)return;
+    drawn=true;renderAll();
   };
   const err=()=>st('Veriler okunamadı');
   const u1=ref.onSnapshot({includeMetadataChanges:true},snap=>{
