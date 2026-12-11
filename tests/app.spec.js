@@ -1,4 +1,4 @@
-const { test, expect } = require('./fixtures');
+const { test, expect, clickReload } = require('./fixtures');
 
 const RECEP = { uid: 'u-recep', email: 'recep@test.com', emailVerified: true, password: 'dogru123' };
 const CUT_DOC = 'users/u-recep/apps/cutplan';
@@ -176,7 +176,7 @@ test.describe('Giriş yapılmışken', () => {
     await page.click('#delGo');
     await expect(page.locator('#delMsg')).toContainText('hatalı');
     await page.fill('#delPass', 'dogru123');
-    await page.click('#delGo');
+    await clickReload(page, '#delGo');
     await expect(page.locator('#auth')).toBeVisible();
     expect(await readCut(page)).toBeNull();
     expect(await page.evaluate(() => window.__fb.calls.deleted)).toContain('u-recep');

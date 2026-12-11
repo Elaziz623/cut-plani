@@ -1,5 +1,5 @@
 // Kayıt biçimi v2: ana belge + ay belgeleri, parça bazlı (merge) yazma, eski biçimden geçiş.
-const { test, expect } = require('./fixtures');
+const { test, expect, clickReload } = require('./fixtures');
 
 const RECEP = { uid: 'u-recep', email: 'recep@test.com', emailVerified: true, password: 'dogru123' };
 const DOC = 'users/u-recep/apps/cutplan';
@@ -144,7 +144,7 @@ test.describe('Hesap silme ve dışa aktarma', () => {
     await page.click('#delOpen');
     await page.fill('#delPass', 'dogru123');
     await page.fill('#delWord', 'SİL');
-    await page.click('#delGo');
+    await clickReload(page, '#delGo');
     await expect(page.locator('#auth')).toBeVisible();
     await expect.poll(async () => Object.keys(await docs(page)).filter(k => k.startsWith('users/u-recep'))).toEqual([]);
   });

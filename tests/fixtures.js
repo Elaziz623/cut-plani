@@ -21,3 +21,11 @@ exports.test = base.test.extend({
   }
 });
 exports.expect = base.expect;
+// Çıkış ve hesap silme sayfayı yeniler (signOutClean → location.reload). #auth yenilemeden önce de görünebildiği için
+// sonraki page.evaluate yenilemenin ortasına denk gelip "Execution context was destroyed" hatası verebiliyordu.
+// Tıklamadan önce yüklenmeyi beklemeye başla, tıkla, yeni sayfanın yüklenmesini bekle.
+exports.clickReload = async (page, sel) => {
+  const loaded = page.waitForEvent('load');
+  await page.click(sel);
+  await loaded;
+};
