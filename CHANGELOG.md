@@ -3,6 +3,11 @@
 Bu dosyayı elle düzenleme: PR'lar `degisiklikler/` klasörüne not ekler; birleştirmeden sonra `npm run surum` ile açılan "Sürüm x.y.z" PR'ı `APP_VERSION`'ı artırıp buraya yazar.
 Sürüm numarası: `büyük.orta.küçük` — büyük: veriyi ya da girişi etkileyen köklü değişiklik, orta: yeni özellik, küçük: düzeltme.
 
+## 1.28.0 — 2026-12-11
+- Y Fit › Beslenme: günlük su takibi (bardak bardak, hedef seçilebilir).
+- Y Fit › Kilo sekmesinin adı artık "Vücut": uyku (saat ve kalite, 7 günlük özet), vücut ölçüleri (bel, göğüs, kol; ilk ölçüme göre değişim) ve haftalık ilerleme fotoğrafı (önden/yandan, ilk ve son haftayı karşılaştırma).
+- İlerleme fotoğrafları sadece telefonda saklanır; yedeklenmez, başka cihazda görünmez. Fotoğrafa dokunup indirebilirsin.
+
 ## 1.27.1 — 2026-12-11
 - Y Takvim'den Y Fit'e geçip eski bir günün kilosuna/yemeğine bakınca, Y Fit sonra bugüne döner; ertesi gün girilen kilo ya da yemek artık yanlışlıkla o eski güne yazılmaz.
 - Daha hızlı: set işaretlemek ya da yemek eklemek ekranı 4–5 kez yerine 1 kez çiziyor; takvim sadece açıkken çiziliyor. Yazılan kg değeri arkadan gelen kayıt onayıyla silinmiyor.
