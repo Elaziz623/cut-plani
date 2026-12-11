@@ -76,7 +76,10 @@
 .tkfile input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
 .tkdel{color:var(--bad);border-color:var(--bad)}
 #v-tkayar h3{font-size:20px;margin-bottom:8px}
-.tktoast{bottom:calc(16px + env(safe-area-inset-bottom))}
+/* Takvimde alt menü yok, hatırlatma en altta. Başka ekranlarda (Y Fit, ana menü) en üstte durur:
+   Y Fit'in alt menüsünü, dinlenme sayacını ve geri al çubuğunu kapatmaz. */
+.tktoast{top:calc(12px + env(safe-area-inset-top));bottom:auto}
+#tk.on~.tktoast{top:auto;bottom:calc(16px + env(safe-area-inset-bottom))}
 /* Konum: Haritadan seç / Yol tarifi ve harita seçici katmanı */
 .tkyerb{margin:-4px 0 12px}
 .tkyerb [hidden]{display:none}

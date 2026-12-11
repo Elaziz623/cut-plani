@@ -31,3 +31,13 @@ self.addEventListener('fetch',e=>{
     e.respondWith(cacheFirst(e.request));
   }
 });
+
+/* Hatırlatma bildirimine dokununca: Y açıksa öne getirilip ilgili ekrana gidilir, kapalıysa o ekranla açılır. */
+self.addEventListener('notificationclick',e=>{
+  e.notification.close();
+  const h=(e.notification.data&&e.notification.data.hash)||'',url=new URL('./'+(h?'#'+h:''),self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(list=>{
+    for(const c of list)if(new URL(c.url).origin===location.origin&&'focus' in c)return c.focus().then(w=>{(w||c).postMessage({y:'hash',hash:h})});
+    return self.clients.openWindow?self.clients.openWindow(url):null;
+  }));
+});
