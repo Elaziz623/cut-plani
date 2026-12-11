@@ -162,7 +162,7 @@
   <div id="restT" class="restt" role="timer" aria-live="off" hidden><span class="mute">Dinlen</span><b id="restN" class="num">1:30</b><button class="ghost" type="button" id="restAdd">+30 sn</button><button class="ghost" type="button" id="restSkip">Geç</button></div>
   <p class="note mute">Ana hareketlerde 2–3 dk, diğerlerinde 60–90 sn dinlen. Setleri tükenişe 1–2 tekrar kala bitir. <span id="wNote">Yağ verirken ağırlığı düşürme; tekrar düşerse set sayısını 1 azalt.</span></p>
 </section>
-<section id="v-kilo" class="view" aria-label="Kilo takibi">
+<section id="v-kilo" class="view" aria-label="Vücut takibi">
   <h2 style="font-size:36px;margin:4px 0 10px">Kilo takibi</h2>
   <form class="wform" id="wForm"><input id="wDate" type="date" aria-label="Tarih"><input id="wIn" type="text" inputmode="decimal" autocomplete="off" placeholder="kg" aria-label="Kilo"><button class="btn" type="submit">Kaydet</button></form>
   <p id="wErr" class="ferr" role="alert"></p>
@@ -171,6 +171,38 @@
   <ul class="wl" id="wList"></ul>
   <button class="ghost" type="button" id="wMore" hidden style="margin-top:10px">Tüm tartıları göster</button>
   <p class="note mute">Her sabah tuvaletten sonra, aç karnına tartıl. Karar tek güne değil, haftalık ortalamaya göre.</p>
+  <div class="card vu" id="uyCard">
+    <div class="vuh"><h3>Uyku</h3><input id="uyDate" type="date" aria-label="Uyku tarihi"></div>
+    <p class="mute fsm" style="margin:0 0 8px">Bu sabah biten gece. Kaç saat uyudun, nasıldı?</p>
+    <div class="uyrow"><div class="step"><button type="button" data-uy="-0.5" aria-label="Yarım saat azalt">−</button><b id="uyH" class="num">–</b><button type="button" data-uy="0.5" aria-label="Yarım saat artır">+</button></div><span class="mute">saat</span></div>
+    <div class="seg" id="uyQ" role="group" aria-label="Uyku kalitesi"></div>
+    <p class="mute fsm" id="uySum" style="margin:8px 0 0"></p>
+  </div>
+  <div class="card vu" id="olCard">
+    <div class="vuh"><h3>Ölçüler</h3><input id="olDate" type="date" aria-label="Ölçü tarihi"></div>
+    <form id="olForm" class="olf" novalidate>
+      <label>Bel<input id="olBel" type="text" inputmode="decimal" autocomplete="off" placeholder="cm"></label>
+      <label>Göğüs<input id="olGog" type="text" inputmode="decimal" autocomplete="off" placeholder="cm"></label>
+      <label>Kol<input id="olKol" type="text" inputmode="decimal" autocomplete="off" placeholder="cm"></label>
+      <button class="btn" type="submit">Kaydet</button>
+    </form>
+    <p id="olErr" class="ferr" role="alert"></p>
+    <div class="stats" id="olSt" hidden></div>
+    <ul class="wl" id="olList"></ul>
+    <p class="mute fsm" style="margin:10px 0 0">Haftada bir, sabah aç karnına ölç. Bel: göbek hizasından, nefes verince. Kol: en kalın yerinden, kasmadan.</p>
+  </div>
+  <div class="card vu" id="foCard">
+    <h3>İlerleme fotoğrafı</h3>
+    <p class="mute fsm" style="margin:0 0 10px">Haftada bir, aynı ışıkta ve aynı yerde: önden ve yandan.</p>
+    <div id="foBody"></div>
+    <input id="foIn" type="file" accept="image/*" hidden>
+    <p class="mute fsm" id="foErr" role="alert" style="margin:8px 0 0"></p>
+    <p class="mute fsm" style="margin:10px 0 0">Fotoğraflar sadece bu telefonda saklanır: yedeklenmez, başka cihazda görünmez. Telefonu değiştirmeden ya da uygulamayı silmeden önce fotoğrafa dokunup indir.</p>
+  </div>
+  <div class="foview" id="foView" hidden role="dialog" aria-modal="true" aria-label="Fotoğraf">
+    <img id="foImg" alt="">
+    <div class="foacts"><b id="foCap"></b><a class="ghost" id="foDl" download>İndir</a><button class="ghost" type="button" id="foDel" style="color:var(--bad)">Sil</button><button class="btn" type="button" id="foClose">Kapat</button></div>
+  </div>
 </section>
 <section id="v-menu" class="view" aria-label="Beslenme">
   <div class="fdate"><button class="round" id="fPrev" type="button" aria-label="Önceki gün"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="fDay">Bugün</h2><button class="round" id="fNext" type="button" aria-label="Sonraki gün"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
@@ -184,6 +216,11 @@
     <div id="fMac"></div>
     <div class="fsub mute" id="fCF" style="margin-top:8px"></div>
     <a class="fsub" id="fMacGo" href="#hedef" hidden>Yağ ve karbonhidrat hedefi ekle</a>
+  </div>
+  <div class="card su" id="suCard">
+    <div class="frow"><span>Su</span><b class="num" id="suN"></b></div>
+    <div class="bar"><i id="suB"></i></div>
+    <div class="surow"><button class="ghost" type="button" id="suMinus" aria-label="1 bardak çıkar">−</button><button class="btn" type="button" id="suPlus">+ 1 bardak</button><select id="suHedef" aria-label="Günlük su hedefi"></select></div>
   </div>
   <div class="fadd" role="group" aria-label="Yemek ekle">
     <button type="button" data-add="fav">Yemeklerim</button>
@@ -271,7 +308,7 @@
 </main>
 <nav aria-label="Sekmeler">
   <a href="#bugun" data-v="bugun"><svg viewBox="0 0 24 24"><path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/></svg>Antrenman</a>
-  <a href="#kilo" data-v="kilo"><svg viewBox="0 0 24 24"><path d="M4 18l5-6 4 3 7-9"/></svg>Kilo</a>
+  <a href="#kilo" data-v="kilo"><svg viewBox="0 0 24 24"><path d="M4 18l5-6 4 3 7-9"/></svg>Vücut</a>
   <a href="#menu" data-v="menu"><svg viewBox="0 0 24 24"><path d="M7 3v8M5 3v5a2 2 0 004 0V3M7 11v10M17 3c-2 0-3 3-3 6s1 4 3 4v8"/></svg>Beslenme</a>
   <a href="#plan" data-v="plan"><svg viewBox="0 0 24 24"><path d="M8 4h8M6 6h12v14H6zM9 11h6M9 15h4"/></svg>Plan</a>
 </nav>
@@ -376,6 +413,7 @@
 <script src="apps/cut-plani/program.js"></script>
 <script src="apps/cut-plani/hedef.js"></script>
 <script src="apps/cut-plani/hafta.js"></script>
+<script src="apps/cut-plani/vucut.js"></script>
 <script src="apps/takvim/takvim.js"></script>
 <script src="js/main.js"></script>
 </body>

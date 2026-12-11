@@ -32,6 +32,9 @@ await t('ayda 32 günlük kayıt yazılamaz', assertFails(setDoc(doc(A, 'users/a
 await t('sets liste olamaz', assertFails(setDoc(doc(A, 'users/a/apps/cutplan/ay/2026-11'), { t: 1, sets: [] })));
 const ayTam = {}; for (let i = 1; i <= 31; i++) ayTam['2026-12-' + String(i).padStart(2, '0')] = '[]';
 await t('31 günlük tam ay yazılır', assertSucceeds(setDoc(doc(A, 'users/a/apps/cutplan/ay/2026-12'), { t: 1, log: ayTam, sets: ayTam, meals: ayTam }, { merge: true })));
+await t('su/uyku/ölçü (body) yazılır', assertSucceeds(setDoc(doc(A, 'users/a/apps/cutplan/ay/2026-12'), { t: 1, body: { '2026-12-01': '{"su":1500,"uy":7.5,"bel":84}' } }, { merge: true })));
+await t('body ayda 32 gün yazılamaz', assertFails(setDoc(doc(A, 'users/a/apps/cutplan/ay/2026-11'), { t: 1, body: gun })));
+await t('body liste olamaz', assertFails(setDoc(doc(A, 'users/a/apps/cutplan/ay/2026-11'), { t: 1, body: [] })));
 const many = {}; for (let i = 0; i < 25; i++) many['k' + i] = i;
 await t('çok alanlı ana belge yazılamaz', assertFails(setDoc(doc(A, 'users/a/apps/cutplan'), many)));
 await t('kendi ay belgesini siler', assertSucceeds(deleteDoc(doc(A, 'users/a/apps/cutplan/ay/2026-12'))));

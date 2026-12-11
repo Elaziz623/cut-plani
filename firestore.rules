@@ -32,12 +32,12 @@ service cloud.firestore {
       allow create, update: if writer(uid) && under(20);
     }
     // Ay belgesi: 2020'den gelecek yıla kadar (bir hesabın yüzlerce ileri tarihli belgeyle ücretsiz depolama
-    // kotasını doldurmasını önler); günlük alanlarında en fazla 31 gün.
+    // kotasını doldurmasını önler); günlük alanlarında (log, sets, meals, body) en fazla 31 gün.
     match /users/{uid}/apps/cutplan/ay/{ay} {
       allow create, update: if writer(uid) && under(10)
                             && ay.matches('20[2-9][0-9]-(0[1-9]|1[0-2])')
                             && int(ay[0:4]) <= request.time.year() + 1
-                            && days('log') && days('sets') && days('meals');
+                            && days('log') && days('sets') && days('meals') && days('body');
     }
     // Y Takvim: {v, t, e:{id:"<JSON>"}}; her etkinlik e içinde ayrı alan, en fazla 2000 etkinlik.
     match /users/{uid}/apps/takvim {
