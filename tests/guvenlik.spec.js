@@ -1,4 +1,4 @@
-const { test, expect } = require('./fixtures');
+const { test, expect, clickReload } = require('./fixtures');
 
 const RECEP = { uid: 'u-recep', email: 'recep@test.com', emailVerified: true, password: 'dogru123' };
 
@@ -10,7 +10,7 @@ test.describe('Çıkış', () => {
   test.use({ state: { user: RECEP } });
   test('çıkışta telefondaki veri kopyası silinir ve giriş ekranı açılır', async ({ page }) => {
     await page.goto('/#hesap');
-    await page.click('#accOut');
+    await clickReload(page, '#accOut');
     await expect(page.locator('#auth')).toBeVisible();
     const c = await page.evaluate(() => window.__fb.calls);
     expect(c.terminated).toBe(true);
@@ -26,7 +26,7 @@ test.describe('Çıkış, gönderilmemiş değişiklik varken', () => {
     await page.click('#accOut');
     await expect(page.locator('#accMsg')).toContainText('henüz gönderilmedi', { timeout: 8000 });
     await expect(page.locator('#s-hesap')).toBeVisible();
-    await page.click('#accOut');
+    await clickReload(page, '#accOut');
     await expect(page.locator('#auth')).toBeVisible();
     expect(await page.evaluate(() => window.__fb.calls.cleared)).toBe(1);
   });

@@ -1,4 +1,4 @@
-const { test, expect } = require('./fixtures');
+const { test, expect, clickReload } = require('./fixtures');
 
 // Hedef türüne (yağ verme / koruma / kas kazanma) göre değişen metinler ve kilo grafiği.
 const RECEP = { uid: 'u-recep', email: 'recep@test.com', emailVerified: true, password: 'dogru123' };
@@ -42,7 +42,7 @@ test('kas kazanmada yağ vermeye özgü öğütler gösterilmez', async ({ page 
 test('çıkışta hedef yardımcısının cihazdaki bilgileri silinir', async ({ page }) => {
   await page.goto('/#hesap');
   await page.evaluate(() => localStorage.setItem('y-hedef-u-recep', '{"age":30}'));
-  await page.click('#accOut');
+  await clickReload(page, '#accOut');
   await expect(page.locator('#auth')).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('y-hedef-u-recep'))).toBeNull();
 });

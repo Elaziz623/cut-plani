@@ -1,4 +1,4 @@
-const { test, expect } = require('./fixtures');
+const { test, expect, clickReload } = require('./fixtures');
 
 // Misafir (hesapsız) kullanım: anonim giriş, hesaba dönüştürme, oturumu kapatınca verinin silinmesi.
 const GUEST = { uid: 'g-1', isAnonymous: true };
@@ -77,7 +77,7 @@ test.describe('misafir oturumu', () => {
     await page.click('#accOut');
     await expect(page.locator('#accMsg')).toContainText('kalıcı olarak silinir');
     await expect(page.locator('#s-hesap')).toBeVisible();
-    await page.click('#accOut');
+    await clickReload(page, '#accOut');
     await expect(page.locator('#auth')).toBeVisible();
     const c = await page.evaluate(() => window.__fb.calls);
     expect(c.deleted).toContain('g-1');
