@@ -15,7 +15,7 @@ const today=()=>fmt(new Date());
 const nf=n=>n.toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:1});
 const dateFor=dow=>{const d=new Date();const cur=(d.getDay()+6)%7,tgt=(dow+6)%7;d.setDate(d.getDate()-cur+tgt);return fmt(d)};
 const pretty=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('tr-TR',{day:'numeric',month:'short',weekday:'short'})};
-const blank=()=>({t:0,w:[],sets:{},kg:{},meals:{}});
+const blank=()=>({t:0,w:[],sets:{},kg:{},meals:{},body:{}});
 /* Varsayılan (örnek) plan: kullanıcı ayarlardan kaydedince S.cfg kullanılır */
 const DEF={goalLo:72,goalHi:74,kcalLo:2200,kcalHi:2400,protLo:150,protHi:170,lossLo:0.5,lossHi:0.7,
  days:{0:'',1:'',2:'UA',3:'LA',4:'',5:'UB',6:'LB'},times:{2:'16:00–17:15',3:'11:00–12:15',5:'11:00–12:15',6:''},
@@ -35,7 +35,7 @@ const CUT_VIEWS=['bugun','kilo','menu','plan','ayarlar','program','hedef','hafta
 SUBS.push({screen:'cut',views:CUT_VIEWS,
   open(h){
     for(const a of document.querySelectorAll('#cut nav a'))a.classList.toggle('on',a.dataset.v===(h==='hafta'?'menu':h));
-    if(h==='kilo')requestAnimationFrame(drawChart);
+    if(h==='kilo'){requestAnimationFrame(drawChart);if(typeof fotoOpen==='function')fotoOpen()}
     if(h==='ayarlar')fillCfg();
     if(h==='program')openProgram();
     if(h==='hedef')openHedef();
@@ -60,12 +60,14 @@ const st=t=>{$('saveSt').textContent=t};
 /* ---------- Kayıt biçimi (v2) ----------
    Ana belge  users/{uid}/apps/cutplan : {v:2, t, cfg:"json", foods:"json", kg:"json", w:{gün:kg}, data:"ayna", hplan?:"json"}
    hplan (isteğe bağlı): yapay zekâ ile hazırlanan haftalık yemek planı ve market listesi (bkz. hafta.js).
-   Ay belgesi users/{uid}/apps/cutplan/ay/{YYYY-AA} : {t, log:{gün:"json"}, sets:{gün:"json"}, meals:{gün:"json"}}
+   Ay belgesi users/{uid}/apps/cutplan/ay/{YYYY-AA} : {t, log:{gün:"json"}, sets:{gün:"json"}, meals:{gün:"json"}, body?:{gün:"json"}}
+   body (1.28+, isteğe bağlı): o günün su/uyku/ölçüleri {su?:ml, uy?:saat, uk?:1–5 uyku kalitesi, bel?, gog?, kol?:cm} (bkz. vucut.js).
+   Eski uygulamalar ve köprü body'yi okumaz; merge ile yazdıkları için silmezler de.
    Kaydederken sadece değişen parçalar merge ile yazılır: iki cihaz farklı parçaları değiştirirse ikisi de kalır,
    büyüyen günlük veri aylara bölündüğü için hiçbir belge 1 MB sınırına yaklaşmaz.
    "data": eski sürümler için ayna (ayarlar, yemeklerim, kilo); yeni sürüm okumaz. v:2 yoksa belge eski biçimdedir
    (tek JSON metni) ve ilk fırsatta yeni biçime çevrilir. Köprü (y-data/bridge/cutplan.js) aynı kuralları uygular. */
-const DAYK=['log','sets','meals'],ISO=/^\d{4}-\d{2}-\d{2}$/;
+const DAYK=['log','sets','meals','body'],ISO=/^\d{4}-\d{2}-\d{2}$/;
 const jp=x=>{try{return JSON.parse(x)}catch(e){return null}};
 const cpLegacy=m=>!!m&&m.v!==2&&typeof m.data==='string';
 /* S → düz parça listesi {anahtar: değer}; karşılaştırma için */
@@ -100,7 +102,7 @@ function cpJoin(main,months){
       s[k]=s[k]||{};const cur=s[k][d];
       if(cur==null)s[k][d]=v;
       else if(k==='log'&&Array.isArray(cur)&&Array.isArray(v)){const ids=new Set(cur.map(e=>e&&e.id));s[k][d]=v.filter(e=>e&&!ids.has(e.id)).concat(cur).sort((a,b)=>(a.t||0)-(b.t||0))}
-      else if(k==='sets'&&typeof cur==='object'&&typeof v==='object')s[k][d]=Object.assign({},v,cur);
+      else if((k==='sets'||k==='body')&&typeof cur==='object'&&typeof v==='object')s[k][d]=Object.assign({},v,cur);
     }
   }
   return s;
@@ -359,7 +361,7 @@ function renderLabels(){
   if($('fRules'))$('fRules').innerHTML=fr.map(t=>`<li>${esc(t)}</li>`).join('');
   if($('wNote'))$('wNote').textContent=m==='cut'?'Yağ verirken ağırlığı düşürme; tekrar düşerse set sayısını 1 azalt.':'Ağırlığı ya da tekrarı her hafta biraz artırmaya çalış.';
 }
-function renderAll(){renderLabels();renderWorkout();renderWeight();if(typeof renderFood==='function')renderFood();if(typeof renderHafta==='function')renderHafta();if(typeof tkRender==='function')tkRender()}
+function renderAll(){renderLabels();renderWorkout();renderWeight();if(typeof renderFood==='function')renderFood();if(typeof renderHafta==='function')renderHafta();if(typeof renderVucut==='function')renderVucut();if(typeof tkRender==='function')tkRender()}
 
 /* ---------- Plan ayarları ---------- */
 let draftW={};

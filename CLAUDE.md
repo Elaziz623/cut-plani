@@ -11,12 +11,13 @@ Bu dosya, bu depoda çalışan Claude (ve insanlar) için. Değişiklik yapmadan
 ## Dosyalar
 | Dosya | Ne yapar |
 | --- | --- |
-| `index.html` | Tüm ekranların HTML'i. Ekranlar: `#splash`, `#auth`, `#verify`, `#home`, `#s-hesap`, `#cut` (içinde görünümler `#v-bugun`, `#v-kilo`, `#v-menu`, `#v-plan`, `#v-ayarlar`, `#v-program`), `#tk` (Y Takvim: `#v-takvim`, `#v-tkliste`, `#v-etkinlik`, `#v-tkayar`). |
+| `index.html` | Tüm ekranların HTML'i. Ekranlar: `#splash`, `#auth`, `#verify`, `#home`, `#s-hesap`, `#cut` (içinde görünümler `#v-bugun`, `#v-kilo` (sekme adı Vücut), `#v-menu`, `#v-plan`, `#v-ayarlar`, `#v-program`), `#tk` (Y Takvim: `#v-takvim`, `#v-tkliste`, `#v-etkinlik`, `#v-tkayar`). |
 | `css/app.css` | Y çekirdeğinin stilleri (giriş, ana menü, hesap, ortak bileşenler). Renkler `:root` değişkenlerinde (`--acc` mor vurgu). Açık ve koyu tema birlikte çalışmalı. |
 | `js/core.js` | `APP_VERSION`, Firebase ayarı, yardımcılar (`$`, `esc`), `APPS` uygulama rafı, `SUBS` alt uygulama ekran kaydı, yönlendirme (`route`), giriş/kayıt, e-posta doğrulama, hesap silme. |
 | `apps/cut-plani/cut.js` | Alt uygulama Y Fit: veri (`S`), varsayılan plan (`DEF`, `W`), antrenman, kilo, plan ve plan ayarları. |
 | `apps/cut-plani/food.js` | Y Fit › Beslenme sekmesi (`#v-menu`): günlük, Yemeklerim, elle giriş, barkod (Open Food Facts), yapay zeka arayüzü. |
 | `apps/cut-plani/hafta.js` | Y Fit › Beslenme › Haftalık plan (`#v-hafta`): yapay zekâ (`aiHafta`) ile 7 günlük menü ve market listesi; `S.hplan`'da 7 gün saklanır, dönemde 1 kez yeniden hazırlanabilir. Bugünkü öğünler "Bugün ne yesem?"de de çıkar. |
+| `apps/cut-plani/vucut.js` | Y Fit › su (Beslenme'de, seçili gün), uyku, vücut ölçüleri ve ilerleme fotoğrafları (Vücut sekmesi, `#v-kilo`). Fotoğraflar sadece cihazda (IndexedDB). |
 | `apps/cut-plani/program.js` | Y Fit › Program oluştur (`#v-program`): hareket kütüphanesi (`EXL`), hazır programlar, sorular, kural tabanlı `progBuild()` (internetsiz), yapay zeka ile düzenleme (`aiProgram`). Çıktı mevcut `workouts`/`days` biçimindedir. |
 | `js/ai.js` | Yapay zeka: Firebase AI Logic modüler SDK'sını (13.4.0) ilk kullanımda yükler; `AI_MODELS` (sırayla denenir), `aiEstimate()` (yemek), `aiProgram()` (antrenman programı), `aiErrMsg()`. |
 | `apps/cut-plani/cut-plani.css` | Y Fit stilleri. |
@@ -36,7 +37,9 @@ Klasör düzeni: Y çekirdeği `js/` ve `css/` altında; her alt uygulama `apps/
 - Y Fit (Cut Planı) verisi (1.9.0+, biçim v2) bölünmüş durur; uygulama içinde hepsi tek `S` nesnesinde birleşir: `{t, w:[{d,kg}], sets:{tarih:{hareket:[bool]}}, kg:{hareket:sayı}, meals:{tarih:[bool]}, cfg:{...}, log, foods}`.
   - Ana belge `users/{uid}/apps/cutplan`: `{v:2, t, cfg:"<JSON>", foods:"<JSON>", kg:"<JSON>", w:{tarih:kg}, data:"<ayna>", eski?:"<geçiş öncesi JSON>", hplan?:"<JSON>"}`.
   - `hplan` (1.21+ isteğe bağlı): haftalık plan `{d:başlangıç tarihi, t, n:1|2, u?:ülke, og, fav, nt, o?:{mt,bz,dis,bt,sr,sev}, g:[[{o,n,i,kcal,p,c,f,x?}]×7], l:[{n,bs,m,g,a?}], not}`. Köprü bu alanı okumaz ve değiştirmez (merge yazar).
-  - Ay belgeleri `users/{uid}/apps/cutplan/ay/{YYYY-AA}`: `{t, log:{tarih:"<JSON>"}, sets:{tarih:"<JSON>"}, meals:{tarih:"<JSON>"}}`.
+  - Ay belgeleri `users/{uid}/apps/cutplan/ay/{YYYY-AA}`: `{t, log:{tarih:"<JSON>"}, sets:{tarih:"<JSON>"}, meals:{tarih:"<JSON>"}, body?:{tarih:"<JSON>"}}`.
+  - `body` (1.28+ isteğe bağlı): o günün su/uyku/ölçüleri `{su?:ml, uy?:saat, uk?:1–5 uyku kalitesi, bel?, gog?, kol?:cm}` (`apps/cut-plani/vucut.js`). Su hedefi `cfg.su` (ml, yoksa 2500). Köprü okumaz, merge yazdığı için silmez. Kural: ayda en fazla 31 gün.
+  - İlerleme fotoğrafları Firestore'a **gitmez** (Spark'ta Storage yok): sadece cihazın IndexedDB'sinde (`y-foto`, kullanıcıya göre), yedeklenmez; hesap silinince o cihazdakiler silinir.
   - Kaydederken `cpFlat` ile parçalar çıkarılır, `cpWrites` sadece değişen parçaları `set(..., {merge:true})` ile yazar (silinen parça `FieldValue.delete()`). Böylece iki cihaz farklı günleri/parçaları değiştirirse ikisi de kalır ve hiçbir belge 1 MB sınırına yaklaşmaz.
   - `data`: 1.8.x ve öncesi uygulamalar için ayna (ayarlar, yemeklerim, kilo; günlük yok). Yeni sürüm okumaz. `v:2` yoksa belge eski biçimdedir (`data` = tüm veri): `cpJoin` ay belgeleriyle birleştirerek okur, `cpFull` ile yeniden çevrilir.
   - `eski`: ilk geçişte eski JSON'un kopyası. Bir sonraki sürümde silinebilir.

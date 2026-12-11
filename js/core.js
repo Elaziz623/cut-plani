@@ -238,6 +238,8 @@ async function wipeAccount(){
     await d.delete();
   }
   await u.delete();
+  /* Bu cihazdaki ilerleme fotoğrafları (sadece IndexedDB'de, bkz. apps/cut-plani/vucut.js) */
+  if(typeof fotoWipe==='function')await fotoWipe(user.uid).catch(()=>{});
   await user.delete();
 }
 $('delOpen').addEventListener('click',()=>{$('delForm').hidden=false;$('delOpen').hidden=true;$('delMsg').textContent=''});
