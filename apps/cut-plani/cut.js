@@ -288,14 +288,36 @@ $('exList').addEventListener('change',e=>{
 let wAll=false;
 function sortedW(){return S.w.slice().sort((a,b)=>a.d<b.d?-1:1)}
 function avg7(list,idx){const end=new Date(list[idx].d);const xs=list.filter((p,i)=>i<=idx&&(end-new Date(p.d))/864e5<7);return xs.reduce((s,p)=>s+p.kg,0)/xs.length}
+// Hedefe varış tahmini: son 4 haftanın 7 günlük ortalamalarına doğru uydurulur (en küçük kareler). Veri yazmaz.
+function goalEta(L,c){
+  if(!L.length)return '';
+  const m=MODE(c),last=L[L.length-1],a=avg7(L,L.length-1);
+  const tgt=m==='bulk'?c.goalLo:m==='koru'?(a>c.goalHi?c.goalHi:a<c.goalLo?c.goalLo:null):c.goalHi;
+  if(tgt==null)return '';
+  const need=tgt-a;if(m==='cut'&&need>=0||m==='bulk'&&need<=0)return '';
+  const [y,mo,d]=today().split('-').map(Number),now=new Date(y,mo-1,d),[ly,lm,ld]=last.d.split('-').map(Number);
+  if((now-new Date(ly,lm-1,ld))/864e5>14)return 'Tahmin için yeni bir tartı gir.';
+  const end=new Date(last.d),pts=[];
+  L.forEach((p,i)=>{const x=(end-new Date(p.d))/864e5;if(x<28)pts.push([-x,avg7(L,i)])});
+  const span=-pts[0][0];
+  if(pts.length<3||span<13)return 'Tahmin için en az 2 haftalık tartı gerekli.';
+  const n=pts.length,mx=pts.reduce((s,p)=>s+p[0],0)/n,my=pts.reduce((s,p)=>s+p[1],0)/n;
+  let sxy=0,sxx=0;pts.forEach(([x,v])=>{sxy+=(x-mx)*(v-my);sxx+=(x-mx)**2});
+  const r=sxy/sxx,wk=r*7,hz='Son '+Math.round(span/7)+' hafta: haftada '+(wk>=0.05?'+':wk<=-0.05?'−':'')+nf(Math.abs(wk))+' kg.';
+  if(r*need<=0||Math.abs(wk)<0.05)return hz+' Bu hızla hedefe yaklaşmıyorsun; ortalama '+(need<0?'düşmüyor.':'artmıyor.');
+  const days=need/r;if(days>730)return hz+' Bu hızla hedefe varmak 2 yıldan uzun sürer.';
+  const t=new Date(ly,lm-1,ld+Math.ceil(days)),wks=Math.max(1,Math.round((t-now)/6048e5));
+  return hz+' Bu hızla hedefe tahmini varış: '+t.toLocaleDateString('tr-TR',Object.assign({day:'numeric',month:'long'},t.getFullYear()!==now.getFullYear()?{year:'numeric'}:{}))+' (yaklaşık '+wks+' hafta).';
+}
 function syncWDate(){const t=today(),i=$('wDate');i.max=t;if(!i.value||i.value>t)i.value=t}
 function renderWeight(){
   syncWDate();const L=sortedW();
-  if(!L.length){$('wMore').hidden=true;$('stLast').textContent='–';$('stAvg').textContent='–';$('stLeft').textContent='–';$('wList').innerHTML='';drawChart();return}
+  if(!L.length){$('wEta').hidden=true;$('wMore').hidden=true;$('stLast').textContent='–';$('stAvg').textContent='–';$('stLeft').textContent='–';$('wList').innerHTML='';drawChart();return}
   const last=L[L.length-1].kg,a=avg7(L,L.length-1);
   $('stLast').textContent=nf(last);$('stAvg').textContent=nf(a);
   const c=C(),m=MODE(c),d=m==='bulk'?c.goalLo-a:m==='koru'?(a>c.goalHi?a-c.goalHi:c.goalLo-a):a-c.goalHi;
   $('stLeft').textContent=d<=0?'Hedefte':nf(d)+' kg';
+  const eta=goalEta(L,c);$('wEta').textContent=eta;$('wEta').hidden=!eta;
   $('wMore').hidden=L.length<=14;$('wMore').textContent=wAll?'Sadece son 14 tartıyı göster':'Tüm tartıları göster ('+L.length+')';
   $('wList').innerHTML=(wAll?L:L.slice(-14)).reverse().map(p=>`<li><span>${esc(pretty(p.d))}</span><span><b class="num">${esc(nf(p.kg))} kg</b><button class="x" data-del="${esc(p.d)}" aria-label="Sil">×</button></span></li>`).join('');
   drawChart();
